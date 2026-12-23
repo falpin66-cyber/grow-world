@@ -184,10 +184,39 @@
     const REGISTRY_META = {};
     const equipped = { hand: null, shirt: null, pants: null, hair: null, shoes: null, back: null };
 
-    // Custom player avatar uploaded by the developer.
+    // Character animation sheets. Each sheet is arranged as a 3-column x 2-row grid.
+    // walk.png = right-facing walk, walk2.png = left-facing walk;
+    // jump1.png = rising jump, jump2.png = falling jump.
     const playerAvatar = new Image();
     playerAvatar.decoding = 'async';
     playerAvatar.src = './assets/characters/karakter_transparan.png';
+
+    const characterSheets = {
+      walkRight: new Image(),
+      walkLeft: new Image(),
+      jumpUp: new Image(),
+      jumpDown: new Image()
+    };
+    characterSheets.walkRight.src = './assets/characters/walk.png';
+    characterSheets.walkLeft.src = './assets/characters/walk2.png';
+    characterSheets.jumpUp.src = './assets/characters/jump1.png';
+    characterSheets.jumpDown.src = './assets/characters/jump2.png';
+    for (const sheet of Object.values(characterSheets)) sheet.decoding = 'async';
+
+    const CHARACTER_FRAME_COLS = 3;
+    const CHARACTER_FRAME_ROWS = 2;
+    const CHARACTER_FRAME_COUNT = CHARACTER_FRAME_COLS * CHARACTER_FRAME_ROWS;
+    const CHARACTER_FRAME_MS = 105;
+    function drawCharacterSheet(sheet, frame, width, height) {
+      if (!sheet || !sheet.complete || !sheet.naturalWidth || !sheet.naturalHeight) return false;
+      const frameW = sheet.naturalWidth / CHARACTER_FRAME_COLS;
+      const frameH = sheet.naturalHeight / CHARACTER_FRAME_ROWS;
+      const index = ((frame % CHARACTER_FRAME_COUNT) + CHARACTER_FRAME_COUNT) % CHARACTER_FRAME_COUNT;
+      const sx = (index % CHARACTER_FRAME_COLS) * frameW;
+      const sy = Math.floor(index / CHARACTER_FRAME_COLS) * frameH;
+      ctx.drawImage(sheet, sx, sy, frameW, frameH, -width / 2, -height, width, height);
+      return true;
+    }
 
     // AutoTile & Cave Background module state
     let autoTileMod = null;
@@ -930,36 +959,35 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }
       }
 
-      // 3) Draw the custom transparent PNG avatar from assets/characters.
+      // 3) Character animation: walk, jump ascent, jump descent, and idle.
       ctx.save();
-      // Face the same direction as horizontal movement.
       ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8));
-      ctx.scale(player.facing || 1, 1);
 
-      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 115 : 0;
-      const walking = player.grounded && Math.abs(player.vx) > 0.15;
-      const step = walking ? Math.sin(walkPhase) : 0;
-      const bob = walking ? Math.abs(step) * 1.25 : 0;
-      ctx.translate(0, bob);
+      const moving = Math.abs(player.vx) > 0.15;
+      const airborne = !player.grounded;
+      const now = performance.now();
+      const frame = Math.floor(now / CHARACTER_FRAME_MS) % CHARACTER_FRAME_COUNT;
+      const avatarHeight = 48;
+      const avatarWidth = playerAvatar.naturalWidth && playerAvatar.naturalHeight
+        ? avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight)
+        : 48;
 
-      // Draw the complete original avatar first. Never crop the legs or torso.
-      if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
-        const avatarHeight = 48;
-        const avatarWidth = avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight);
+      let animated = false;
+      if (airborne) {
+        const jumpSheet = player.vy < 0 ? characterSheets.jumpUp : characterSheets.jumpDown;
+        animated = drawCharacterSheet(jumpSheet, frame, avatarWidth, avatarHeight);
+      } else if (moving) {
+        const walkSheet = player.facing < 0 ? characterSheets.walkLeft : characterSheets.walkRight;
+        animated = drawCharacterSheet(walkSheet, frame, avatarWidth, avatarHeight);
+      }
+
+      // Keep the original avatar as the idle/loading fallback.
+      if (!animated && playerAvatar.complete && playerAvatar.naturalWidth > 0) {
+        ctx.save();
+        ctx.scale(player.facing || 1, 1);
         ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
-
-        // Add subtle alternating foot motion without cutting the original sprite.
-        // Small pixel shadows shift under each foot to reinforce the walking cycle.
-        if (walking) {
-          ctx.globalAlpha = 0.22;
-          ctx.fillStyle = '#172235';
-          const footShift = step * 1.8;
-          ctx.fillRect(-avatarWidth * 0.38 + footShift, avatarHeight * 0.91, avatarWidth * 0.22, 1.5);
-          ctx.fillRect(avatarWidth * 0.16 - footShift, avatarHeight * 0.91, avatarWidth * 0.22, 1.5);
-          ctx.globalAlpha = 1;
-        }
-      } else {
-        // Temporary fallback while the custom PNG is loading.
+        ctx.restore();
+      } else if (!animated && (!playerAvatar.complete || !playerAvatar.naturalWidth)) {
         ctx.fillStyle = '#e9b18b'; ctx.fillRect(-7, 0, 14, 11);
         ctx.fillStyle = '#30201c'; ctx.fillRect(-8, -2, 16, 4);
         ctx.fillStyle = '#2875d2'; ctx.fillRect(-8, 12, 16, 12);
