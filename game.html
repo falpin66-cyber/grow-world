@@ -280,6 +280,30 @@
     let punchTimer = 0;
     let punchHit = null;
     let punchCooldown = 0;
+    let punchRepeatTimer = null;
+    const breakParticles = [];
+    let punchAudio = null;
+    function playPunchSound(){
+      try {
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx)return;
+        punchAudio ||= new AudioCtx();
+        if(punchAudio.state==='suspended')punchAudio.resume();
+        const t=punchAudio.currentTime;
+        const osc=punchAudio.createOscillator(), gain=punchAudio.createGain();
+        osc.type='triangle';osc.frequency.setValueAtTime(145,t);osc.frequency.exponentialRampToValueAtTime(72,t+0.075);
+        gain.gain.setValueAtTime(0.0001,t);gain.gain.exponentialRampToValueAtTime(0.12,t+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,t+0.095);
+        osc.connect(gain);gain.connect(punchAudio.destination);osc.start(t);osc.stop(t+0.1);
+      } catch(_) {}
+    }
+    function spawnBreakPuff(tx,ty,large=false){
+      const cx=(tx+.5)*T,cy=(ty+.5)*T,now=performance.now();
+      const count=large?18:9;
+      for(let i=0;i<count;i++){
+        const a=Math.random()*Math.PI*2,spd=(large?22:14)+Math.random()*34;
+        breakParticles.push({x:cx+(Math.random()-.5)*8,y:cy+(Math.random()-.5)*8,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-12,size:2+Math.random()*5,born:now,life:large?620:430});
+      }
+    }
     let cameraZoom = 1;
     let cameraX = 0, cameraY = 0;
     let inventoryFilter = 'all';
@@ -914,37 +938,40 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // cancels simultaneous multi-touch controls on phones.
     window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; jumpQueued = false; });
 
-    document.getElementById('btnPunch').addEventListener('pointerdown', (e) => {
-      e.preventDefault();
+    const punchButton=document.getElementById('btnPunch');
+    function punchForward(){
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      // Targetkan kolom tepat di depan badan, lalu maju maksimal dua tile lagi.
-      // Foreground diprioritaskan; background hanya dipukul bila tidak ada foreground.
-      const edgeX = player.facing > 0 ? player.x + player.w + 1 : player.x - 1;
-      const startTx = Math.floor(edgeX / T);
-      const bodyTy = Math.floor((player.y + player.h * 0.43) / T);
-      let target = null;
-      for(let step=0; step<3 && !target; step++){
-        const tx=startTx + player.facing*step;
-        for(const dy of [0,-1,1]){
-          const ty=bodyTy+dy;
-          if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
-          if(tiles[ty][tx]){target={x:tx,y:ty};break;}
-        }
+      // Pukul setinggi dada ke arah hadap. Tidak memilih tile di bawah kaki,
+      // agar tombol punch tidak merusak blok lantai secara tidak sengaja.
+      const edgeX=player.facing>0?player.x+player.w+1:player.x-1;
+      const tx=Math.floor(edgeX/T);
+      const centerTy=Math.floor((player.y+player.h*0.42)/T);
+      let target=null;
+      for(const ty of [centerTy,centerTy-1]){
+        if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
+        if(tiles[ty][tx]){target={x:tx,y:ty};break;}
       }
       if(!target){
-        for(let step=0; step<3 && !target; step++){
-          const tx=startTx + player.facing*step;
-          for(const dy of [0,-1,1]){
-            const ty=bodyTy+dy;
-            if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
-            if(bgTiles[ty][tx]){target={x:tx,y:ty};break;}
-          }
+        for(const ty of [centerTy,centerTy-1]){
+          if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
+          if(bgTiles[ty][tx]){target={x:tx,y:ty};break;}
         }
       }
-      if(target) breakTileAt(target.x,target.y);
-      else logMsg('Arahkan karakter ke blok di depannya untuk memukul.');
+      if(target)breakTileAt(target.x,target.y);
+      else {punchTimer=0.12;playPunchSound();logMsg('Tidak ada blok setinggi pukulan di depan karakter.');}
+    }
+    function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
+    punchButton.addEventListener('pointerdown',e=>{
+      e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
+      if(punchRepeatTimer!==null)return;
+      punchForward();
+      punchRepeatTimer=setInterval(punchForward,175);
     });
+    punchButton.addEventListener('pointerup',stopPunchRepeat);
+    punchButton.addEventListener('pointercancel',stopPunchRepeat);
+    punchButton.addEventListener('lostpointercapture',stopPunchRepeat);
+    window.addEventListener('blur',stopPunchRepeat);
 
     document.getElementById('btnAssetCheck').onclick = () => {
       const p = document.getElementById('diagPanel');
@@ -1052,6 +1079,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       blockDamage.set(damageKey,hits);
       player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
       punchTimer=0.24;punchCooldown=0.14;punchHit={x:tx,y:ty};
+      playPunchSound();
+      spawnBreakPuff(tx,ty,hits>=BLOCK_HITS_TO_BREAK);
       if(hits < BLOCK_HITS_TO_BREAK){
         logMsg('Memukul '+(meta?.name||blockId)+' • '+hits+'/'+BLOCK_HITS_TO_BREAK+' hit');
         return true;
@@ -1065,6 +1094,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         bgTiles[ty][tx]=null;
         inventory[curBg]=(inventory[curBg]||0)+1;
       }
+      spawnBreakPuff(tx,ty,true);
       logMsg((meta?.name||blockId)+' berhasil dihancurkan!');
       renderHotbar();
       return true;
@@ -1304,6 +1334,17 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(equipped.shoes&&SPRITES[equipped.shoes])ctx.drawImage(SPRITES[equipped.shoes],-9,-player.h+27,18,5);
       if(equipped.hand&&SPRITES[equipped.hand])ctx.drawImage(SPRITES[equipped.hand],5,-player.h+15,16,16);
       ctx.restore();
+      // Soft pixel-dust puffs in world space, fading after each punch.
+      const particleNow=performance.now();
+      for(let i=breakParticles.length-1;i>=0;i--){
+        const p=breakParticles[i],age=particleNow-p.born,progress=age/p.life;
+        if(progress>=1){breakParticles.splice(i,1);continue;}
+        const px=p.x+p.vx*age/1000,py=p.y+p.vy*age/1000+18*progress*progress;
+        ctx.globalAlpha=(1-progress)*0.58;
+        ctx.fillStyle=progress<0.45?'#d8c2a0':'#a98a70';
+        ctx.fillRect(Math.round(px),Math.round(py),Math.max(1,p.size*(1-progress)),Math.max(1,p.size*(1-progress)));
+      }
+      ctx.globalAlpha=1;
       ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';
       ctx.fillText(playerName,player.x+player.w/2+1,player.y-5);
       ctx.fillStyle='#fff';ctx.fillText(playerName,player.x+player.w/2,player.y-6);
