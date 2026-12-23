@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GROW WORLD — Full Modular RTTEX Engine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #132230; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    #gameCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+
+    /* Top HUD */
+    .hud-top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 8px; }
+    .hud-left, .hud-right { display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+    .pill { background: rgba(13, 27, 42, 0.9); border: 2px solid #4a7a9e; border-radius: 18px; padding: 5px 11px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); }
+    .pill.gems { color: #7ef9ff; }
+    .pill.local { color: #a8ff78; font-size: 11px; }
+    .world-title { background: rgba(13, 27, 42, 0.92); border: 2px solid #4a7a9e; border-radius: 16px; padding: 5px 14px; font-size: 12px; font-weight: 800; letter-spacing: 0.5px; pointer-events: auto; text-align: center; }
+
+    /* Icon buttons top-right */
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 2px solid #6ab0e0; background: #1b3852; color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 0 #0d1d2b; }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0d1d2b; }
+    .icon-btn.shop { background: #6b4c26; border-color: #d9a05b; }
+    .icon-btn.avatar { background: #4a356e; border-color: #9f7aea; }
+    .icon-btn.world { background: #265973; border-color: #63b3ed; }
+
+    /* Console Log */
+    #consoleLog { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.45); border-radius: 8px; padding: 4px 12px; font-size: 11px; color: #d1fae5; pointer-events: none; z-index: 15; max-width: 80vw; text-align: center; }
+
+    /* Bottom Hotbar & Inventory Toggle */
+    .hotbar-wrap { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(18, 38, 56, 0.94); border: 2px solid #5d94be; border-radius: 12px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; z-index: 25; box-shadow: 0 6px 20px rgba(0,0,0,0.55); max-width: 96vw; overflow-x: auto; }
+    .slot { width: 46px; height: 46px; min-width: 46px; background: rgba(8, 19, 30, 0.9); border: 2px solid #3c6585; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+    .slot.active { border-color: #ffd84d; box-shadow: 0 0 10px rgba(255, 216, 77, 0.55); background: rgba(42, 66, 88, 0.95); }
+    .slot canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+    .slot .count { position: absolute; bottom: 2px; right: 4px; font-size: 10px; font-weight: 800; color: #fff; text-shadow: 1px 1px 0 #000; }
+    .slot .tag { position: absolute; top: 1px; left: 3px; font-size: 8px; font-weight: 800; color: #ffd84d; text-shadow: 1px 1px 0 #000; }
+
+    /* Touch Controls */
+    .touch-controls { position: fixed; bottom: 14px; left: 12px; display: flex; gap: 6px; z-index: 20; }
+    .tbtn { width: 46px; height: 46px; border-radius: 10px; background: rgba(18, 38, 56, 0.82); border: 2px solid #5d94be; color: #fff; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
+    .tbtn:active { background: rgba(60, 110, 150, 0.9); }
+
+    /* Asset Check */
+    #btnAssetCheck { position: fixed; bottom: 14px; right: 12px; background: #1d3c56; color: #e2f2ff; border: 2px solid #6ab0e0; border-radius: 8px; padding: 8px 11px; font-size: 11px; font-weight: 800; cursor: pointer; z-index: 30; box-shadow: 0 3px 0 #0d1d2b; }
+
+    /* Modals */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 520px; max-height: 82vh; background: #112436; border: 2px solid #5ba4d6; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.75); }
+    .modal-header { padding: 12px 16px; background: #193650; border-bottom: 2px solid #3c6585; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; color: #ffd84d; }
+    .modal-close { background: #8f2d2d; border: 1px solid #f56565; color: #fff; border-radius: 6px; padding: 3px 9px; font-weight: 800; cursor: pointer; }
+    .modal-body { padding: 14px; overflow-y: auto; flex: 1; font-size: 12px; }
+
+    /* Inventory & Shop Grids */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+    .item-card { background: #0b1926; border: 2px solid #315370; border-radius: 10px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; text-align: center; }
+    .item-card:hover, .item-card.selected { border-color: #ffd84d; background: #162f47; }
+    .item-card canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+    .item-card .name { font-size: 10px; font-weight: 700; color: #e2f2ff; line-height: 1.2; }
+    .item-card .sub { font-size: 10px; color: #7ef9ff; font-weight: 700; }
+
+    /* Diagnostics Panel */
+    #diagPanel { display: none; position: fixed; bottom: 56px; right: 12px; width: 320px; max-width: 92vw; max-height: 68vh; overflow-y: auto; background: rgba(9, 18, 28, 0.96); border: 2px solid #5ba4d6; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.45; color: #cbe8ff; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.7); white-space: pre-wrap; }
+    #diagPanel h3 { font-size: 12px; color: #ffd84d; margin-bottom: 6px; border-bottom: 1px solid #355873; padding-bottom: 4px; }
+    .diag-preview { margin-top: 8px; display: flex; gap: 12px; align-items: center; }
+    .diag-preview canvas { width: 48px; height: 48px; border: 1px solid #5ba4d6; background: #000; image-rendering: pixelated; }
+
+    /* Chat Input */
+    #chatBar { display: none; position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(13, 27, 42, 0.95); border: 2px solid #5ba4d6; border-radius: 10px; padding: 6px; gap: 6px; z-index: 35; width: 90%; max-width: 420px; }
+    #chatBar input { flex: 1; background: #09131d; border: 1px solid #3c6585; border-radius: 6px; color: #fff; padding: 6px 10px; font-size: 12px; outline: none; }
+    #chatBar button { background: #2b6cb0; border: none; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="pill" id="hudName">AlpinnDev</div>
+      <div class="pill gems" id="hudGems">💎 10,000</div>
+      <div class="pill local" id="hudMode">LOCAL</div>
+    </div>
+    <div class="world-title" id="hudWorld">START • UNLOCKED</div>
+    <div class="hud-right">
+      <button class="icon-btn shop" id="btnShop" title="Gem Shop">🛒</button>
+      <button class="icon-btn avatar" id="btnInv" title="Inventory">🎒</button>
+      <button class="icon-btn world" id="btnChat" title="Chat">💬</button>
+      <button class="icon-btn" id="btnReloadAssets" title="Reload RTTEX">🔄</button>
+    </div>
+  </div>
+
+  <div id="consoleLog">Loading GROW WORLD modular engine...</div>
+
+  <!-- Touch Controls -->
+  <div class="touch-controls">
+    <button class="tbtn" id="btnLeft">◀</button>
+    <button class="tbtn" id="btnRight">▶</button>
+    <button class="tbtn" id="btnJump">▲</button>
+  </div>
+
+  <!-- Bottom Hotbar -->
+  <div class="hotbar-wrap" id="hotbar"></div>
+
+  <!-- Chat Bar -->
+  <div id="chatBar">
+    <input type="text" id="chatInput" placeholder="Ketik pesan atau /world nama..." maxlength="80" />
+    <button id="chatSend">Kirim</button>
+  </div>
+
+  <!-- Asset Check -->
+  <button id="btnAssetCheck">ASSET CHECK</button>
+  <div id="diagPanel">
+    <h3>GROW WORLD ASSET DIAGNOSTICS</h3>
+    <div id="diagText">Menunggu pengecekan...</div>
+    <div class="diag-preview">
+      <div>
+        <div>DIRT (WORLD)</div>
+        <canvas id="diagCanvasDirt" width="32" height="32"></canvas>
+      </div>
+      <div>
+        <div>STATUS</div>
+        <div id="diagBadge" style="color:#ffd84d;font-weight:bold;">CHECKING...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Modal -->
+  <div class="modal-backdrop" id="invModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>INVENTORY & WEARABLES</span>
+        <button class="modal-close" data-close="invModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid" id="invGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div class="modal-backdrop" id="shopModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>GEM SHOP (1,000 Gems = 1 WL)</span>
+        <button class="modal-close" data-close="shopModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid" id="shopGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const T = 32;
+    const WORLD_W = 80;
+    const WORLD_H = 36;
+
+    // ─── STATE ───────────────────────────────────────────────
+    let playerName = 'AlpinnDev';
+    let gems = 10000;
+    let currentWorld = 'START';
+    let worldLockedBy = null;
+    let selectedSlot = 0;
+
+    const SPRITES = {};
+    const REGISTRY_META = {}; // metadata dari texture-registry.json (mis. category: hand/shirt/dll)
+    const equipped = { hand: null, shirt: null, pants: null, hair: null, shoes: null, back: null };
+
+    const ITEMS = {
+      fist: { name: 'Fist', type: 'tool' },
+      wrench: { name: 'Wrench', type: 'tool' },
+      dirt: { name: 'Dirt', type: 'block', breakable: true },
+      grass: { name: 'Grass', type: 'block', breakable: true },
+      rock: { name: 'Rock', type: 'block', breakable: true },
+      wood: { name: 'Wood', type: 'block', breakable: true },
+      brick: { name: 'Brick', type: 'block', breakable: true },
+      lava: { name: 'Lava', type: 'block', breakable: true },
+      bedrock: { name: 'Bedrock', type: 'block', breakable: false },
+      door: { name: 'White Door', type: 'block', breakable: false },
+      world_lock: { name: 'World Lock', type: 'lock', breakable: true, price: 1000 },
+      diamond_lock: { name: 'Diamond Lock', type: 'lock', breakable: true, price: 100000 },
+      blue_gem_lock: { name: 'Blue Gem Lock', type: 'lock', breakable: true, price: 1000000 },
+      pickaxe: { name: 'Pickaxe', type: 'hand', category: 'hand', price: 250 }
+    };
+
+    const inventory = {
+      fist: 1, wrench: 1, dirt: 50, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2
+    };
+    const hotbarIds = ['fist', 'wrench', 'dirt', 'grass', 'rock', 'wood', 'brick', 'world_lock'];
+
+    const SHOP_ITEMS = [
+      { id: 'world_lock', price: 1000, qty: 1 },
+      { id: 'dirt', price: 50, qty: 20 },
+      { id: 'grass', price: 100, qty: 15 },
+      { id: 'rock', price: 100, qty: 15 },
+      { id: 'wood', price: 150, qty: 15 },
+      { id: 'brick', price: 200, qty: 15 },
+      { id: 'pickaxe', price: 250, qty: 1 }
+    ];
+
+    const DIAG = {
+      source: './data/texture-registry.json (modular)',
+      loader: 'none',
+      total: 0,
+      loaded: 0,
+      failed: [],
+      dirtStatus: 'PENDING',
+      dirtSize: '0 x 0',
+      dirtError: 'none',
+      replacedDirt: false
+    };
+
+    // ─── WORLD ───────────────────────────────────────────────
+    let tiles = [];
+    const player = { x: 20 * T, y: 14 * T, vx: 0, vy: 0, w: 22, h: 30, grounded: false, facing: 1, chat: '', chatTimer: 0 };
+    const keys = { left: false, right: false, jump: false };
+
+    function logMsg(msg) {
+      document.getElementById('consoleLog').textContent = msg;
+    }
+
+    function generateWorld(name) {
+      currentWorld = (name || 'START').toUpperCase().slice(0, 18);
+      worldLockedBy = currentWorld === 'LOCKED' ? 'Admin_Bot' : null;
+      const doorX = Math.floor(WORLD_W / 2);
+      const surfaceY = 16;
+
+      tiles = Array.from({ length: WORLD_H }, (_, y) =>
+        Array.from({ length: WORLD_W }, (_, x) => {
+          if (y === WORLD_H - 1) return 'bedrock';
+          if (y === surfaceY && x === doorX) return 'bedrock';
+          if (y === surfaceY - 1 && x === doorX) return 'door';
+          if (y >= surfaceY) {
+            if (y >= WORLD_H - 5 && ((x * 7 + y * 13) % 11 === 0)) return 'lava';
+            if (y >= surfaceY + 4 && ((x * 3 + y * 5) % 17 === 0)) return 'rock';
+            return 'dirt';
+          }
+          return null;
+        })
+      );
+
+      player.x = doorX * T + 5;
+      player.y = (surfaceY - 2) * T;
+      player.vx = 0; player.vy = 0;
+
+      document.getElementById('hudWorld').textContent =
+        `${currentWorld} • ${worldLockedBy ? 'LOCKED (' + worldLockedBy + ')' : 'UNLOCKED'}`;
+      logMsg(`Entered ${currentWorld} • ${worldLockedBy ? 'Locked by ' + worldLockedBy : 'Unlocked World'}`);
+    }
+
+    // ─── PROCEDURAL FALLBACK SPRITES ─────────────────────────
+    function makeCanvas(w, h, fn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      fn(g, w, h);
+      return c;
+    }
+
+    function buildProceduralSprites() {
+      SPRITES.fist = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#e0ac69'; g.fillRect(8, 10, 16, 14);
+        g.strokeStyle = '#5c3a1e'; g.lineWidth = 2; g.strokeRect(8, 10, 16, 14);
+      });
+      SPRITES.wrench = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#cbd5e1'; g.fillRect(13, 6, 6, 20);
+        g.fillStyle = '#94a3b8'; g.fillRect(9, 4, 14, 7);
+        g.clearRect(13, 4, 6, 4);
+      });
+      SPRITES.dirt = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#6e472b'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#8b5a36'; g.fillRect(4, 4, 8, 6); g.fillRect(18, 14, 10, 6);
+        g.fillStyle = '#4e311c'; g.fillRect(10, 22, 12, 6);
+      });
+      SPRITES.grass = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#6e472b'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#3ea832'; g.fillRect(0, 0, 32, 10);
+        g.fillStyle = '#5cd64b'; g.fillRect(0, 0, 32, 4);
+      });
+      SPRITES.rock = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#7b8794'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#9aa5b1'; g.fillRect(4, 4, 24, 24);
+        g.strokeStyle = '#52606d'; g.lineWidth = 2; g.strokeRect(1, 1, 30, 30);
+      });
+      SPRITES.wood = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#8f5e34'; g.fillRect(0, 0, 32, 32);
+        g.strokeStyle = '#523217'; g.lineWidth = 2; g.strokeRect(1, 1, 30, 30);
+        g.fillStyle = '#a87040'; g.fillRect(0, 14, 32, 4);
+      });
+      SPRITES.brick = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#b54a3c'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#d9cfc5';
+        g.fillRect(0, 15, 32, 2); g.fillRect(15, 0, 2, 15); g.fillRect(7, 17, 2, 15);
+      });
+      SPRITES.lava = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#e04f16'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#ffb32b'; g.fillRect(4, 6, 12, 8); g.fillRect(18, 18, 10, 8);
+      });
+      SPRITES.bedrock = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#262b30'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#404850'; g.fillRect(4, 4, 10, 10); g.fillRect(18, 18, 10, 10);
+      });
+      SPRITES.door = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#f8fafc'; g.fillRect(5, 2, 22, 30);
+        g.strokeStyle = '#64748b'; g.lineWidth = 2; g.strokeRect(5, 2, 22, 30);
+        g.fillStyle = '#facc15'; g.fillRect(20, 16, 4, 4);
+      });
+      SPRITES.world_lock = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#eab308'; g.fillRect(6, 12, 20, 16);
+        g.strokeStyle = '#fef08a'; g.lineWidth = 3; g.strokeRect(10, 5, 12, 9);
+        g.fillStyle = '#422006'; g.fillRect(14, 18, 4, 6);
+      });
+      SPRITES.diamond_lock = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#38bdf8'; g.fillRect(6, 12, 20, 16);
+        g.strokeStyle = '#e0f2fe'; g.lineWidth = 3; g.strokeRect(10, 5, 12, 9);
+        g.fillStyle = '#0c4a6e'; g.fillRect(14, 18, 4, 6);
+      });
+      SPRITES.blue_gem_lock = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#2563eb'; g.fillRect(6, 12, 20, 16);
+        g.strokeStyle = '#93c5fd'; g.lineWidth = 3; g.strokeRect(10, 5, 12, 9);
+        g.fillStyle = '#dbeafe'; g.fillRect(14, 18, 4, 6);
+      });
+      SPRITES.pickaxe = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#92400e'; g.fillRect(14, 10, 4, 18);
+        g.fillStyle = '#94a3b8'; g.fillRect(6, 6, 20, 5);
+      });
+    }
+
+    // ─── MODULAR RTTEX LOADER ────────────────────────────────
+    function normalizeToCanvas(res, region) {
+      if (!res) return null;
+      const src = res.canvas || res.image || res;
+      if (src instanceof HTMLCanvasElement || src instanceof HTMLImageElement || src instanceof ImageBitmap) {
+        if (region && region.w && region.h) {
+          return makeCanvas(region.w, region.h, (g) => {
+            g.drawImage(src, region.x || 0, region.y || 0, region.w, region.h, 0, 0, region.w, region.h);
+          });
+        }
+        return src;
+      }
+      if (res.data && res.width && res.height) {
+        return makeCanvas(res.width, res.height, (g) => {
+          const imgData = new ImageData(new Uint8ClampedArray(res.data), res.width, res.height);
+          g.putImageData(imgData, 0, 0);
+        });
+      }
+      return null;
+    }
+
+    async function loadAllFromRegistry() {
+      DIAG.total = 0; DIAG.loaded = 0; DIAG.failed = [];
+      DIAG.dirtStatus = 'CHECKING...'; DIAG.dirtError = 'none'; DIAG.replacedDirt = false;
+
+      try {
+        const res = await fetch('./data/texture-registry.json?v=' + Date.now());
+        if (!res.ok) throw new Error(`Gagal fetch texture-registry.json (HTTP ${res.status})`);
+        const registry = await res.json();
+        const items = Array.isArray(registry.items) ? registry.items : [];
+        DIAG.total = items.length;
+
+        let rttexMod;
+        try {
+          rttexMod = await import('./src/renderer/RTTEXLoader.js?v=' + Date.now());
+          DIAG.loader = './src/renderer/RTTEXLoader.js';
+        } catch (err) {
+          DIAG.dirtStatus = 'FALLBACK / FAILED';
+          DIAG.dirtError = 'Import RTTEXLoader.js gagal: ' + err.message;
+          updateDiagnosticsUI();
+          return;
+        }
+
+        const decodeFn = rttexMod.loadRTTEX || rttexMod.decodeRTTEX || rttexMod.default?.loadRTTEX || rttexMod.default?.decodeRTTEX || rttexMod.default;
+        if (typeof decodeFn !== 'function') {
+          DIAG.dirtStatus = 'FALLBACK / FAILED';
+          DIAG.dirtError = 'Tidak ditemukan export fungsi loadRTTEX / decodeRTTEX / default di RTTEXLoader.js';
+          updateDiagnosticsUI();
+          return;
+        }
+
+        for (const entry of items) {
+          if (!entry.texture || !entry.localItemId) continue;
+          REGISTRY_META[entry.localItemId] = entry;
+          if (!ITEMS[entry.localItemId]) {
+            ITEMS[entry.localItemId] = {
+              name: entry.key || entry.localItemId,
+              type: entry.category ? 'wearable' : 'block',
+              category: entry.category || null,
+              breakable: true
+            };
+          }
+
+          try {
+            let result;
+            const url = entry.texture + (entry.texture.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            if (decodeFn.name.toLowerCase().includes('decode')) {
+              const r = await fetch(url);
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              const buf = await r.arrayBuffer();
+              result = await decodeFn(buf, { flipY: entry.flipY !== false });
+            } else {
+              result = await decodeFn(url, { flipY: entry.flipY !== false });
+            }
+
+            const c = normalizeToCanvas(result, entry.region);
+            if (!c) throw new Error('Hasil decode kosong / format tidak dikenali');
+
+            SPRITES[entry.localItemId] = c;
+            DIAG.loaded++;
+
+            if (entry.localItemId === 'dirt') {
+              DIAG.dirtStatus = 'LOADED OK';
+              DIAG.dirtSize = `${c.width} x ${c.height}`;
+              DIAG.replacedDirt = true;
+              DIAG.dirtError = 'none';
+            }
+          } catch (e) {
+            DIAG.failed.push(`${entry.localItemId}: ${e.message}`);
+            if (entry.localItemId === 'dirt') {
+              DIAG.dirtStatus = 'FALLBACK / FAILED';
+              DIAG.dirtSize = `${SPRITES.dirt.width} x ${SPRITES.dirt.height}`;
+              DIAG.dirtError = e.message;
+            }
+          }
+        }
+
+        logMsg(`RTTEX loaded: ${DIAG.loaded}/${DIAG.total} items from texture-registry.json`);
+      } catch (e) {
+        DIAG.dirtStatus = 'FALLBACK / FAILED';
+        DIAG.dirtError = e.message;
+        logMsg('Registry error: ' + e.message);
+      }
+
+      renderHotbar();
+      updateDiagnosticsUI();
+    }
+
+    function updateDiagnosticsUI() {
+      const diagText = document.getElementById('diagText');
+      const badge = document.getElementById('diagBadge');
+      badge.textContent = DIAG.dirtStatus;
+      badge.style.color = DIAG.dirtStatus === 'LOADED OK' ? '#4ade80' : '#f87171';
+
+      diagText.textContent =
+`DIRT RTTEX: ${DIAG.dirtStatus}
+Source: ${DIAG.source}
+Loader: ${DIAG.loader}
+Registry items: ${DIAG.total} (Loaded: ${DIAG.loaded})
+SPRITES.dirt: ${DIAG.dirtSize}
+Replaced procedural sprite: ${DIAG.replacedDirt ? 'YES' : 'NO'}
+Error: ${DIAG.dirtError}
+${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n- ') : ''}`;
+
+      const prev = document.getElementById('diagCanvasDirt');
+      const pctx = prev.getContext('2d');
+      pctx.clearRect(0, 0, 32, 32);
+      pctx.imageSmoothingEnabled = false;
+      if (SPRITES.dirt) pctx.drawImage(SPRITES.dirt, 0, 0, 32, 32);
+    }
+
+    // ─── UI RENDERING ────────────────────────────────────────
+    function updateHUD() {
+      document.getElementById('hudGems').textContent = `💎 ${gems.toLocaleString()}`;
+      document.getElementById('hudName').textContent = playerName;
+    }
+
+    function renderHotbar() {
+      const hb = document.getElementById('hotbar');
+      hb.innerHTML = '';
+      hotbarIds.forEach((id, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot' + (idx === selectedSlot ? ' active' : '');
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        if (SPRITES[id]) g.drawImage(SPRITES[id], 0, 0, 32, 32);
+        slot.appendChild(c);
+
+        if (id !== 'fist' && id !== 'wrench') {
+          const cnt = document.createElement('span');
+          cnt.className = 'count';
+          cnt.textContent = inventory[id] || 0;
+          slot.appendChild(cnt);
+        }
+        slot.onclick = () => { selectedSlot = idx; renderHotbar(); };
+        hb.appendChild(slot);
+      });
+    }
+
+    function openInventory() {
+      const grid = document.getElementById('invGrid');
+      grid.innerHTML = '';
+      Object.keys(inventory).forEach((id) => {
+        const qty = inventory[id];
+        if (!qty) return;
+        const meta = ITEMS[id] || { name: id };
+        const card = document.createElement('div');
+        const isEquipped = meta.category && equipped[meta.category] === id;
+        card.className = 'item-card' + (isEquipped ? ' selected' : '');
+
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        if (SPRITES[id]) g.drawImage(SPRITES[id], 0, 0, 32, 32);
+
+        const nm = document.createElement('div');
+        nm.className = 'name';
+        nm.textContent = meta.name;
+
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = meta.category ? (isEquipped ? 'EQUIPPED' : 'Wear') : `x${qty}`;
+
+        card.append(c, nm, sub);
+        card.onclick = () => {
+          if (meta.category) {
+            equipped[meta.category] = isEquipped ? null : id;
+            logMsg(isEquipped ? `Unequipped ${meta.name}` : `Equipped ${meta.name}`);
+            openInventory();
+          } else if (!hotbarIds.includes(id)) {
+            hotbarIds[hotbarIds.length - 1] = id;
+            selectedSlot = hotbarIds.length - 1;
+            renderHotbar();
+            logMsg(`Selected ${meta.name}`);
+          } else {
+            selectedSlot = hotbarIds.indexOf(id);
+            renderHotbar();
+            document.getElementById('invModal').classList.remove('open');
+          }
+        };
+        grid.appendChild(card);
+      });
+      document.getElementById('invModal').classList.add('open');
+    }
+
+    function openShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+      SHOP_ITEMS.forEach((s) => {
+        const meta = ITEMS[s.id] || { name: s.id };
+        const card = document.createElement('div');
+        card.className = 'item-card';
+
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        if (SPRITES[s.id]) g.drawImage(SPRITES[s.id], 0, 0, 32, 32);
+
+        const nm = document.createElement('div');
+        nm.className = 'name';
+        nm.textContent = `${meta.name} x${s.qty}`;
+
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = `💎 ${s.price}`;
+
+        card.append(c, nm, sub);
+        card.onclick = () => {
+          if (gems < s.price) { logMsg('Gems tidak cukup!'); return; }
+          gems -= s.price;
+          inventory[s.id] = (inventory[s.id] || 0) + s.qty;
+          updateHUD();
+          renderHotbar();
+          logMsg(`Bought ${meta.name} x${s.qty}!`);
+        };
+        grid.appendChild(card);
+      });
+      document.getElementById('shopModal').classList.add('open');
+    }
+
+    // ─── EVENTS ──────────────────────────────────────────────
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resize);
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === document.getElementById('chatInput')) {
+        if (e.key === 'Enter') sendChat();
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = false;
+    });
+
+    const bindBtn = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[key] = true; });
+      el.addEventListener('pointerup', () => keys[key] = false);
+      el.addEventListener('pointerleave', () => keys[key] = false);
+      el.addEventListener('pointercancel', () => keys[key] = false);
+    };
+    bindBtn('btnLeft', 'left');
+    bindBtn('btnRight', 'right');
+    bindBtn('btnJump', 'jump');
+
+    document.getElementById('btnAssetCheck').onclick = () => {
+      const p = document.getElementById('diagPanel');
+      p.style.display = p.style.display === 'block' ? 'none' : 'block';
+      updateDiagnosticsUI();
+    };
+    document.getElementById('btnReloadAssets').onclick = async () => {
+      logMsg('Reloading texture-registry.json...');
+      await loadAllFromRegistry();
+    };
+    document.getElementById('btnInv').onclick = openInventory;
+    document.getElementById('btnShop').onclick = openShop;
+    document.getElementById('btnChat').onclick = () => {
+      const bar = document.getElementById('chatBar');
+      bar.style.display = bar.style.display === 'flex' ? 'none' : 'flex';
+      if (bar.style.display === 'flex') document.getElementById('chatInput').focus();
+    };
+
+    function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      inp.value = '';
+      document.getElementById('chatBar').style.display = 'none';
+      if (!txt) return;
+      if (txt.startsWith('/world ')) {
+        generateWorld(txt.slice(7).trim());
+      } else {
+        player.chat = txt;
+        player.chatTimer = 240;
+        logMsg(`${playerName}: ${txt}`);
+      }
+    }
+    document.getElementById('chatSend').onclick = sendChat;
+
+    document.querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => document.getElementById(b.dataset.close).classList.remove('open');
+    });
+
+    // Break / Place block
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const camX = player.x - canvas.width / 2 + player.w / 2;
+      const camY = player.y - canvas.height / 2 + player.h / 2;
+      const tx = Math.floor((e.clientX - rect.left + camX) / T);
+      const ty = Math.floor((e.clientY - rect.top + camY) / T);
+      if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+
+      const activeId = hotbarIds[selectedSlot];
+      if (worldLockedBy && worldLockedBy !== playerName) {
+        logMsg(`World dikunci oleh ${worldLockedBy}!`);
+        return;
+      }
+
+      if (activeId === 'fist') {
+        const cur = tiles[ty][tx];
+        if (!cur) return;
+        const meta = ITEMS[cur];
+        if (meta && meta.breakable === false) { logMsg('Blok ini tidak bisa dihancurkan!'); return; }
+        tiles[ty][tx] = null;
+        inventory[cur] = (inventory[cur] || 0) + 1;
+        if (cur === 'world_lock') worldLockedBy = null;
+        renderHotbar();
+      } else if (activeId === 'wrench') {
+        logMsg(`Tile (${tx}, ${ty}): ${tiles[ty][tx] || 'air'}`);
+      } else {
+        if (tiles[ty][tx]) return;
+        if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
+        tiles[ty][tx] = activeId;
+        inventory[activeId]--;
+        if (activeId === 'world_lock') {
+          worldLockedBy = playerName;
+          document.getElementById('hudWorld').textContent = `${currentWorld} • LOCKED (${playerName})`;
+          logMsg('World dikunci!');
+        }
+        renderHotbar();
+      }
+    });
+
+    // ─── PHYSICS & RENDER ────────────────────────────────────
+    function isSolid(tx, ty) {
+      if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return true;
+      const id = tiles[ty][tx];
+      return id && id !== 'door';
+    }
+
+    function update() {
+      const speed = 3.4;
+      player.vx = (keys.right ? speed : 0) - (keys.left ? speed : 0);
+      if (player.vx > 0) player.facing = 1;
+      if (player.vx < 0) player.facing = -1;
+
+      if (keys.jump && player.grounded) {
+        player.vy = -8.6;
+        player.grounded = false;
+      }
+      player.vy = Math.min(player.vy + 0.45, 10);
+
+      // Move X
+      const nextX = player.x + player.vx;
+      const leftTx = Math.floor(nextX / T);
+      const rightTx = Math.floor((nextX + player.w) / T);
+      const topTy = Math.floor((player.y + 2) / T);
+      const botTy = Math.floor((player.y + player.h - 2) / T);
+      if (!(isSolid(leftTx, topTy) || isSolid(leftTx, botTy) || isSolid(rightTx, topTy) || isSolid(rightTx, botTy))) {
+        player.x = Math.max(0, Math.min(WORLD_W * T - player.w, nextX));
+      }
+
+      // Move Y
+      const nextY = player.y + player.vy;
+      const pLeft = Math.floor((player.x + 2) / T);
+      const pRight = Math.floor((player.x + player.w - 2) / T);
+      if (player.vy >= 0) {
+        const footTy = Math.floor((nextY + player.h) / T);
+        if (isSolid(pLeft, footTy) || isSolid(pRight, footTy)) {
+          player.y = footTy * T - player.h;
+          player.vy = 0;
+          player.grounded = true;
+        } else {
+          player.y = nextY;
+          player.grounded = false;
+        }
+      } else {
+        const headTy = Math.floor(nextY / T);
+        if (isSolid(pLeft, headTy) || isSolid(pRight, headTy)) {
+          player.y = (headTy + 1) * T;
+          player.vy = 0;
+        } else {
+          player.y = nextY;
+        }
+      }
+
+      if (player.chatTimer > 0) player.chatTimer--;
+    }
+
+    function render() {
+      // Sky
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, '#59b5f8');
+      grad.addColorStop(1, '#bfe6ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const camX = Math.round(player.x - canvas.width / 2 + player.w / 2);
+      const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      const sx = Math.max(0, Math.floor(camX / T) - 1);
+      const ex = Math.min(WORLD_W - 1, Math.ceil((camX + canvas.width) / T) + 1);
+      const sy = Math.max(0, Math.floor(camY / T) - 1);
+      const ey = Math.min(WORLD_H - 1, Math.ceil((camY + canvas.height) / T) + 1);
+
+      for (let y = sy; y <= ey; y++) {
+        for (let x = sx; x <= ex; x++) {
+          const id = tiles[y][x];
+          if (!id) continue;
+          if (id === 'dirt' && SPRITES.dirt_grass && (y === 0 || !tiles[y - 1][x])) {
+            ctx.drawImage(SPRITES.dirt_grass, x * T, y * T, T, T);
+          } else if (SPRITES[id]) {
+            ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
+          }
+        }
+      }
+
+      // Draw Player
+      ctx.save();
+      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y));
+      ctx.scale(player.facing, 1);
+
+      // Back wearable
+      if (equipped.back && SPRITES[equipped.back]) ctx.drawImage(SPRITES[equipped.back], -22, 6, 24, 24);
+      // Body
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(-10, 0, 20, 30);
+      ctx.fillStyle = '#f5c6a5'; ctx.fillRect(-8, 2, 16, 12);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, 6, 3, 3); ctx.fillRect(2, 6, 3, 3);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(-9, 14, 18, 10);
+      ctx.fillStyle = '#334155'; ctx.fillRect(-8, 24, 6, 6); ctx.fillRect(2, 24, 6, 6);
+
+      // Wearables
+      if (equipped.hair && SPRITES[equipped.hair]) ctx.drawImage(SPRITES[equipped.hair], -11, -4, 22, 14);
+      if (equipped.shirt && SPRITES[equipped.shirt]) ctx.drawImage(SPRITES[equipped.shirt], -10, 14, 20, 11);
+      if (equipped.pants && SPRITES[equipped.pants]) ctx.drawImage(SPRITES[equipped.pants], -9, 23, 18, 7);
+      if (equipped.shoes && SPRITES[equipped.shoes]) ctx.drawImage(SPRITES[equipped.shoes], -9, 26, 18, 5);
+      if (equipped.hand && SPRITES[equipped.hand]) ctx.drawImage(SPRITES[equipped.hand], 4, 10, 18, 18);
+
+      ctx.restore();
+
+      // Player Name & Chat Bubble
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText(playerName, player.x + player.w / 2 + 1, player.y - 5);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(playerName, player.x + player.w / 2, player.y - 6);
+
+      if (player.chatTimer > 0 && player.chat) {
+        const tw = ctx.measureText(player.chat).width + 12;
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(player.x + player.w / 2 - tw / 2, player.y - 38, tw, 18);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(player.chat, player.x + player.w / 2, player.y - 25);
+      }
+
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Boot
+    resize();
+    buildProceduralSprites();
+    generateWorld('START');
+    updateHUD();
+    renderHotbar();
+    await loadAllFromRegistry();
+    loop();
+  </script>
+</body>
+</html>
