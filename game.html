@@ -510,6 +510,13 @@
     let airJumpUsed = false;
     const blockDamage = new Map();
     const BLOCK_HITS_TO_BREAK = 4;
+    function worldSaveKey(name=currentWorld){return 'grow-world-world-state-v1:'+String(name||'START').toUpperCase();}
+    function saveWorldState(){
+      try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,blockDamage:Array.from(blockDamage.entries())}));}
+      catch(err){console.warn('World save gagal:',err);}
+    }
+    function hasFg(tx,ty){return !!tiles[ty]?.[tx];}
+    function hasBg(tx,ty){return !!bgTiles[ty]?.[tx];}
 
     function logMsg(msg) {
       document.getElementById('consoleLog').textContent = msg;
@@ -538,6 +545,20 @@
       bgTiles = Array.from({ length: WORLD_H }, (_, y) =>
         Array.from({ length: WORLD_W }, () => (y >= SURFACE_Y ? 'cave_bg' : null))
       );
+
+      // Pulihkan foreground, cave background, dan progres damage per-world.
+      try{
+        const saved=JSON.parse(localStorage.getItem(worldSaveKey())||'null');
+        if(saved&&Array.isArray(saved.tiles)&&Array.isArray(saved.bgTiles)
+          &&saved.tiles.length===WORLD_H&&saved.bgTiles.length===WORLD_H
+          &&saved.tiles.every(row=>Array.isArray(row)&&row.length===WORLD_W)
+          &&saved.bgTiles.every(row=>Array.isArray(row)&&row.length===WORLD_W)){
+          tiles=saved.tiles;bgTiles=saved.bgTiles;
+          worldLockedBy=saved.worldLockedBy??worldLockedBy;
+          blockDamage.clear();
+          for(const entry of(saved.blockDamage||[]))if(Array.isArray(entry)&&entry.length===2)blockDamage.set(entry[0],entry[1]);
+        }
+      }catch(err){console.warn('World save tidak dapat dibaca:',err);}
 
       player.x = doorX * T + 5;
       player.y = (SURFACE_Y - 2) * T;
@@ -944,8 +965,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if (e.key === 'Enter') sendChat();
         return;
       }
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; player.facing = -1; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; player.facing = 1; }
       if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') { if (!keys.jump) jumpQueued = true; keys.jump = true; }
     });
     window.addEventListener('keyup', (e) => {
@@ -962,6 +983,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         e.preventDefault();
         el.setPointerCapture?.(e.pointerId);
         if (key === 'jump' && !keys.jump) jumpQueued = true;
+        if (key === 'left') player.facing = -1;
+        if (key === 'right') player.facing = 1;
         keys[key] = true;
       });
       const release = (e) => { if (e) e.preventDefault?.(); keys[key] = false; };
@@ -979,45 +1002,28 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; jumpQueued = false; });
 
     const punchButton=document.getElementById('btnPunch');
-    function punchForward(){
-      const fistSlot=hotbarIds.indexOf('fist');
-      if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-
-      // Punch selalu mengikuti arah hadap terakhir, termasuk ketika karakter diam.
-      // Tinggi target dikunci di sekitar badan (baris tengah dan satu baris di
-      // bawah/atas). Jangan mencari seluruh tinggi world karena itu membuat
-      // sistem memilih cave/background jauh di bawah kaki.
-      const leftTx=Math.floor((player.x+1)/T);
-      const rightTx=Math.floor((player.x+player.w-1)/T);
-      const direction=player.facing<0?-1:1;
-      const bodyTy=Math.floor((player.y+player.h*0.55)/T);
-      const targetRows=[bodyTy,bodyTy+1,bodyTy-1];
-      let target=null;
-
-      // Cek kolom dari yang paling dekat sampai 3 tile ke depan.
-      // Pada kolom terpilih, cari tile sejajar badan; foreground menang
-      // jika FG dan cave background berada pada koordinat yang sama.
-      for(let distance=1;distance<=3&&!target;distance++){
-        const tx=direction>0?rightTx+distance:leftTx-distance;
-        if(tx<0||tx>=WORLD_W)break;
-        for(const ty of targetRows){
-          if(ty<0||ty>=WORLD_H)continue;
-          if(tiles[ty]?.[tx]||bgTiles[ty]?.[tx]){
-            target={x:tx,y:ty};
-            break;
-          }
-        }
-      }
-
-      if(target){
-        breakTileAt(target.x,target.y,true);
-      }else{
-        // Tetap tampilkan animasi pukulan walau tidak ada blok yang terkena.
-        punchTimer=0.20;
-        playPunchSound();
-        logMsg('Tidak ada blok di depan dalam jangkauan 3 tile.');
-      }
+    function getPunchTargetTile(){
+      const px=Math.floor((player.x+player.w*0.5)/T);
+      const py=Math.floor((player.y+player.h*0.5)/T);
+      const facing=player.facing===-1?-1:1;
+      const frontMid={tx:px+facing,ty:py};
+      const frontHead={tx:px+facing,ty:py-1};
+      if(hasFg(frontMid.tx,frontMid.ty)||hasBg(frontMid.tx,frontMid.ty))return frontMid;
+      if(hasFg(frontHead.tx,frontHead.ty)||hasBg(frontHead.tx,frontHead.ty))return frontHead;
+      return frontMid;
     }
+    function handlePunch(){
+      const fistSlot=hotbarIds.indexOf('fist');
+      if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
+      const {tx,ty}=getPunchTargetTile();
+      punchTimer=0.20;
+      if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H){
+        playPunchSound();logMsg('Tidak ada blok tepat di depan karakter.');return;
+      }
+      if(hasFg(tx,ty)||hasBg(tx,ty))breakTileAt(tx,ty,true);
+      else{playPunchSound();logMsg('Tidak ada blok tepat di depan karakter.');}
+    }
+    function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
     punchButton.addEventListener('pointerdown',e=>{
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
@@ -1138,7 +1144,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
       if(punchCooldown>0)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
-      if(!curFg&&!curBg){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
+      if(!hasFg(tx,ty)&&!hasBg(tx,ty)){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
       const layer=curFg?'fg':'bg';
       const blockId=curFg||curBg;
       const meta=ITEMS[blockId];
@@ -1151,6 +1157,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       playPunchSound();
       spawnBreakPuff(tx,ty,hits>=BLOCK_HITS_TO_BREAK);
       if(hits < BLOCK_HITS_TO_BREAK){
+        saveWorldState();
         logMsg('Memukul '+(meta?.name||blockId)+' • '+hits+'/'+BLOCK_HITS_TO_BREAK+' hit');
         return true;
       }
@@ -1164,6 +1171,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         inventory[curBg]=(inventory[curBg]||0)+1;
       }
       spawnBreakPuff(tx,ty,true);
+      saveWorldState();
       logMsg((meta?.name||blockId)+' berhasil dihancurkan!');
       renderHotbar();
       return true;
@@ -1200,6 +1208,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if (bgTiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         bgTiles[ty][tx] = activeId;
+        saveWorldState();
         anim.placeTimer=0.20;anim.placeKind='background';
         inventory[activeId]--;
         renderHotbar();
@@ -1209,6 +1218,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if (tiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         tiles[ty][tx] = activeId;
+        saveWorldState();
         anim.placeTimer=0.24;anim.placeKind='block';
         inventory[activeId]--;
         if (activeId === 'world_lock') {
