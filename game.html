@@ -278,12 +278,16 @@
     playerAvatar.decoding = 'async';
     playerAvatar.src = './assets/characters/karakter_transparan.png';
     const characterSheets = {
-      walkRight:new Image(), walkLeft:new Image(), jumpUp:new Image(), jumpDown:new Image()
+      walkRight:new Image(), walkLeft:new Image(), jumpUp:new Image(), jumpDown:new Image(),
+      break:new Image(), place:new Image(), place2:new Image()
     };
     characterSheets.walkRight.src='./assets/characters/walk.png';
     characterSheets.walkLeft.src='./assets/characters/walk2.png';
     characterSheets.jumpUp.src='./assets/characters/jump1.png';
     characterSheets.jumpDown.src='./assets/characters/jump2.png';
+    characterSheets.break.src='./assets/characters/break.png';
+    characterSheets.place.src='./assets/characters/place.png';
+    characterSheets.place2.src='./assets/characters/place2.png';
     for (const sheet of Object.values(characterSheets)) sheet.decoding='async';
 
     const WALK_RIGHT_FRAMES=[
@@ -303,7 +307,20 @@
       {x:1042,y:199,w:296,h:344},{x:1393,y:280,w:286,h:358},{x:1773,y:352,w:238,h:335}
     ];
     const SHEET_REFERENCE_WIDTH=2048, SHEET_REFERENCE_HEIGHT=877;
-    const anim={state:'idle',walkTime:0,walkFps:10,landTimer:0,frameIndex:2};
+    // Alpha bounds measured per frame so the large transparent margins are never drawn.
+    const BREAK_FRAMES=[
+      {x:37,y:280,w:257,h:328},{x:360,y:281,w:304,h:327},{x:730,y:281,w:257,h:327},
+      {x:1061,y:280,w:295,h:328},{x:1431,y:281,w:210,h:327},{x:1744,y:280,w:256,h:328}
+    ];
+    const PLACE_FRAMES=[
+      {x:66,y:280,w:228,h:328},{x:407,y:291,w:248,h:317},{x:749,y:270,w:247,h:338},
+      {x:1090,y:291,w:266,h:317},{x:1431,y:291,w:239,h:317},{x:1773,y:270,w:209,h:338}
+    ];
+    const PLACE2_FRAMES=[
+      {x:56,y:280,w:238,h:328},{x:398,y:291,w:257,h:317},{x:720,y:280,w:286,h:328},
+      {x:1052,y:280,w:285,h:328},{x:1431,y:291,w:229,h:317},{x:1763,y:280,w:238,h:328}
+    ];
+    const anim={state:'idle',walkTime:0,walkFps:10,landTimer:0,frameIndex:2,placeTimer:0,placeKind:'block'};
 
     function drawCharacterFrame(sheet,frames,index,footX,footY,facing=1){
       if(!sheet||!sheet.complete||!sheet.naturalWidth||!sheet.naturalHeight)return false;
@@ -312,12 +329,22 @@
       const sourceX=f.x*sx, sourceY=f.y*sy, sourceW=f.w*sx, sourceH=f.h*sy;
       const drawH=46, drawW=sourceW*(drawH/sourceH);
       ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
-      if(facing<0 && sheet===characterSheets.walkRight)ctx.scale(-1,1);
+      if(facing<0 && [characterSheets.walkRight,characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet))ctx.scale(-1,1);
       ctx.imageSmoothingEnabled=false;
       ctx.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
       ctx.restore(); return true;
     }
     function updatePlayerAnim(){
+      if(punchTimer>0){
+        anim.state='break';
+        anim.frameIndex=Math.min(5,Math.floor((1-punchTimer/0.24)*6));
+        return;
+      }
+      if(anim.placeTimer>0){
+        anim.state=anim.placeKind==='background'?'place2':'place';
+        anim.frameIndex=Math.min(5,Math.floor((1-anim.placeTimer/0.24)*6));
+        return;
+      }
       if(!player.grounded){
         anim.state='jump';
         if(player.vy < -5)anim.frameIndex=1;
@@ -989,12 +1016,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if (bgTiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         bgTiles[ty][tx] = activeId;
+        anim.placeTimer=0.24;anim.placeKind='background';
         inventory[activeId]--;
         renderHotbar();
       } else {
         if (tiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         tiles[ty][tx] = activeId;
+        anim.placeTimer=0.24;anim.placeKind='block';
         inventory[activeId]--;
         if (activeId === 'world_lock') {
           worldLockedBy = playerName;
@@ -1014,6 +1043,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     function update() {
       if(punchTimer>0)punchTimer=Math.max(0,punchTimer-1/60);
+      if(anim.placeTimer>0)anim.placeTimer=Math.max(0,anim.placeTimer-1/60);
       if(punchCooldown>0)punchCooldown=Math.max(0,punchCooldown-1/60);
       const wasGrounded = player.grounded;
       const speed = 3.8;
@@ -1141,8 +1171,13 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
       const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
       const jumping=anim.state==='jump'||anim.state==='land';
-      const sheet=jumping?(player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp):(player.facing<0?characterSheets.walkLeft:characterSheets.walkRight);
-      const frames=jumping?(player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES):(player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES);
+      const actionState=anim.state==='break'||anim.state==='place'||anim.state==='place2';
+      let sheet,frames;
+      if(anim.state==='break'){sheet=characterSheets.break;frames=BREAK_FRAMES;}
+      else if(anim.state==='place'){sheet=characterSheets.place;frames=PLACE_FRAMES;}
+      else if(anim.state==='place2'){sheet=characterSheets.place2;frames=PLACE2_FRAMES;}
+      else if(jumping){sheet=player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp;frames=player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES;}
+      else{sheet=player.facing<0?characterSheets.walkLeft:characterSheets.walkRight;frames=player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES;}
       let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
       if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
         const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
@@ -1151,16 +1186,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       // Punch arm is drawn on top of either spritesheet or fallback avatar.
       if(punchTimer>0){
         const progress=1-punchTimer/.24;
-        const reach=10+Math.sin(Math.min(1,progress*1.5)*Math.PI/2)*15;
-        const armY=-player.h+17-Math.sin(progress*Math.PI)*4;
-        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
-        ctx.strokeStyle='#704638';ctx.lineWidth=7;ctx.lineCap='round';
-        ctx.beginPath();ctx.moveTo(4,-player.h+18);ctx.lineTo(reach,armY);ctx.stroke();
-        ctx.fillStyle='#c8917a';ctx.beginPath();ctx.arc(reach,armY,5,0,Math.PI*2);ctx.fill();
-        ctx.restore();
         if(progress<0.7){
           ctx.fillStyle='#fff0a0';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
-          ctx.fillText('✦',footX+player.facing*(reach+5),footY+armY-7);
+          ctx.fillText('✦',footX+player.facing*19,footY-player.h+5);
         }
       }
       ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
