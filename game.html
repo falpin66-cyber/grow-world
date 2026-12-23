@@ -943,11 +943,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
 
-      // Punch hanya memakai jarak horizontal: cari kolom 1, lalu 2, lalu 3
-      // tile di depan karakter. Tinggi tile tidak menjadi batas jangkauan.
+      // Arah punch memakai arah hadap terakhir, jadi tetap bekerja saat diam.
+      // Jarak dihitung mendatar (1-3 tile); tinggi hanya dipakai untuk memilih
+      // tile terdekat pada kolom target, bukan untuk membatasi jangkauan.
       const leftTx=Math.floor((player.x+1)/T);
       const rightTx=Math.floor((player.x+player.w-1)/T);
-      const direction=player.facing>=0?1:-1;
+      const direction=player.facing<0?-1:1;
       const playerCenterY=player.y+player.h/2;
       let target=null;
 
@@ -956,9 +957,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(tx<0||tx>=WORLD_W)break;
         let best=null,bestVerticalDistance=Infinity;
         for(let ty=0;ty<WORLD_H;ty++){
-          // Punch hanya mengenai foreground, bukan background atau pijakan
-          // yang berada di kolom karakter sendiri.
-          if(!tiles[ty]?.[tx])continue;
+          // Kedua layer bisa ditambang. Jika FG dan BG ada pada koordinat
+          // yang sama, breakTileAt tetap memprioritaskan foreground.
+          if(!tiles[ty]?.[tx]&&!bgTiles[ty]?.[tx])continue;
           const verticalDistance=Math.abs((ty*T+T/2)-playerCenterY);
           if(verticalDistance<bestVerticalDistance){
             best={x:tx,y:ty};bestVerticalDistance=verticalDistance;
@@ -968,11 +969,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
 
       if(target){
-        player.facing=direction;
         breakTileAt(target.x,target.y,true);
       }else{
         punchTimer=0.12;playPunchSound();
-        logMsg('Tidak ada blok dalam jangkauan 3 blok di depan.');
+        logMsg('Tidak ada blok di depan dalam jangkauan 3 tile.');
       }
     }
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
