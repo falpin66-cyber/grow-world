@@ -1003,19 +1003,27 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     const punchButton=document.getElementById('btnPunch');
     function getPunchTargets(maxBlocks=2){
-      const px=Math.floor((player.x+player.w*0.5)/T);
-      const py=Math.floor((player.y+player.h*0.5)/T);
       const facing=player.facing===-1?-1:1;
+      const leftEdgeTile=Math.floor((player.x+2)/T);
+      const rightEdgeTile=Math.floor((player.x+player.w-2)/T);
+      // Mulai dari tile yang tepat menempel pada sisi collision karakter,
+      // bukan dari tile tengah karakter (yang bisa bergeser saat berjalan).
+      const firstTx=facing>0?rightEdgeTile+1:leftEdgeTile-1;
+      const centerY=player.y+player.h*0.5;
+      const py=Math.floor(centerY/T);
       const targets=[];
-      // Setiap kolom jarak diperiksa pada tinggi badan, kepala, lalu kaki.
-      // Ini menghindari tile kedua terlewat hanya karena posisi karakter
-      // berada di batas grid vertikal.
-      for(let distance=1;distance<=Math.min(2,maxBlocks);distance++){
-        const tx=px+facing*distance;
+      for(let distance=0;distance<Math.min(2,maxBlocks);distance++){
+        const tx=firstTx+facing*distance;
         if(tx<0||tx>=WORLD_W)continue;
-        const candidateRows=[py,py-1,py+1];
-        const ty=candidateRows.find(y=>y>=0&&y<WORLD_H&&(hasFg(tx,y)||hasBg(tx,y)));
-        if(ty!==undefined)targets.push({tx,ty});
+        // Cari tile yang benar-benar berada di depan bagian tubuh karakter.
+        // Urutan memprioritaskan baris tengah, lalu baris kaki dan kepala.
+        const rows=[py,Math.floor((player.y+player.h-2)/T),Math.floor((player.y+2)/T)];
+        let chosen=null;
+        for(const ty of [...new Set(rows)]){
+          if(ty<0||ty>=WORLD_H)continue;
+          if(hasFg(tx,ty)||hasBg(tx,ty)){chosen={tx,ty};break;}
+        }
+        if(chosen)targets.push(chosen);
       }
       return targets;
     }
@@ -1029,11 +1037,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
         return;
       }
-      // Proses kedua tile dalam ayunan yang sama. Cooldown hanya menahan
-      // ayunan berikutnya, bukan target kedua pada ayunan yang sedang berjalan.
+      // Kedua target adalah bagian dari satu ayunan. Lewati cooldown internal
+      // breakTileAt untuk setiap target dalam pemanggilan handlePunch ini saja.
       let successfulHits=0;
       for(const {tx,ty} of targets){
-        if(breakTileAt(tx,ty,true,successfulHits>0))successfulHits++;
+        if(breakTileAt(tx,ty,true,true))successfulHits++;
       }
       if(successfulHits===0)logMsg('Blok tidak dapat dipukul dari posisi ini.');
     }
