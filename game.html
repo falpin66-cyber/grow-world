@@ -1046,7 +1046,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const py=Math.floor((player.y+player.h*0.5)/T);
       const facing=player.facing===-1?-1:1;
       const first=candidates[0];
-      const signature=`${px},${py},${facing},${first.ty}`;
+      const signature=`${px},${py},${facing}`;
       // Posisi/arah/baris berubah: mulai rantai baru dari blok terdekat.
       if(punchChain.key!==signature){
         punchChain.key=signature;
