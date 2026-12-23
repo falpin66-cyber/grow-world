@@ -1047,9 +1047,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
             breakTileAt(second.tx,second.ty,true,true);
           }
           punchSequenceBusy=false;
-        },230);
+        },600);
       }else{
-        window.setTimeout(()=>{punchSequenceBusy=false;},230);
+        window.setTimeout(()=>{punchSequenceBusy=false;},650);
       }
     }
         function punchForward(){handlePunch();}
