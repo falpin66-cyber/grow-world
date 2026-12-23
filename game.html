@@ -1006,26 +1006,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const facing=player.facing===-1?-1:1;
       const leftEdgeTile=Math.floor((player.x+2)/T);
       const rightEdgeTile=Math.floor((player.x+player.w-2)/T);
-      // Mulai dari tile yang tepat menempel pada sisi collision karakter,
-      // bukan dari tile tengah karakter (yang bisa bergeser saat berjalan).
       const firstTx=facing>0?rightEdgeTile+1:leftEdgeTile-1;
       const centerY=player.y+player.h*0.5;
       const py=Math.floor(centerY/T);
-      const targets=[];
+      // Cari dari tile terdekat ke tile kedua. Hanya kembalikan SATU
+      // target terdekat agar blok pertama selesai dihancurkan dahulu.
       for(let distance=0;distance<Math.min(2,maxBlocks);distance++){
         const tx=firstTx+facing*distance;
         if(tx<0||tx>=WORLD_W)continue;
-        // Cari tile yang benar-benar berada di depan bagian tubuh karakter.
-        // Urutan memprioritaskan baris tengah, lalu baris kaki dan kepala.
         const rows=[py,Math.floor((player.y+player.h-2)/T),Math.floor((player.y+2)/T)];
-        let chosen=null;
         for(const ty of [...new Set(rows)]){
           if(ty<0||ty>=WORLD_H)continue;
-          if(hasFg(tx,ty)||hasBg(tx,ty)){chosen={tx,ty};break;}
+          if(hasFg(tx,ty)||hasBg(tx,ty))return [{tx,ty}];
         }
-        if(chosen)targets.push(chosen);
       }
-      return targets;
+      return [];
     }
     function handlePunch(){
       const fistSlot=hotbarIds.indexOf('fist');
@@ -1037,15 +1032,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
         return;
       }
-      // Kedua target adalah bagian dari satu ayunan. Lewati cooldown internal
-      // breakTileAt untuk setiap target dalam pemanggilan handlePunch ini saja.
-      let successfulHits=0;
-      for(const {tx,ty} of targets){
-        if(breakTileAt(tx,ty,true,true))successfulHits++;
-      }
-      if(successfulHits===0)logMsg('Blok tidak dapat dipukul dari posisi ini.');
+      // Satu ayunan hanya memukul satu blok terdekat. Setelah blok pertama
+      // hancur, ayunan berikutnya otomatis memilih blok kedua.
+      const {tx,ty}=targets[0];
+      if(!breakTileAt(tx,ty,true,false))logMsg('Blok tidak dapat dipukul dari posisi ini.');
     }
-    function punchForward(){handlePunch();}
+        function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
     punchButton.addEventListener('pointerdown',e=>{
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
