@@ -165,7 +165,7 @@
   <script type="module">
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const T = 32;
+    const T = 40;
     const WORLD_W = 80;
     const WORLD_H = 36;
     const SURFACE_Y = 16;
@@ -244,7 +244,7 @@
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
     let bgTiles = [];
-    const player = { x: 20 * T, y: 14 * T, vx: 0, vy: 0, w: 22, h: 30, grounded: false, facing: 1, chat: '', chatTimer: 0 };
+    const player = { x: 20 * T, y: 14 * T, vx: 0, vy: 0, w: 28, h: 38, grounded: false, facing: 1, chat: '', chatTimer: 0 };
     const keys = { left: false, right: false, jump: false };
 
     function logMsg(msg) {
@@ -798,7 +798,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     function update() {
-      const speed = 3.4;
+      const speed = 3.8;
       player.vx = (keys.right ? speed : 0) - (keys.left ? speed : 0);
       if (player.vx > 0) player.facing = 1;
       if (player.vx < 0) player.facing = -1;
@@ -906,6 +906,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
             } else if (SPRITES.dirt) {
               ctx.drawImage(SPRITES.dirt, x * T, y * T, T, T);
             }
+          } else if (id === 'door' && SPRITES.door) {
+            // Make the entrance taller and wider to match the enlarged avatar.
+            const doorW = T * 1.12;
+            const doorH = T * 1.48;
+            ctx.drawImage(SPRITES.door, x * T + (T - doorW) / 2, y * T + T - doorH, doorW, doorH);
           } else if (SPRITES[id]) {
             ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
           }
@@ -914,19 +919,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       // 3) Draw the custom transparent PNG avatar from assets/characters.
       ctx.save();
-      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 7));
-      ctx.scale((player.facing || 1) * 1.35, 1.35);
+      // PNG avatar is front-facing, so keep its orientation stable instead of mirroring it.
+      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8));
 
-      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 95 : 0;
+      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 125 : 0;
       const walking = player.grounded && Math.abs(player.vx) > 0.15;
-      const bob = walking ? Math.round(Math.abs(Math.sin(walkPhase)) * 1) : 0;
+      const step = walking ? Math.sin(walkPhase) : 0;
+      const bob = walking ? Math.abs(step) * 1.6 : 0;
       ctx.translate(0, bob);
+      if (walking) ctx.rotate(step * 0.025);
 
       // Preserve the uploaded PNG's aspect ratio and transparent background.
       if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
-        const avatarHeight = 38;
+        const avatarHeight = 48;
         const avatarWidth = avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight);
-        ctx.drawImage(playerAvatar, -avatarWidth / 2, -4, avatarWidth, avatarHeight);
+        ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
       } else {
         // Temporary fallback while the custom PNG is loading.
         ctx.fillStyle = '#e9b18b'; ctx.fillRect(-7, 0, 14, 11);
