@@ -1002,31 +1002,34 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; jumpQueued = false; });
 
     const punchButton=document.getElementById('btnPunch');
-    function getPunchTargetTile(){
+    function getPunchTargets(maxBlocks=2){
       const px=Math.floor((player.x+player.w*0.5)/T);
       const py=Math.floor((player.y+player.h*0.5)/T);
       const facing=player.facing===-1?-1:1;
-      // Jangkauan maksimal 2 tile ke depan. Periksa tile terdekat dahulu,
-      // lalu tile kedua; pada setiap jarak utamakan tinggi badan sebelum kepala.
-      for(let distance=1;distance<=2;distance++){
-        const frontMid={tx:px+(facing*distance),ty:py};
-        const frontHead={tx:px+(facing*distance),ty:py-1};
-        if(hasFg(frontMid.tx,frontMid.ty)||hasBg(frontMid.tx,frontMid.ty))return frontMid;
-        if(hasFg(frontHead.tx,frontHead.ty)||hasBg(frontHead.tx,frontHead.ty))return frontHead;
+      const targets=[];
+      for(let distance=1;distance<=Math.min(2,maxBlocks);distance++){
+        const tx=px+facing*distance,ty=py;
+        if(tx>=0&&tx<WORLD_W&&ty>=0&&ty<WORLD_H)targets.push({tx,ty});
       }
-      // Jika tidak ada blok, animasi tetap diarahkan ke tile pertama di depan.
-      return {tx:px+facing,ty:py};
+      return targets;
     }
     function handlePunch(){
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      const {tx,ty}=getPunchTargetTile();
+      const targets=getPunchTargets(2);
       punchTimer=0.20;
-      if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H){
-        playPunchSound();logMsg('Tidak ada blok tepat di depan karakter.');return;
+      let hitCount=0;
+      for(const {tx,ty} of targets){
+        // Satu ayunan boleh memproses maksimal dua tile; foreground tetap
+        // diprioritaskan oleh breakTileAt sebelum cave/background.
+        if(!hasFg(tx,ty)&&!hasBg(tx,ty))continue;
+        if(hitCount>=2)break;
+        if(breakTileAt(tx,ty,true,hitCount>0))hitCount++;
       }
-      if(hasFg(tx,ty)||hasBg(tx,ty))breakTileAt(tx,ty,true);
-      else{playPunchSound();logMsg('Tidak ada blok tepat di depan karakter.');}
+      if(hitCount===0){
+        playPunchSound();
+        logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
+      }
     }
     function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
@@ -1132,7 +1135,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const nearY=Math.max(top,Math.min(pcy,bottom));
       return Math.hypot(nearX-pcx,nearY-pcy)<=T*3.05;
     }
-    function breakTileAt(tx,ty,horizontalPunch=false){
+    function breakTileAt(tx,ty,horizontalPunch=false,sameSwing=false){
       const playerLeftTile=Math.floor((player.x+2)/T);
       const playerRightTile=Math.floor((player.x+player.w-2)/T);
       const playerTopTile=Math.floor((player.y+2)/T);
@@ -1144,10 +1147,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(horizontalPunch){
         const leftTx=Math.floor((player.x+1)/T),rightTx=Math.floor((player.x+player.w-1)/T);
         const horizontalDistance=tx>rightTx?tx-rightTx:tx<leftTx?leftTx-tx:0;
-        if(horizontalDistance<1||horizontalDistance>3){logMsg('Jangkauan punch maksimal 3 blok ke depan.');return false;}
+        if(horizontalDistance<1||horizontalDistance>2){logMsg('Jangkauan punch maksimal 2 blok ke depan.');return false;}
       }else if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
       if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
-      if(punchCooldown>0)return false;
+      if(punchCooldown>0&&!sameSwing)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
       if(!hasFg(tx,ty)&&!hasBg(tx,ty)){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
       const layer=curFg?'fg':'bg';
