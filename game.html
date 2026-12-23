@@ -281,6 +281,7 @@
     let punchHit = null;
     let punchCooldown = 0;
     let punchRepeatTimer = null;
+    let punchSequenceBusy = false;
     const breakParticles = [];
     let punchAudio = null;
     function playPunchSound(){
@@ -1007,35 +1008,49 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const leftEdgeTile=Math.floor((player.x+2)/T);
       const rightEdgeTile=Math.floor((player.x+player.w-2)/T);
       const firstTx=facing>0?rightEdgeTile+1:leftEdgeTile-1;
-      const centerY=player.y+player.h*0.5;
-      const py=Math.floor(centerY/T);
-      // Cari dari tile terdekat ke tile kedua. Hanya kembalikan SATU
-      // target terdekat agar blok pertama selesai dihancurkan dahulu.
+      const rows=[Math.floor((player.y+player.h*0.5)/T),
+        Math.floor((player.y+player.h-2)/T),Math.floor((player.y+2)/T)];
+      const targets=[];
       for(let distance=0;distance<Math.min(2,maxBlocks);distance++){
         const tx=firstTx+facing*distance;
         if(tx<0||tx>=WORLD_W)continue;
-        const rows=[py,Math.floor((player.y+player.h-2)/T),Math.floor((player.y+2)/T)];
         for(const ty of [...new Set(rows)]){
           if(ty<0||ty>=WORLD_H)continue;
-          if(hasFg(tx,ty)||hasBg(tx,ty))return [{tx,ty}];
+          if(hasFg(tx,ty)||hasBg(tx,ty)){
+            targets.push({tx,ty});
+            break;
+          }
         }
       }
-      return [];
+      return targets;
     }
     function handlePunch(){
+      if(punchSequenceBusy)return;
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
       const targets=getPunchTargets(2);
-      punchTimer=0.20;
       if(!targets.length){
+        punchTimer=0.20;
         playPunchSound();
         logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
         return;
       }
-      // Satu ayunan hanya memukul satu blok terdekat. Setelah blok pertama
-      // hancur, ayunan berikutnya otomatis memilih blok kedua.
-      const {tx,ty}=targets[0];
-      if(!breakTileAt(tx,ty,true,false))logMsg('Blok tidak dapat dipukul dari posisi ini.');
+      punchSequenceBusy=true;
+      const first=targets[0];
+      breakTileAt(first.tx,first.ty,true,false);
+      // Ayunan kedua terlihat menyusul setelah blok pertama diproses,
+      // bukan menghancurkan dua blok pada frame yang sama.
+      if(targets.length>1){
+        window.setTimeout(()=>{
+          const second=targets[1];
+          if(hasFg(second.tx,second.ty)||hasBg(second.tx,second.ty)){
+            breakTileAt(second.tx,second.ty,true,true);
+          }
+          punchSequenceBusy=false;
+        },230);
+      }else{
+        window.setTimeout(()=>{punchSequenceBusy=false;},230);
+      }
     }
         function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
@@ -1043,7 +1058,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
       if(punchRepeatTimer!==null)return;
       punchForward();
-      punchRepeatTimer=setInterval(punchForward,175);
+      punchRepeatTimer=setInterval(punchForward,460);
     });
     punchButton.addEventListener('pointerup',stopPunchRepeat);
     punchButton.addEventListener('pointercancel',stopPunchRepeat);
