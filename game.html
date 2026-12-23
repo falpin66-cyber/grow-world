@@ -121,7 +121,7 @@
     @media(max-width:600px){ .hotbar-wrap{bottom:42px;max-width:calc(100vw - 110px)} .inventory-drawer{width:100%;max-height:70vh} .drawer-content{max-height:calc(70vh - 48px)} }
 
     /* Centered four-slot hotbar and ergonomic mobile controls. */
-    .hotbar-wrap { left:50% !important; right:auto !important; top:auto !important; bottom:78px !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
+    .hotbar-wrap { left:50% !important; right:auto !important; top:auto !important; bottom:42px !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
     .hotbar-wrap .slot { width:40px !important; height:40px !important; min-width:40px !important; }
     .hotbar-wrap .slot canvas { width:30px !important; height:30px !important; }
     .touch-controls.move-controls { position:fixed; left:14px !important; right:auto !important; bottom:16px !important; display:flex; gap:10px !important; z-index:32; }
@@ -902,8 +902,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     bindBtn('btnLeft', 'left');
     bindBtn('btnRight', 'right');
     bindBtn('btnJump', 'jump');
-    window.addEventListener('pointerup', () => { keys.left = false; keys.right = false; keys.jump = false; });
-    window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; });
+    // Release only the control whose own pointer ends. A global pointerup
+    // cancels simultaneous multi-touch controls on phones.
+    window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; jumpQueued = false; });
 
     document.getElementById('btnPunch').addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -1042,7 +1043,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const hits=(blockDamage.get(damageKey)||0)+1;
       blockDamage.set(damageKey,hits);
       player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
-      punchTimer=0.24;punchCooldown=0.28;punchHit={x:tx,y:ty};
+      punchTimer=0.24;punchCooldown=0.14;punchHit={x:tx,y:ty};
       if(hits < BLOCK_HITS_TO_BREAK){
         logMsg('Memukul '+(meta?.name||blockId)+' • '+hits+'/'+BLOCK_HITS_TO_BREAK+' hit');
         return true;
@@ -1136,7 +1137,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           player.grounded = false;
           airJumpUsed = false;
         } else {
-          const hasWings = Object.values(equipped).some(id => id && /wing/i.test(String(id)));
+          const hasWings = Object.values(equipped).some(id => {
+            if (!id) return false;
+            const meta = ITEMS[id] || REGISTRY_META[id] || {};
+            return /wing/i.test(String(id) + ' ' + String(meta.name || ''));
+          });
           if (hasWings && !airJumpUsed) {
             player.vy = -8.4;
             airJumpUsed = true;
@@ -1299,8 +1304,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       ctx.restore();
     }
 
-    function loop() {
-      update();
+    // Fixed 60 Hz simulation keeps movement and jump physics consistent on
+    // 30/60/90/120 Hz mobile displays.
+    let lastFrameTime = 0;
+    let simulationAccumulator = 0;
+    const FIXED_STEP = 1 / 60;
+    function loop(now = performance.now()) {
+      if (!lastFrameTime) lastFrameTime = now;
+      simulationAccumulator += Math.min(0.1, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      let steps = 0;
+      while (simulationAccumulator >= FIXED_STEP && steps < 6) {
+        update();
+        simulationAccumulator -= FIXED_STEP;
+        steps++;
+      }
       render();
       requestAnimationFrame(loop);
     }
