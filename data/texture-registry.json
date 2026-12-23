@@ -7,110 +7,110 @@
     {
       "key": "dirt",
       "localItemId": "dirt",
-      "texture": "./assets/tiles/dirt-grass-64.rttex",
+      "texture": "./assets/items/tiles/dirt.rttex",
       "flipY": true
     },
     {
       "key": "rock",
       "localItemId": "rock",
-      "texture": "./assets/tiles/rock.rttex",
+      "texture": "./assets/items/tiles/rock.rttex",
       "flipY": true
     },
     {
       "key": "lava",
       "localItemId": "lava",
-      "texture": "./assets/tiles/lava.rttex",
+      "texture": "./assets/items/tiles/lava.rttex",
       "flipY": true
     },
     {
       "key": "bedrock",
       "localItemId": "bedrock",
-      "texture": "./assets/tiles/bedrock.rttex",
+      "texture": "./assets/items/tiles/bedrock.rttex",
       "flipY": true
     },
     {
       "key": "wood",
       "localItemId": "wood",
-      "texture": "./assets/tiles/wood.rttex",
+      "texture": "./assets/items/tiles/wood.rttex",
       "flipY": true
     },
     {
       "key": "brick",
       "localItemId": "brick",
-      "texture": "./assets/tiles/brick.rttex",
+      "texture": "./assets/items/tiles/brick.rttex",
       "flipY": true
     },
     {
       "key": "grass",
       "localItemId": "grass",
-      "texture": "./assets/tiles/grass.rttex",
+      "texture": "./assets/items/tiles/grass.rttex",
       "flipY": true
     },
     {
       "key": "world_lock",
       "localItemId": "world_lock",
-      "texture": "./assets/locks/world_lock.rttex",
+      "texture": "./assets/items/locks/world_lock.rttex",
       "flipY": true
     },
     {
       "key": "diamond_lock",
       "localItemId": "diamond_lock",
-      "texture": "./assets/locks/diamond_lock.rttex",
+      "texture": "./assets/items/locks/diamond_lock.rttex",
       "flipY": true
     },
     {
       "key": "blue_gem_lock",
       "localItemId": "blue_gem_lock",
-      "texture": "./assets/locks/blue_gem_lock.rttex",
+      "texture": "./assets/items/locks/blue_gem_lock.rttex",
       "flipY": true
     },
     {
       "key": "pickaxe",
       "localItemId": "pickaxe",
       "category": "hand",
-      "texture": "./assets/player/hand/pickaxe.rttex",
+      "texture": "./assets/items/player/hand/pickaxe.rttex",
       "flipY": true
     },
     {
       "key": "hand_example",
       "localItemId": "id_item_hand_kamu",
       "category": "hand",
-      "texture": "./assets/player/hand/nama_file.rttex",
+      "texture": "./assets/items/player/hand/nama_file.rttex",
       "flipY": true
     },
     {
       "key": "shirt_example",
       "localItemId": "id_baju_kamu",
       "category": "shirt",
-      "texture": "./assets/player/shirt/nama_file.rttex",
+      "texture": "./assets/items/player/shirt/nama_file.rttex",
       "flipY": true
     },
     {
       "key": "pants_example",
       "localItemId": "id_celana_kamu",
       "category": "pants",
-      "texture": "./assets/player/pants/nama_file.rttex",
+      "texture": "./assets/items/player/pants/nama_file.rttex",
       "flipY": true
     },
     {
       "key": "hair_example",
       "localItemId": "id_rambut_kamu",
       "category": "hair",
-      "texture": "./assets/player/hair/nama_file.rttex",
+      "texture": "./assets/items/player/hair/nama_file.rttex",
       "flipY": true
     },
     {
       "key": "shoes_example",
       "localItemId": "id_sepatu_kamu",
       "category": "shoes",
-      "texture": "./assets/player/shoes/nama_file.rttex",
+      "texture": "./assets/items/player/shoes/nama_file.rttex",
       "flipY": true
     },
     {
       "key": "back_example",
       "localItemId": "id_sayap_kamu",
       "category": "back",
-      "texture": "./assets/player/back/nama_file.rttex",
+      "texture": "./assets/items/player/back/nama_file.rttex",
       "flipY": true
     }
   ]
