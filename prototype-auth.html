@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b20">
+<title>GROW WORLD — Forest Gate Prototype</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(9,28,21,.72);--line:rgba(193,235,185,.25);--lime:#c8f5a5;--mint:#7fca9b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f4ffef}body{min-height:100svh;overflow:hidden;background:#102b20}
+.forest{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#153b32 0%,#32664b 38%,#9bb878 75%,#243d28 100%);perspective:900px}
+.sun{position:absolute;width:42vmin;height:42vmin;left:54%;top:5%;border-radius:50%;background:radial-gradient(circle,#fff6c4 0,#e8eaa0 12%,rgba(227,235,155,.25) 40%,transparent 70%);filter:blur(8px);opacity:.8}
+.mist{position:absolute;inset:25% -10% 0;background:linear-gradient(180deg,transparent,rgba(218,240,174,.22),rgba(17,48,31,.45));filter:blur(18px)}
+.ray{position:absolute;top:-20%;left:47%;width:14%;height:100%;transform:rotate(18deg);background:linear-gradient(180deg,rgba(255,255,203,.25),transparent 80%);filter:blur(20px)}
+.tree{position:absolute;bottom:-4%;width:clamp(150px,27vw,390px);height:90%;transform-origin:bottom center;filter:drop-shadow(0 16px 18px rgba(0,0,0,.25))}
+.tree:before{content:"";position:absolute;bottom:0;left:45%;width:12%;height:65%;background:linear-gradient(90deg,#302b1d,#745538 45%,#342e1d);clip-path:polygon(35% 0,70% 0,100% 100%,0 100%)}
+.tree:after{content:"";position:absolute;inset:0 0 24%;background:radial-gradient(ellipse at 50% 12%,#b4d77b 0 13%,transparent 14%),radial-gradient(ellipse at 28% 25%,#5f9b55 0 22%,transparent 23%),radial-gradient(ellipse at 70% 28%,#78ad5c 0 25%,transparent 26%),radial-gradient(ellipse at 48% 43%,#3f7b49 0 31%,transparent 32%),radial-gradient(ellipse at 18% 52%,#477e47 0 18%,transparent 19%),radial-gradient(ellipse at 82% 55%,#5a914d 0 22%,transparent 23%);filter:drop-shadow(0 8px 8px rgba(0,0,0,.18))}
+.t1{left:-8%;transform:scale(1.25) rotate(-5deg);opacity:.9}.t2{right:-10%;transform:scale(1.35) rotate(6deg);opacity:.95}.t3{left:23%;transform:scale(.7);opacity:.8;filter:blur(1px)}.t4{right:22%;transform:scale(.78);opacity:.8;filter:blur(1px)}
+.ground{position:absolute;bottom:-18%;left:-10%;width:120%;height:42%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 0,#9cba6c,#486b3e 48%,#1b3828 78%);box-shadow:0 -25px 55px rgba(193,224,142,.15)}
+.fireflies{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(235,255,160,.9) 0 1px,transparent 2px),radial-gradient(circle,rgba(235,255,160,.7) 0 1px,transparent 2px);background-size:137px 161px,211px 193px;background-position:20px 30px,80px 110px;animation:glow 5s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.35;transform:translateY(-12px)}}
+.shell{position:relative;z-index:2;min-height:100svh;display:grid;place-items:center;padding:24px}
+.panel{width:min(440px,100%);padding:clamp(24px,5vw,38px);border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(14,43,31,.82),rgba(10,30,25,.66));box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(18px)}
+.brand{text-align:center;margin-bottom:26px}.mark{width:62px;height:62px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:30px;background:linear-gradient(145deg,#c7ef9b,#4e9560);box-shadow:0 10px 28px rgba(146,212,117,.25);color:#18351f}.brand h1{font-size:clamp(25px,6vw,32px);letter-spacing:3px;margin:0;color:#eaffd8;text-shadow:0 3px 20px #8acb77}.brand p{margin:8px 0 0;color:#c0d8b8;font-size:12px;letter-spacing:2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:rgba(0,0,0,.22);border-radius:12px;margin-bottom:20px}.tabs button{border:0;border-radius:9px;padding:11px;background:transparent;color:#bad0b5;font-weight:700;cursor:pointer}.tabs button.active{background:linear-gradient(135deg,#bfe995,#6fae70);color:#17331f;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+label{display:block;font-size:12px;color:#d4e8cc;margin:13px 0 7px}input{width:100%;padding:14px 15px;border-radius:11px;border:1px solid rgba(202,235,190,.2);outline:none;background:rgba(2,17,13,.48);color:white;font-size:15px}input:focus{border-color:#b9e88f;box-shadow:0 0 0 3px rgba(185,232,143,.12)}.primary{width:100%;margin-top:20px;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#d2f3a5,#78bd7b);color:#17331f;font-weight:900;font-size:14px;letter-spacing:1px;cursor:pointer;box-shadow:0 7px 22px rgba(112,177,102,.2)}.primary:active{transform:translateY(1px)}.hint{min-height:18px;margin:12px 0 0;text-align:center;font-size:12px;color:#d8e8c9}.foot{text-align:center;margin-top:18px;color:#a8c1a2;font-size:11px;line-height:1.6}
+.loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#102c22,#1f5037);transition:opacity .55s,visibility .55s}.loading.hide{opacity:0;visibility:hidden}.loadbox{text-align:center}.spinner{width:58px;height:58px;border:3px solid rgba(226,255,201,.2);border-top-color:#d6f5a8;border-radius:50%;margin:0 auto 18px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loadbox strong{letter-spacing:4px}.loadbox small{display:block;margin-top:10px;color:#b9d5a9;letter-spacing:2px}
+@media(max-width:480px){.shell{padding:16px}.panel{border-radius:22px}.tree{width:55vw}.t3,.t4{display:none}}
+</style>
+</head>
+<body>
+<div class="forest" aria-hidden="true"><div class="sun"></div><div class="ray"></div><div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div><div class="tree t4"></div><div class="mist"></div><div class="ground"></div><div class="fireflies"></div></div>
+<div class="loading" id="loading"><div class="loadbox"><div class="spinner"></div><strong>GROW WORLD</strong><small>ENTERING THE FOREST</small></div></div>
+<main class="shell"><section class="panel">
+<header class="brand"><div class="mark">🌿</div><h1>GROW WORLD</h1><p>EXPLORE • CREATE • GROW</p></header>
+<div class="tabs"><button id="loginTab" class="active" type="button">LOGIN</button><button id="registerTab" type="button">REGISTER</button></div>
+<form id="authForm" autocomplete="on">
+<div id="nameField" hidden><label for="displayName">Nama pemain</label><input id="displayName" maxlength="18" placeholder="Nama yang tampil di game" autocomplete="nickname"></div>
+<label for="username">Username</label><input id="username" minlength="3" maxlength="20" required placeholder="Masukkan username" autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" minlength="4" required placeholder="Minimal 4 karakter" autocomplete="current-password">
+<button class="primary" id="submitBtn" type="submit">MASUK KE GROW WORLD</button>
+<p class="hint" id="hint" role="status">Prototype lokal — akun hanya tersimpan di perangkat ini.</p>
+</form>
+<div class="foot">FOREST GATE • PROTOTYPE BUILD<br>Belum menggunakan server atau akun online.</div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let mode='login';
+function setMode(next){mode=next;$('loginTab').classList.toggle('active',mode==='login');$('registerTab').classList.toggle('active',mode==='register');$('nameField').hidden=mode!=='register';$('submitBtn').textContent=mode==='login'?'MASUK KE GROW WORLD':'BUAT AKUN';$('password').autocomplete=mode==='login'?'current-password':'new-password';$('hint').textContent=mode==='login'?'Prototype lokal — akun hanya tersimpan di perangkat ini.':'Buat akun percobaan untuk perangkat ini.'}
+$('loginTab').addEventListener('click',()=>setMode('login'));$('registerTab').addEventListener('click',()=>setMode('register'));
+$('authForm').addEventListener('submit',e=>{e.preventDefault();const username=$('username').value.trim();const password=$('password').value;const key='grow-world-prototype-users-v1';let users={};try{users=JSON.parse(localStorage.getItem(key)||'{}')}catch{}if(mode==='register'){if(username.length<3||password.length<4){$('hint').textContent='Username minimal 3 dan password minimal 4 karakter.';return}if(users[username.toLowerCase()]){$('hint').textContent='Username sudah digunakan di perangkat ini.';return}users[username.toLowerCase()]={username,displayName:$('displayName').value.trim()||username,password};localStorage.setItem(key,JSON.stringify(users));$('hint').textContent='Akun percobaan berhasil dibuat. Silakan login.';setMode('login');$('password').value='';return}const user=users[username.toLowerCase()];if(!user||user.password!==password){$('hint').textContent='Username atau password tidak cocok.';return}localStorage.setItem('grow-world-prototype-session',JSON.stringify({username:user.username,displayName:user.displayName||user.username,at:Date.now()}));$('hint').textContent='Login berhasil. Membuka game...';$('submitBtn').disabled=true;setTimeout(()=>location.href='./index.html',700)});
+window.addEventListener('load',()=>setTimeout(()=>$('loading').classList.add('hide'),900));
+</script>
+</body></html>
