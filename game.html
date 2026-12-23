@@ -119,6 +119,20 @@
     .punch-flash { position:fixed; z-index:24; pointer-events:none; font-size:25px; color:#fff3a1; text-shadow:0 2px #8a421f,0 0 12px #fff; animation:punchPop .24s ease-out forwards; }
     @keyframes punchPop { 0%{opacity:0;transform:scale(.35) rotate(-25deg)} 45%{opacity:1;transform:scale(1.25) rotate(12deg)} 100%{opacity:0;transform:scale(.8) translateY(-12px)} }
     @media(max-width:600px){ .hotbar-wrap{bottom:42px;max-width:calc(100vw - 110px)} .inventory-drawer{width:100%;max-height:70vh} .drawer-content{max-height:calc(70vh - 48px)} }
+
+    /* Keep the four-slot quick bar clear of touch movement controls. */
+    .hotbar-wrap { left:auto !important; right:10px !important; bottom:12px !important; transform:none !important; max-width:min(46vw,210px) !important; overflow:hidden !important; gap:3px !important; padding:4px !important; }
+    .hotbar-wrap .slot { width:36px !important; height:36px !important; min-width:36px !important; border-radius:4px !important; }
+    .hotbar-wrap .slot canvas { width:27px !important; height:27px !important; }
+    .inventory-drawer { max-height:56vh !important; }
+    .drawer-content { max-height:calc(56vh - 48px) !important; }
+    @media(max-width:600px) {
+      .hotbar-wrap { right:8px !important; bottom:12px !important; max-width:46vw !important; }
+      .hotbar-wrap .slot { width:32px !important;height:32px !important;min-width:32px !important; }
+      .hotbar-wrap .slot canvas { width:24px !important;height:24px !important; }
+      .touch-controls { left:8px !important; bottom:12px !important; gap:5px !important; }
+      .touch-controls .tbtn { width:38px !important;height:38px !important; }
+    }
   </style>
 </head>
 <body>
@@ -345,7 +359,7 @@
     const inventory = {
       fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2
     };
-    const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg', 'grass', 'rock', 'wood', 'brick', 'world_lock'];
+    const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg'];
 
     const SHOP_ITEMS = [
       { id: 'world_lock', price: 1000, qty: 1 },
@@ -747,8 +761,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
             logMsg(isEquipped ? `Unequipped ${meta.name}` : `Equipped ${meta.name}`);
             openInventory();
           } else if (!hotbarIds.includes(id)) {
-            hotbarIds[hotbarIds.length - 1] = id;
-            selectedSlot = hotbarIds.length - 1;
+            hotbarIds[selectedSlot] = id;
             renderHotbar();
             logMsg(`Selected ${meta.name}`);
           } else {
@@ -928,12 +941,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      // Keep the avatar slightly left of screen center so the direction of
-      // travel is visually clear instead of making the world appear reversed.
-      const camX = Math.round(player.x - canvas.width * 0.42 + player.w / 2);
-      const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
-      const tx = Math.floor((e.clientX - rect.left + camX) / T);
-      const ty = Math.floor((e.clientY - rect.top + camY) / T);
+      // Use the exact same camera transform as render(), so taps hit the tile
+      // actually displayed on screen (including zoom and smooth camera follow).
+      const nearEdge=(player.x<canvas.width/cameraZoom*.18)||(player.x+player.w>WORLD_W*T-canvas.width/cameraZoom*.18);
+      const effectiveZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
+      const worldX=(e.clientX-rect.left)/effectiveZoom+cameraX;
+      const worldY=(e.clientY-rect.top)/effectiveZoom+cameraY;
+      const tx=Math.floor(worldX/T);
+      const ty=Math.floor(worldY/T);
       if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
       const activeId = hotbarIds[selectedSlot];
@@ -945,11 +960,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       if (activeId === 'fist') {
         const pcx=player.x+player.w/2,pcy=player.y+player.h*.52;
-        const tcx=tx*T+T/2,tcy=ty*T+T/2;
-        const punchReach=T*1.35;
-        if(Math.hypot(tcx-pcx,tcy-pcy)>punchReach){logMsg('Terlalu jauh untuk punch!');return;}
+        const nearestX=Math.max(tx*T,Math.min(pcx,(tx+1)*T));
+        const nearestY=Math.max(ty*T,Math.min(pcy,(ty+1)*T));
+        const punchReach=T*1.12;
+        if(Math.hypot(nearestX-pcx,nearestY-pcy)>punchReach){logMsg('Blok terlalu jauh untuk dipukul.');return;}
         if(punchCooldown>0)return;
-        punchTimer=0.22;punchCooldown=0.28;punchHit={x:tx,y:ty};
+        punchTimer=0.24;punchCooldown=0.30;punchHit={x:tx,y:ty};
         const curFg = tiles[ty][tx];
         if (curFg) {
           const meta = ITEMS[curFg];
@@ -1130,19 +1146,22 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
       if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
         const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
-        if(punchTimer>0){
-        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
-        const progress=1-punchTimer/.22;
-        const armX=player.facing*(12+Math.sin(progress*Math.PI)*13);
-        const armY=-player.h+17-Math.sin(progress*Math.PI)*3;
-        ctx.strokeStyle='#704638';ctx.lineWidth=7;ctx.lineCap='square';
-        ctx.beginPath();ctx.moveTo(player.facing*5,-player.h+17);ctx.lineTo(armX,armY);ctx.stroke();
-        ctx.fillStyle='#bd8874';ctx.fillRect(armX-4,armY-4,10,9);
-        ctx.restore();
-        ctx.fillStyle='#fff0a0';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
-        ctx.fillText('✦',footX+player.facing*24,footY-player.h-8);
+        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
       }
-      ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
+      // Punch arm is drawn on top of either spritesheet or fallback avatar.
+      if(punchTimer>0){
+        const progress=1-punchTimer/.24;
+        const reach=10+Math.sin(Math.min(1,progress*1.5)*Math.PI/2)*15;
+        const armY=-player.h+17-Math.sin(progress*Math.PI)*4;
+        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
+        ctx.strokeStyle='#704638';ctx.lineWidth=7;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(4,-player.h+18);ctx.lineTo(reach,armY);ctx.stroke();
+        ctx.fillStyle='#c8917a';ctx.beginPath();ctx.arc(reach,armY,5,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+        if(progress<0.7){
+          ctx.fillStyle='#fff0a0';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+          ctx.fillText('✦',footX+player.facing*(reach+5),footY+armY-7);
+        }
       }
       ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
       if(equipped.back&&SPRITES[equipped.back])ctx.drawImage(SPRITES[equipped.back],-13,-player.h+6,26,24);
