@@ -909,8 +909,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       // 3) Draw the new original pixel-art human character.
       ctx.save();
-      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y));
-      ctx.scale(player.facing, 1);
+      // Enlarge the visible avatar slightly beyond its collision box so it is
+      // unmistakable on phone screens; keep physics dimensions unchanged.
+      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 7));
+      ctx.scale((player.facing || 1) * 1.35, 1.35);
 
       const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 95 : 0;
       const walking = player.grounded && Math.abs(player.vx) > 0.15;
