@@ -687,13 +687,24 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     const bindBtn = (id, key) => {
       const el = document.getElementById(id);
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[key] = true; });
-      el.addEventListener('pointerup', () => keys[key] = false);
-      el.addEventListener('pointerleave', () => keys[key] = false);
-      el.addEventListener('pointercancel', () => keys[key] = false);
+      // Capture the active touch so sliding a finger outside the button cannot
+      // leave a direction stuck or accidentally swap the next input.
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture?.(e.pointerId);
+        keys[key] = true;
+      });
+      const release = (e) => { if (e) e.preventDefault?.(); keys[key] = false; };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
     };
+    // Explicit mapping: left arrow moves toward decreasing world X; right arrow
+    // moves toward increasing world X.
     bindBtn('btnLeft', 'left');
     bindBtn('btnRight', 'right');
+    window.addEventListener('pointerup', () => { keys.left = false; keys.right = false; keys.jump = false; });
+    window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; });
     bindBtn('btnJump', 'jump');
 
     document.getElementById('btnAssetCheck').onclick = () => {
@@ -737,7 +748,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const camX = Math.round(player.x - canvas.width / 2 + player.w / 2);
+      // Keep the avatar slightly left of screen center so the direction of
+      // travel is visually clear instead of making the world appear reversed.
+      const camX = Math.round(player.x - canvas.width * 0.42 + player.w / 2);
       const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
       const tx = Math.floor((e.clientX - rect.left + camX) / T);
       const ty = Math.floor((e.clientY - rect.top + camY) / T);
@@ -908,8 +921,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
             }
           } else if (id === 'door' && SPRITES.door) {
             // Make the entrance taller and wider to match the enlarged avatar.
-            const doorW = T * 1.12;
-            const doorH = T * 1.48;
+            const doorW = T * 1.34;
+            const doorH = T * 1.55;
             ctx.drawImage(SPRITES.door, x * T + (T - doorW) / 2, y * T + T - doorH, doorW, doorH);
           } else if (SPRITES[id]) {
             ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
@@ -922,18 +935,43 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       // PNG avatar is front-facing, so keep its orientation stable instead of mirroring it.
       ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8));
 
-      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 125 : 0;
+      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 105 : 0;
       const walking = player.grounded && Math.abs(player.vx) > 0.15;
       const step = walking ? Math.sin(walkPhase) : 0;
-      const bob = walking ? Math.abs(step) * 1.6 : 0;
+      const bob = walking ? Math.abs(step) * 1.15 : 0;
       ctx.translate(0, bob);
-      if (walking) ctx.rotate(step * 0.025);
 
-      // Preserve the uploaded PNG's aspect ratio and transparent background.
+      // Preserve the uploaded PNG and animate its two lower-leg halves separately.
       if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
         const avatarHeight = 48;
         const avatarWidth = avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight);
-        ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
+        const sourceW = playerAvatar.naturalWidth;
+        const sourceH = playerAvatar.naturalHeight;
+        const legTop = Math.floor(sourceH * 0.79);
+        const legHeight = sourceH - legTop;
+        const halfGap = Math.floor(sourceW * 0.53);
+        const destLegH = avatarHeight * (legHeight / sourceH);
+        const destLegW = avatarWidth * 0.5;
+        // Upper body stays steady while each leg swings from its own hip pivot.
+        ctx.drawImage(playerAvatar, 0, 0, sourceW, legTop, -avatarWidth / 2, -3, avatarWidth, avatarHeight * (legTop / sourceH));
+        ctx.save();
+        ctx.translate(-avatarWidth * 0.25, avatarHeight * 0.74);
+        if (walking) ctx.rotate(step * 0.28);
+        ctx.drawImage(playerAvatar, 0, legTop, halfGap, legHeight, -destLegW / 2, 0, destLegW, destLegH);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(avatarWidth * 0.25, avatarHeight * 0.74);
+        if (walking) ctx.rotate(-step * 0.28);
+        ctx.drawImage(playerAvatar, halfGap, legTop, sourceW - halfGap, legHeight, -destLegW / 2, 0, destLegW, destLegH);
+        ctx.restore();
+        if (walking) {
+          // Small alternating foot shadows add a little weight to each step.
+          ctx.globalAlpha = 0.18;
+          ctx.fillStyle = '#172235';
+          ctx.fillRect(-avatarWidth * 0.42 + step * 2, avatarHeight * 0.98, avatarWidth * 0.28, 2);
+          ctx.fillRect(avatarWidth * 0.14 - step * 2, avatarHeight * 0.98, avatarWidth * 0.28, 2);
+          ctx.globalAlpha = 1;
+        }
       } else {
         // Temporary fallback while the custom PNG is loading.
         ctx.fillStyle = '#e9b18b'; ctx.fillRect(-7, 0, 14, 11);
