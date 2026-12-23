@@ -171,7 +171,9 @@
     const SURFACE_Y = 16;
 
     // ─── STATE ───────────────────────────────────────────────
-    let playerSession = {};\n    try { playerSession = JSON.parse(localStorage.getItem('grow-world-prototype-session') || '{}'); } catch {}\n    let playerName = playerSession.displayName || playerSession.username || 'Player';
+    let playerSession = {};
+    try { playerSession = JSON.parse(localStorage.getItem('grow-world-prototype-session') || '{}'); } catch {}
+    let playerName = playerSession.displayName || playerSession.username || 'Player';
     let gems = 10000;
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
