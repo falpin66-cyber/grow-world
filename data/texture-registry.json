@@ -1,1 +1,36 @@
-
+{
+  "items": [
+    {
+      "key": "dirt",
+      "localItemId": "dirt",
+      "texture": "./assets/items/dirt.rttex",
+      "flipY": true
+    },
+    {
+      "key": "rock",
+      "localItemId": "rock",
+      "texture": "./assets/items/rock.rttex",
+      "flipY": true
+    },
+    {
+      "key": "world_lock",
+      "localItemId": "world_lock",
+      "texture": "./assets/items/world_lock.rttex",
+      "flipY": true
+    },
+    {
+      "key": "pickaxe",
+      "localItemId": "pickaxe",
+      "texture": "./assets/items/items_atlas_01.rttex",
+      "flipY": true,
+      "region": { "x": 0, "y": 0, "w": 32, "h": 32 }
+    },
+    {
+      "key": "royal_sword",
+      "localItemId": "royal_sword",
+      "texture": "./assets/items/items_atlas_01.rttex",
+      "flipY": true,
+      "region": { "x": 32, "y": 0, "w": 32, "h": 32 }
+    }
+  ]
+}
