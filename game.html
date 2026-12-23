@@ -1077,7 +1077,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
       if(punchRepeatTimer!==null)return;
       punchForward();
-      punchRepeatTimer=setInterval(punchForward,460);
+      punchRepeatTimer=setInterval(punchForward,200);
     });
     punchButton.addEventListener('pointerup',stopPunchRepeat);
     punchButton.addEventListener('pointercancel',stopPunchRepeat);
@@ -1201,7 +1201,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const hits=(blockDamage.get(damageKey)||0)+1;
       blockDamage.set(damageKey,hits);
       player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
-      punchTimer=0.20;punchCooldown=0.14;punchHit={x:tx,y:ty};
+      punchTimer=0.20;punchCooldown=0;punchHit={x:tx,y:ty};
       playPunchSound();
       spawnBreakPuff(tx,ty,hits>=BLOCK_HITS_TO_BREAK);
       if(hits < BLOCK_HITS_TO_BREAK){
