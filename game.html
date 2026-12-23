@@ -365,27 +365,67 @@
     ];
     const anim={state:'idle',walkTime:0,walkFps:10,landTimer:0,frameIndex:2,placeTimer:0,placeKind:'block'};
 
+    // Cache alpha bounds for each action frame so transparent sheet padding
+    // does not change the visible character size or foot anchor.
+    const actionBoundsCache = new WeakMap();
+    function getActionFrameBox(sheet, frameIndex, frame, sx, sy) {
+      let cache = actionBoundsCache.get(sheet);
+      if (!cache) { cache = new Map(); actionBoundsCache.set(sheet, cache); }
+      if (cache.has(frameIndex)) return cache.get(frameIndex);
+      const sourceX=frame.x*sx, sourceY=frame.y*sy;
+      const sourceW=Math.max(1,Math.round(frame.w*sx));
+      const sourceH=Math.max(1,Math.round(frame.h*sy));
+      const off=document.createElement('canvas');
+      off.width=sourceW; off.height=sourceH;
+      const octx=off.getContext('2d',{willReadFrequently:true});
+      octx.drawImage(sheet,sourceX,sourceY,frame.w*sx,frame.h*sy,0,0,sourceW,sourceH);
+      const pixels=octx.getImageData(0,0,sourceW,sourceH).data;
+      let minX=sourceW,minY=sourceH,maxX=-1,maxY=-1;
+      for(let y=0;y<sourceH;y++)for(let x=0;x<sourceW;x++){
+        if(pixels[(y*sourceW+x)*4+3]>20){
+          if(x<minX)minX=x;if(y<minY)minY=y;
+          if(x>maxX)maxX=x;if(y>maxY)maxY=y;
+        }
+      }
+      const box=maxX>=minX
+        ? {x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1,sourceX,sourceY}
+        : {x:0,y:0,w:sourceW,h:sourceH,sourceX,sourceY};
+      cache.set(frameIndex,box);
+      return box;
+    }
     function drawCharacterFrame(sheet,frames,index,footX,footY,facing=1){
       if(!sheet||!sheet.complete||!sheet.naturalWidth||!sheet.naturalHeight)return false;
       const f=frames[index]||frames[0];
       const sx=sheet.naturalWidth/SHEET_REFERENCE_WIDTH, sy=sheet.naturalHeight/SHEET_REFERENCE_HEIGHT;
-      const sourceX=f.x*sx, sourceY=f.y*sy, sourceW=f.w*sx, sourceH=f.h*sy;
-      const drawH=46, drawW=sourceW*(drawH/sourceH);
+      const isActionSheet=[characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet);
       ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
       if(facing<0 && [characterSheets.walkRight,characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet))ctx.scale(-1,1);
       ctx.imageSmoothingEnabled=false;
-      ctx.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
+      if(isActionSheet){
+        const box=getActionFrameBox(sheet,index,f,sx,sy);
+        const targetH=46; // same visible height as walk / idle
+        const scale=targetH/Math.max(1,box.h);
+        const drawW=box.w*scale,drawH=box.h*scale;
+        const pivotX=(box.x+box.w*0.45)*scale;
+        const bottomY=(box.y+box.h)*scale;
+        ctx.drawImage(sheet,box.sourceX+box.x,box.sourceY+box.y,box.w,box.h,
+          -Math.round(pivotX),-Math.round(bottomY),Math.round(drawW),Math.round(drawH));
+      }else{
+        const sourceX=f.x*sx,sourceY=f.y*sy,sourceW=f.w*sx,sourceH=f.h*sy;
+        const drawH=46,drawW=sourceW*(drawH/sourceH);
+        ctx.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
+      }
       ctx.restore(); return true;
     }
     function updatePlayerAnim(){
       if(punchTimer>0){
         anim.state='break';
-        anim.frameIndex=Math.min(5,Math.floor((1-punchTimer/0.24)*6));
+        anim.frameIndex=Math.min(5,Math.floor((1-punchTimer/0.20)*6));
         return;
       }
       if(anim.placeTimer>0){
         anim.state=anim.placeKind==='background'?'place2':'place';
-        anim.frameIndex=Math.min(5,Math.floor((1-anim.placeTimer/0.24)*6));
+        anim.frameIndex=Math.min(5,Math.floor((1-anim.placeTimer/0.20)*6));
         return;
       }
       if(!player.grounded){
@@ -1104,7 +1144,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const hits=(blockDamage.get(damageKey)||0)+1;
       blockDamage.set(damageKey,hits);
       player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
-      punchTimer=0.24;punchCooldown=0.14;punchHit={x:tx,y:ty};
+      punchTimer=0.20;punchCooldown=0.14;punchHit={x:tx,y:ty};
       playPunchSound();
       spawnBreakPuff(tx,ty,hits>=BLOCK_HITS_TO_BREAK);
       if(hits < BLOCK_HITS_TO_BREAK){
@@ -1157,7 +1197,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if (bgTiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         bgTiles[ty][tx] = activeId;
-        anim.placeTimer=0.24;anim.placeKind='background';
+        anim.placeTimer=0.20;anim.placeKind='background';
         inventory[activeId]--;
         renderHotbar();
       } else {
@@ -1346,7 +1386,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
       // Punch arm is drawn on top of either spritesheet or fallback avatar.
       if(punchTimer>0){
-        const progress=1-punchTimer/.24;
+        const progress=1-punchTimer/.20;
         if(progress<0.7){
           ctx.fillStyle='#fff0a0';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
           ctx.fillText('✦',footX+player.facing*19,footY-player.h+5);
