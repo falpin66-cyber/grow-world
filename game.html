@@ -71,6 +71,39 @@
     #chatBar { display: none; position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(13, 27, 42, 0.95); border: 2px solid #5ba4d6; border-radius: 10px; padding: 6px; gap: 6px; z-index: 35; width: 90%; max-width: 420px; }
     #chatBar input { flex: 1; background: #09131d; border: 1px solid #3c6585; border-radius: 6px; color: #fff; padding: 6px 10px; font-size: 12px; outline: none; }
     #chatBar button { background: #2b6cb0; border: none; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 800; cursor: pointer; }
+    /* Pixel-world HUD refresh */
+    .hud-top { top:8px; left:8px; right:8px; gap:5px; }
+    .hud-left,.hud-right { gap:5px; }
+    .pill { border-radius:5px; border:2px solid #d6b77a; background:linear-gradient(#624b36,#30251f); box-shadow:0 3px 0 #17110e; padding:6px 9px; }
+    .pill.gems { color:#b9ff70; }
+    .world-title { border-radius:5px; border:2px solid #e6c27e; background:linear-gradient(#6c5034,#30251f); }
+    .icon-btn { border-radius:5px; border:2px solid #e0bd79; background:linear-gradient(#755536,#3a2a1c); box-shadow:0 3px 0 #17110e; }
+    .hotbar-wrap { border-radius:5px; border:3px solid #c6a16a; background:linear-gradient(#725238,#38291f); padding:5px; gap:4px; max-width:calc(100vw - 120px); }
+    .slot { border-radius:3px; border:2px solid #9a7951; background:linear-gradient(#42352b,#211a16); width:44px; height:44px; min-width:44px; }
+    .slot.active { border-color:#fff08a; background:#67512f; box-shadow:inset 0 0 0 2px #d5ad54,0 0 8px #ffe58a; }
+    .modal { border-radius:5px; border:3px solid #d2ad72; background:#3b2b20; box-shadow:0 8px 0 #17110e,0 18px 35px #000b; }
+    .modal-header { background:linear-gradient(#795735,#4a3424); border-bottom:2px solid #bd9458; color:#fff0b0; }
+    .modal-body { background:#2c211a; }
+    .item-card { border-radius:3px; border:2px solid #8e704d; background:#453326; min-height:84px; }
+    .item-card:hover,.item-card.selected { border-color:#ffe28b; background:#60472e; }
+    .inventory-tabs { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px; }
+    .inventory-tabs button,.menu-action { border:2px solid #c7a36b; background:#65482d; color:#fff1c8; padding:7px 10px; border-radius:3px; font-weight:800; font-size:11px; }
+    .inventory-tabs button.active { background:#a87838; border-color:#ffe39a; }
+    .menu-list { display:grid; gap:8px; }
+    .menu-action { text-align:left; font-size:13px; padding:12px; }
+    .profile-card { display:flex; align-items:center; gap:12px; padding:10px; background:#211912; border:2px solid #9c794c; margin-bottom:10px; }
+    .profile-avatar { width:48px;height:48px;display:grid;place-items:center;background:#6c4a31;border:2px solid #d6b77a;font-size:26px; }
+    #btnBurger { font-size:21px; }
+    @media(max-width:600px) {
+      .hud-top { flex-wrap:wrap; }
+      .hud-left { order:1; }
+      .hud-right { order:2; margin-left:auto; }
+      .world-title { order:3; position:absolute; top:48px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+      .pill.local { display:none; }
+      .icon-btn { width:34px;height:34px; }
+      .hotbar-wrap { bottom:8px; }
+      .slot { width:39px;height:39px;min-width:39px; }
+    }
   </style>
 </head>
 <body>
@@ -81,7 +114,7 @@
   <div class="hud-top">
     <div class="hud-left">
       <div class="pill" id="hudName">AlpinnDev</div>
-      <div class="pill gems" id="hudGems">💎 10,000</div>
+      <div class="pill gems" id="hudGems"><span class="gem-icon" aria-hidden="true">◆</span> 10,000</div>
       <div class="pill local" id="hudMode">LOCAL</div>
     </div>
     <div class="world-title" id="hudWorld" role="button" tabindex="0" title="Kembali ke World Select">🌍 START • UNLOCKED</div>
@@ -90,6 +123,7 @@
       <button class="icon-btn avatar" id="btnInv" title="Inventory">🎒</button>
       <button class="icon-btn world" id="btnChat" title="Chat">💬</button>
       <button class="icon-btn" id="btnReloadAssets" title="Reload RTTEX">🔄</button>
+      <button class="icon-btn" id="btnBurger" title="Menu dunia" aria-label="Menu">☰</button>
     </div>
   </div>
 
@@ -144,8 +178,34 @@
         <button class="modal-close" data-close="invModal">✕</button>
       </div>
       <div class="modal-body">
+        <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="other">OTHER</button></div>
         <div class="grid" id="invGrid"></div>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="menuModal">
+    <div class="modal">
+      <div class="modal-header"><span>GROW WORLD MENU</span><button class="modal-close" data-close="menuModal">✕</button></div>
+      <div class="modal-body">
+        <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="menuPlayerName">Player</strong><div style="color:#c8b18b;font-size:11px">WORLD EXPLORER</div></div></div>
+        <div class="menu-list">
+          <button class="menu-action" id="menuProfile">👤  PROFILE PEMAIN</button>
+          <button class="menu-action" id="menuInventory">🎒  INVENTORY</button>
+          <button class="menu-action" id="menuSettings">⚙️  PENGATURAN KAMERA</button>
+          <button class="menu-action" id="menuExit">🚪  KELUAR DARI WORLD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal"><div class="modal-header"><span>PLAYER PROFILE</span><button class="modal-close" data-close="profileModal">✕</button></div>
+      <div class="modal-body"><div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="profileName">Player</strong><div style="color:#b9ff70">◆ <span id="profileGems">10,000</span> GEMS</div></div></div><p>World saat ini: <strong id="profileWorld">START</strong></p></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="cameraModal">
+    <div class="modal"><div class="modal-header"><span>CAMERA ZOOM</span><button class="modal-close" data-close="cameraModal">✕</button></div>
+      <div class="modal-body"><p style="margin-bottom:10px">Atur jarak kamera dunia.</p><input id="zoomRange" type="range" min="0.75" max="1.5" step="0.05" value="1" style="width:100%"><p id="zoomValue" style="margin-top:8px">100%</p><button class="menu-action" id="zoomReset" style="margin-top:10px;width:100%">RESET ZOOM</button></div>
     </div>
   </div>
 
@@ -178,6 +238,9 @@
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let selectedSlot = 0;
+    let cameraZoom = 1;
+    let cameraX = 0, cameraY = 0;
+    let inventoryFilter = 'all';
 
     const SPRITES = {};
     const RAW_SPRITES = {};
@@ -314,7 +377,7 @@
 
       tiles = Array.from({ length: WORLD_H }, (_, y) =>
         Array.from({ length: WORLD_W }, (_, x) => {
-          if (y === WORLD_H - 1) return 'bedrock';
+          if (y >= WORLD_H - 3) return 'bedrock';
           if (y === SURFACE_Y && x === doorX) return 'bedrock';
           if (y === SURFACE_Y - 1 && x === doorX) return 'door';
           if (y >= SURFACE_Y) {
@@ -607,7 +670,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     // ─── UI RENDERING ────────────────────────────────────────
     function updateHUD() {
-      document.getElementById('hudGems').textContent = `💎 ${gems.toLocaleString()}`;
+      document.getElementById('hudGems').innerHTML = `<span class="gem-icon" aria-hidden="true">◆</span> ${gems.toLocaleString()}`;
+      document.getElementById('menuPlayerName').textContent = playerName;
+      document.getElementById('profileName').textContent = playerName;
+      document.getElementById('profileGems').textContent = gems.toLocaleString();
+      document.getElementById('profileWorld').textContent = currentWorld;
       document.getElementById('hudName').textContent = playerName;
     }
 
@@ -642,6 +709,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const qty = inventory[id];
         if (!qty) return;
         const meta = ITEMS[id] || { name: id };
+        const category = meta.category ? 'wear' : (meta.type === 'block' ? 'block' : 'other');
+        if (inventoryFilter !== 'all' && inventoryFilter !== category) return;
         const card = document.createElement('div');
         const isEquipped = meta.category && equipped[meta.category] === id;
         card.className = 'item-card' + (isEquipped ? ' selected' : '');
@@ -774,6 +843,28 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       await loadAllFromRegistry();
     };
     document.getElementById('btnInv').onclick = openInventory;
+    document.getElementById('btnBurger').onclick = () => document.getElementById('menuModal').classList.add('open');
+    document.getElementById('menuProfile').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('profileModal').classList.add('open'); };
+    document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
+    document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('cameraModal').classList.add('open'); };
+    document.getElementById('menuExit').onclick = () => { location.href = './world-select-v2.html'; };
+    document.querySelectorAll('#invTabs button').forEach(button => button.addEventListener('click', () => {
+      inventoryFilter = button.dataset.filter;
+      document.querySelectorAll('#invTabs button').forEach(b => b.classList.toggle('active', b === button));
+      openInventory();
+    }));
+    document.getElementById('zoomRange').addEventListener('input', e => {
+      cameraZoom = Number(e.target.value);
+      document.getElementById('zoomValue').textContent = Math.round(cameraZoom*100)+'%';
+    });
+    document.getElementById('zoomReset').onclick = () => {
+      cameraZoom = 1; document.getElementById('zoomRange').value = '1';
+      document.getElementById('zoomValue').textContent = '100%';
+    };
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
+      document.getElementById(button.dataset.close).classList.remove('open');
+    }));
+
     document.getElementById('btnShop').onclick = openShop;
     document.getElementById('btnChat').onclick = () => {
       const bar = document.getElementById('chatBar');
@@ -919,94 +1010,87 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     function drawSkyAndClouds(camX, camY) {
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, '#4caef7');
-      grad.addColorStop(0.65, '#8cd0fb');
-      grad.addColorStop(1, '#c9ecff');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Awan pixel lembut parallax khas Growtopia
-      const t = performance.now() * 0.004;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      for (let i = 0; i < 6; i++) {
-        const cx = ((i * 290 + t * (0.6 + (i % 2) * 0.3) - camX * 0.12) % (canvas.width + 240) + (canvas.width + 240)) % (canvas.width + 240) - 120;
-        const cy = 62 + (i % 3) * 44 - Math.round(camY * 0.05);
-        const w = 72 + (i % 2) * 28;
-        ctx.fillRect(Math.round(cx), Math.round(cy), w, 16);
-        ctx.fillRect(Math.round(cx + 12), Math.round(cy - 10), w - 24, 12);
+      const t = performance.now() * 0.001;
+      const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+      grad.addColorStop(0,'#52b9fa'); grad.addColorStop(0.58,'#9bdcff'); grad.addColorStop(1,'#e1f6ff');
+      ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+      // Animated sun glow and drifting pixel clouds.
+      const sunX=canvas.width*0.78+Math.sin(t*0.12)*18, sunY=canvas.height*0.19;
+      ctx.fillStyle='rgba(255,244,170,.13)';ctx.beginPath();ctx.arc(sunX,sunY,48,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff0ad';ctx.fillRect(sunX-13,sunY-13,26,26);
+      ctx.fillStyle='rgba(255,255,255,.82)';
+      for(let i=0;i<8;i++){
+        const span=canvas.width+220;
+        const x=((i*197+t*(12+(i%3)*5)-camX*.10)%span+span)%span-100;
+        const y=42+(i%4)*39-camY*.035+Math.sin(t*.7+i)*3;
+        const w=58+(i%3)*22;
+        ctx.fillRect(Math.round(x),Math.round(y),w,13);
+        ctx.fillRect(Math.round(x+12),Math.round(y-9),w-24,12);
+        ctx.fillRect(Math.round(x+21),Math.round(y+11),w-38,6);
       }
+      // Far hills move slower than the world for a layered parallax scene.
+      const horizon=canvas.height*.72;
+      ctx.fillStyle='#8ccf8b';
+      for(let i=0;i<7;i++){
+        const x=((i*180-camX*.18)% (canvas.width+220)+(canvas.width+220))%(canvas.width+220)-100;
+        const y=horizon+Math.sin(i*2+t*.18)*8;
+        ctx.beginPath();ctx.arc(x,y,75+(i%3)*13,Math.PI,0);ctx.fill();
+      }
+      ctx.fillStyle='rgba(255,255,255,.25)';
+      for(let i=0;i<4;i++){const x=((i*260-t*8-camX*.28)%(canvas.width+100)+canvas.width+100)%(canvas.width+100)-50;ctx.fillRect(x,horizon+18,36,3);}
     }
 
     function render() {
-      const camX = Math.round(player.x - canvas.width / 2 + player.w / 2);
-      const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
-
-      drawSkyAndClouds(camX, camY);
-
+      const viewW=canvas.width/cameraZoom, viewH=canvas.height/cameraZoom;
+      const targetX=player.x+player.w/2-viewW/2;
+      const targetY=player.y+player.h/2-viewH/2;
+      const maxX=Math.max(0,WORLD_W*T-viewW), maxY=Math.max(0,WORLD_H*T-viewH);
+      const nearEdge=(player.x<viewW*.18)||(player.x+player.w>WORLD_W*T-viewW*.18);
+      const desiredZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
+      const smooth=0.12;
+      cameraX+=(Math.max(0,Math.min(maxX,targetX))-cameraX)*smooth;
+      cameraY+=(Math.max(0,Math.min(maxY,targetY))-cameraY)*smooth;
+      const camX=Math.round(cameraX),camY=Math.round(cameraY);
+      drawSkyAndClouds(camX,camY);
       ctx.save();
-      ctx.translate(-camX, -camY);
-
-      const sx = Math.max(0, Math.floor(camX / T) - 1);
-      const ex = Math.min(WORLD_W - 1, Math.ceil((camX + canvas.width) / T) + 1);
-      const sy = Math.max(0, Math.floor(camY / T) - 1);
-      const ey = Math.min(WORLD_H - 1, Math.ceil((camY + canvas.height) / T) + 1);
-
-      // 1) Render Background Layer (Cave Background) lebih dulu
-      for (let y = sy; y <= ey; y++) {
-        for (let x = sx; x <= ex; x++) {
-          const bgId = bgTiles[y][x];
-          if (!bgId) continue;
-          if (bgId === 'cave_bg' && autoTileMod && caveVariants) {
-            autoTileMod.drawCaveBackground(ctx, bgTiles, tiles, x, y, T, caveVariants, WORLD_W, WORLD_H);
-          } else if (SPRITES[bgId]) {
-            ctx.drawImage(SPRITES[bgId], x * T, y * T, T, T);
-          }
-        }
+      ctx.scale(cameraZoom,cameraZoom);
+      ctx.translate(-camX,-camY);
+      const sx=Math.max(0,Math.floor(camX/T)-1);
+      const ex=Math.min(WORLD_W-1,Math.ceil((camX+viewW)/T)+1);
+      const sy=Math.max(0,Math.floor(camY/T)-1);
+      const ey=Math.min(WORLD_H-1,Math.ceil((camY+viewH)/T)+1);
+      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
+        const bgId=bgTiles[y][x];if(!bgId)continue;
+        if(bgId==='cave_bg'&&autoTileMod&&caveVariants)autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
+        else if(SPRITES[bgId])ctx.drawImage(SPRITES[bgId],x*T,y*T,T,T);
       }
-
-      // 2) Render Foreground Tiles (Auto-tile seamless dirt & auto-grass!)
-      for (let y = sy; y <= ey; y++) {
-        for (let x = sx; x <= ex; x++) {
-          const id = tiles[y][x];
-          if (!id) continue;
-          if (id === 'dirt') {
-            if (autoTileMod && dirtPack) {
-              autoTileMod.drawAutoDirt(ctx, tiles, x, y, T, dirtPack, WORLD_W, WORLD_H);
-            } else if (SPRITES.dirt_grass && (y === 0 || !tiles[y - 1][x] || tiles[y - 1][x] === 'door')) {
-              ctx.drawImage(SPRITES.dirt_grass, x * T, y * T, T, T);
-            } else if (SPRITES.dirt) {
-              ctx.drawImage(SPRITES.dirt, x * T, y * T, T, T);
-            }
-          } else if (id === 'door' && SPRITES.door) {
-            // Make the entrance taller and wider to match the enlarged avatar.
-            const doorW = T * 1.34;
-            const doorH = T * 1.55;
-            ctx.drawImage(SPRITES.door, x * T + (T - doorW) / 2, y * T + T - doorH, doorW, doorH);
-          } else if (SPRITES[id]) {
-            ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
-          }
-        }
+      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
+        const id=tiles[y][x];if(!id)continue;
+        if(id==='dirt'){
+          if(autoTileMod&&dirtPack)autoTileMod.drawAutoDirt(ctx,tiles,x,y,T,dirtPack,WORLD_W,WORLD_H);
+          else if(SPRITES.dirt_grass&&(y===0||!tiles[y-1][x]||tiles[y-1][x]==='door'))ctx.drawImage(SPRITES.dirt_grass,x*T,y*T,T,T);
+          else if(SPRITES.dirt)ctx.drawImage(SPRITES.dirt,x*T,y*T,T,T);
+        }else if(id==='door'&&SPRITES.door){
+          const doorW=T*1.34,doorH=T*1.55;
+          ctx.drawImage(SPRITES.door,x*T+(T-doorW)/2,y*T+T-doorH,doorW,doorH);
+        }else if(SPRITES[id])ctx.drawImage(SPRITES[id],x*T,y*T,T,T);
       }
-
-      // 3) Draw the current sprite frame, anchored to the player's feet.
-      const footX=Math.round(player.x+player.w/2);
-      const footY=Math.round(player.y+player.h);
+      // Extend the bedrock visually to the bottom edge of the viewport.
+      const bedrockY=(WORLD_H-3)*T;
+      if(SPRITES.bedrock){
+        const bottomWorld=camY+viewH;
+        for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)
+          ctx.drawImage(SPRITES.bedrock,x*T,y*T,T,T);
+      }
+      const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
       const jumping=anim.state==='jump'||anim.state==='land';
-      const sheet=jumping
-        ?(player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp)
-        :(player.facing<0?characterSheets.walkLeft:characterSheets.walkRight);
-      const frames=jumping
-        ?(player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES)
-        :(player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES);
+      const sheet=jumping?(player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp):(player.facing<0?characterSheets.walkLeft:characterSheets.walkRight);
+      const frames=jumping?(player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES):(player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES);
       let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
       if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
         const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
-        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
-        ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
+        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
       }
-
-      // Wearable layers remain attached to the same foot-anchored character.
       ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
       if(equipped.back&&SPRITES[equipped.back])ctx.drawImage(SPRITES[equipped.back],-13,-player.h+6,26,24);
       if(equipped.hair&&SPRITES[equipped.hair])ctx.drawImage(SPRITES[equipped.hair],-11,-player.h-4,22,12);
@@ -1015,23 +1099,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(equipped.shoes&&SPRITES[equipped.shoes])ctx.drawImage(SPRITES[equipped.shoes],-9,-player.h+27,18,5);
       if(equipped.hand&&SPRITES[equipped.hand])ctx.drawImage(SPRITES[equipped.hand],5,-player.h+15,16,16);
       ctx.restore();
-
-      // Player Name & Chat Bubble
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#000';
-      ctx.fillText(playerName, player.x + player.w / 2 + 1, player.y - 5);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(playerName, player.x + player.w / 2, player.y - 6);
-
-      if (player.chatTimer > 0 && player.chat) {
-        const tw = ctx.measureText(player.chat).width + 12;
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(player.x + player.w / 2 - tw / 2, player.y - 38, tw, 18);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(player.chat, player.x + player.w / 2, player.y - 25);
+      ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';
+      ctx.fillText(playerName,player.x+player.w/2+1,player.y-5);
+      ctx.fillStyle='#fff';ctx.fillText(playerName,player.x+player.w/2,player.y-6);
+      if(player.chatTimer>0&&player.chat){
+        const tw=ctx.measureText(player.chat).width+12;ctx.fillStyle='rgba(0,0,0,.75)';
+        ctx.fillRect(player.x+player.w/2-tw/2,player.y-38,tw,18);ctx.fillStyle='#fff';
+        ctx.fillText(player.chat,player.x+player.w/2,player.y-25);
       }
-
       ctx.restore();
     }
 
