@@ -1007,9 +1007,15 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const py=Math.floor((player.y+player.h*0.5)/T);
       const facing=player.facing===-1?-1:1;
       const targets=[];
+      // Setiap kolom jarak diperiksa pada tinggi badan, kepala, lalu kaki.
+      // Ini menghindari tile kedua terlewat hanya karena posisi karakter
+      // berada di batas grid vertikal.
       for(let distance=1;distance<=Math.min(2,maxBlocks);distance++){
-        const tx=px+facing*distance,ty=py;
-        if(tx>=0&&tx<WORLD_W&&ty>=0&&ty<WORLD_H)targets.push({tx,ty});
+        const tx=px+facing*distance;
+        if(tx<0||tx>=WORLD_W)continue;
+        const candidateRows=[py,py-1,py+1];
+        const ty=candidateRows.find(y=>y>=0&&y<WORLD_H&&(hasFg(tx,y)||hasBg(tx,y)));
+        if(ty!==undefined)targets.push({tx,ty});
       }
       return targets;
     }
@@ -1018,18 +1024,18 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
       const targets=getPunchTargets(2);
       punchTimer=0.20;
-      let hitCount=0;
-      for(const {tx,ty} of targets){
-        // Satu ayunan boleh memproses maksimal dua tile; foreground tetap
-        // diprioritaskan oleh breakTileAt sebelum cave/background.
-        if(!hasFg(tx,ty)&&!hasBg(tx,ty))continue;
-        if(hitCount>=2)break;
-        if(breakTileAt(tx,ty,true,hitCount>0))hitCount++;
-      }
-      if(hitCount===0){
+      if(!targets.length){
         playPunchSound();
         logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
+        return;
       }
+      // Proses kedua tile dalam ayunan yang sama. Cooldown hanya menahan
+      // ayunan berikutnya, bukan target kedua pada ayunan yang sedang berjalan.
+      let successfulHits=0;
+      for(const {tx,ty} of targets){
+        if(breakTileAt(tx,ty,true,successfulHits>0))successfulHits++;
+      }
+      if(successfulHits===0)logMsg('Blok tidak dapat dipukul dari posisi ini.');
     }
     function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
