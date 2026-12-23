@@ -1041,19 +1041,19 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     function render() {
-      const viewW=canvas.width/cameraZoom, viewH=canvas.height/cameraZoom;
+      const nearEdge=(player.x<canvas.width/cameraZoom*.18)||(player.x+player.w>WORLD_W*T-canvas.width/cameraZoom*.18);
+      const effectiveZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
+      const viewW=canvas.width/effectiveZoom, viewH=canvas.height/effectiveZoom;
       const targetX=player.x+player.w/2-viewW/2;
       const targetY=player.y+player.h/2-viewH/2;
       const maxX=Math.max(0,WORLD_W*T-viewW), maxY=Math.max(0,WORLD_H*T-viewH);
-      const nearEdge=(player.x<viewW*.18)||(player.x+player.w>WORLD_W*T-viewW*.18);
-      const desiredZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
       const smooth=0.12;
       cameraX+=(Math.max(0,Math.min(maxX,targetX))-cameraX)*smooth;
       cameraY+=(Math.max(0,Math.min(maxY,targetY))-cameraY)*smooth;
       const camX=Math.round(cameraX),camY=Math.round(cameraY);
       drawSkyAndClouds(camX,camY);
       ctx.save();
-      ctx.scale(cameraZoom,cameraZoom);
+      ctx.scale(effectiveZoom,effectiveZoom);
       ctx.translate(-camX,-camY);
       const sx=Math.max(0,Math.floor(camX/T)-1);
       const ex=Math.min(WORLD_W-1,Math.ceil((camX+viewW)/T)+1);
