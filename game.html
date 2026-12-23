@@ -73,7 +73,7 @@
   </style>
 </head>
 <body>
-<script>try{const s=JSON.parse(localStorage.getItem('grow-world-prototype-session')||'null');if(!s||!s.username){location.replace('./prototype-auth.html');}}catch(e){location.replace('./prototype-auth.html');}</script>
+<script>try{const s=JSON.parse(localStorage.getItem('grow-world-prototype-session')||'null');const w=localStorage.getItem('grow-world-prototype-selected-world');if(!s||!s.username){location.replace('./prototype-auth.html');}else if(!w){location.replace('./world-select.html');}}catch(e){location.replace('./prototype-auth.html');}</script>
   <canvas id="gameCanvas"></canvas>
 
   <!-- Top HUD -->
@@ -170,9 +170,9 @@
     const SURFACE_Y = 16;
 
     // ─── STATE ───────────────────────────────────────────────
-    let playerName = 'AlpinnDev';
+    let playerSession = {};\n    try { playerSession = JSON.parse(localStorage.getItem('grow-world-prototype-session') || '{}'); } catch {}\n    let playerName = playerSession.displayName || playerSession.username || 'Player';
     let gems = 10000;
-    let currentWorld = 'START';
+    let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let selectedSlot = 0;
 
@@ -952,7 +952,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // Boot
     resize();
     buildProceduralSprites();
-    generateWorld('START');
+    generateWorld(localStorage.getItem('grow-world-prototype-selected-world') || 'START');
     updateHUD();
     await loadAutoTileModule();
     renderHotbar();
