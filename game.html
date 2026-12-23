@@ -943,39 +943,37 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
 
-      // Tentukan kolom di LUAR seluruh hitbox karakter. Ini penting karena
-      // karakter bisa berdiri di tengah tile (misalnya dekat pintu); memakai
-      // floor(edgeX/T) saja dapat menunjuk tile pijakan karakter sendiri.
-      const leftTx=Math.floor(player.x/T);
+      // Punch hanya memakai jarak horizontal: cari kolom 1, lalu 2, lalu 3
+      // tile di depan karakter. Tinggi tile tidak menjadi batas jangkauan.
+      const leftTx=Math.floor((player.x+1)/T);
       const rightTx=Math.floor((player.x+player.w-1)/T);
-      const tx=player.facing>0?rightTx+1:leftTx-1;
-
-      // Utamakan dirt tepat di bawah kaki pada kolom sebelah, lalu blok
-      // setinggi pinggang/dada. Jangan pernah mencari baris di bawah pijakan.
-      const footRow=Math.floor((player.y+player.h+1)/T);
-      const waistRow=Math.floor((player.y+player.h*0.62)/T);
-      const chestRow=Math.floor((player.y+player.h*0.35)/T);
-      const candidateRows=[footRow,footRow-1,waistRow,chestRow]
-        .filter((ty,index,arr)=>ty>=0&&ty<WORLD_H&&arr.indexOf(ty)===index);
-
+      const direction=player.facing>=0?1:-1;
+      const playerCenterY=player.y+player.h/2;
       let target=null;
-      if(tx>=0&&tx<WORLD_W){
-        for(const ty of candidateRows){
-          if(tiles[ty]?.[tx]){
-            target={x:tx,y:ty,layer:'fg'};break;
+
+      for(let distance=1;distance<=3&&!target;distance++){
+        const tx=direction>0?rightTx+distance:leftTx-distance;
+        if(tx<0||tx>=WORLD_W)break;
+        let best=null,bestVerticalDistance=Infinity;
+        for(let ty=0;ty<WORLD_H;ty++){
+          // Punch hanya mengenai foreground, bukan background atau pijakan
+          // yang berada di kolom karakter sendiri.
+          if(!tiles[ty]?.[tx])continue;
+          const verticalDistance=Math.abs((ty*T+T/2)-playerCenterY);
+          if(verticalDistance<bestVerticalDistance){
+            best={x:tx,y:ty};bestVerticalDistance=verticalDistance;
           }
         }
-        // Background hanya jika tidak ada foreground pada titik pukul.
-        if(!target){
-          for(const ty of candidateRows){
-            if(bgTiles[ty]?.[tx]){
-              target={x:tx,y:ty,layer:'bg'};break;
-            }
-          }
-        }
+        if(best)target=best;
       }
-      if(target)breakTileAt(target.x,target.y);
-      else {punchTimer=0.12;playPunchSound();logMsg('Tidak ada blok di depan karakter.');}
+
+      if(target){
+        player.facing=direction;
+        breakTileAt(target.x,target.y,true);
+      }else{
+        punchTimer=0.12;playPunchSound();
+        logMsg('Tidak ada blok dalam jangkauan 3 blok di depan.');
+      }
     }
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
     punchButton.addEventListener('pointerdown',e=>{
@@ -1080,7 +1078,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const nearY=Math.max(top,Math.min(pcy,bottom));
       return Math.hypot(nearX-pcx,nearY-pcy)<=T*3.05;
     }
-    function breakTileAt(tx,ty){
+    function breakTileAt(tx,ty,horizontalPunch=false){
       const playerLeftTile=Math.floor((player.x+2)/T);
       const playerRightTile=Math.floor((player.x+player.w-2)/T);
       const playerTopTile=Math.floor((player.y+2)/T);
@@ -1089,7 +1087,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         logMsg('Tidak bisa memukul blok yang sedang ditempati karakter.');
         return false;
       }
-      if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
+      if(horizontalPunch){
+        const leftTx=Math.floor((player.x+1)/T),rightTx=Math.floor((player.x+player.w-1)/T);
+        const horizontalDistance=tx>rightTx?tx-rightTx:tx<leftTx?leftTx-tx:0;
+        if(horizontalDistance<1||horizontalDistance>3){logMsg('Jangkauan punch maksimal 3 blok ke depan.');return false;}
+      }else if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
       if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
       if(punchCooldown>0)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
