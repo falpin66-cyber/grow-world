@@ -512,7 +512,7 @@
     let jumpQueued = false;
     let airJumpUsed = false;
     const blockDamage = new Map();
-    const BLOCK_HITS_TO_BREAK = 1;
+    const BLOCK_HITS_TO_BREAK = 4;
     function worldSaveKey(name=currentWorld){return 'grow-world-world-state-v1:'+String(name||'START').toUpperCase();}
     function saveWorldState(){
       try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,blockDamage:Array.from(blockDamage.entries())}));}
@@ -1077,7 +1077,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
       if(punchRepeatTimer!==null)return;
       punchForward();
-      punchRepeatTimer=setInterval(punchForward,120);
+      punchRepeatTimer=setInterval(punchForward,200);
     });
     punchButton.addEventListener('pointerup',stopPunchRepeat);
     punchButton.addEventListener('pointercancel',stopPunchRepeat);
