@@ -1006,11 +1006,16 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const px=Math.floor((player.x+player.w*0.5)/T);
       const py=Math.floor((player.y+player.h*0.5)/T);
       const facing=player.facing===-1?-1:1;
-      const frontMid={tx:px+facing,ty:py};
-      const frontHead={tx:px+facing,ty:py-1};
-      if(hasFg(frontMid.tx,frontMid.ty)||hasBg(frontMid.tx,frontMid.ty))return frontMid;
-      if(hasFg(frontHead.tx,frontHead.ty)||hasBg(frontHead.tx,frontHead.ty))return frontHead;
-      return frontMid;
+      // Jangkauan maksimal 2 tile ke depan. Periksa tile terdekat dahulu,
+      // lalu tile kedua; pada setiap jarak utamakan tinggi badan sebelum kepala.
+      for(let distance=1;distance<=2;distance++){
+        const frontMid={tx:px+(facing*distance),ty:py};
+        const frontHead={tx:px+(facing*distance),ty:py-1};
+        if(hasFg(frontMid.tx,frontMid.ty)||hasBg(frontMid.tx,frontMid.ty))return frontMid;
+        if(hasFg(frontHead.tx,frontHead.ty)||hasBg(frontHead.tx,frontHead.ty))return frontHead;
+      }
+      // Jika tidak ada blok, animasi tetap diarahkan ke tile pertama di depan.
+      return {tx:px+facing,ty:py};
     }
     function handlePunch(){
       const fistSlot=hotbarIds.indexOf('fist');
