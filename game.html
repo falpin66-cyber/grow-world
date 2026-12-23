@@ -942,20 +942,33 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function punchForward(){
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      // Pukul setinggi dada ke arah hadap. Tidak memilih tile di bawah kaki,
-      // agar tombol punch tidak merusak blok lantai secara tidak sengaja.
-      const edgeX=player.facing>0?player.x+player.w+1:player.x-1;
+      // Prioritaskan blok foreground (terutama dirt) di seluruh tinggi badan
+      // sampai permukaan kaki. Background hanya dipilih jika kolom depan memang
+      // tidak memiliki foreground yang bisa dipukul.
+      const edgeX=player.facing>0?player.x+player.w+2:player.x-2;
       const tx=Math.floor(edgeX/T);
-      const centerTy=Math.floor((player.y+player.h*0.42)/T);
-      let target=null;
-      for(const ty of [centerTy,centerTy-1]){
-        if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
-        if(tiles[ty][tx]){target={x:tx,y:ty};break;}
+      const topTy=Math.floor((player.y+player.h*0.12)/T);
+      const footTy=Math.floor((player.y+player.h+T*0.18)/T);
+      const centerTy=Math.floor((player.y+player.h*0.58)/T);
+      const candidateRows=[];
+      for(let d=0;d<=Math.max(centerTy-topTy,footTy-centerTy);d++){
+        for(const ty of (d===0?[centerTy]:[centerTy-d,centerTy+d])){
+          if(ty>=topTy&&ty<=footTy&&!candidateRows.includes(ty))candidateRows.push(ty);
+        }
       }
-      if(!target){
-        for(const ty of [centerTy,centerTy-1]){
-          if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
-          if(bgTiles[ty][tx]){target={x:tx,y:ty};break;}
+      let target=null;
+      if(tx>=0&&tx<WORLD_W){
+        for(const ty of candidateRows){
+          if(ty>=0&&ty<WORLD_H&&tiles[ty]?.[tx]){
+            target={x:tx,y:ty,layer:'fg'};break;
+          }
+        }
+        if(!target){
+          for(const ty of candidateRows){
+            if(ty>=0&&ty<WORLD_H&&bgTiles[ty]?.[tx]){
+              target={x:tx,y:ty,layer:'bg'};break;
+            }
+          }
         }
       }
       if(target)breakTileAt(target.x,target.y);
