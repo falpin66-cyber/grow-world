@@ -184,38 +184,65 @@
     const REGISTRY_META = {};
     const equipped = { hand: null, shirt: null, pants: null, hair: null, shoes: null, back: null };
 
-    // Character animation sheets. Each sheet is arranged as a 3-column x 2-row grid.
-    // walk.png = right-facing walk, walk2.png = left-facing walk;
-    // jump1.png = rising jump, jump2.png = falling jump.
+    // Six horizontally arranged character frames. Coordinates are alpha bounds
+    // measured from the supplied 2048x877 sheets and scaled to the loaded image size.
     const playerAvatar = new Image();
     playerAvatar.decoding = 'async';
     playerAvatar.src = './assets/characters/karakter_transparan.png';
-
     const characterSheets = {
-      walkRight: new Image(),
-      walkLeft: new Image(),
-      jumpUp: new Image(),
-      jumpDown: new Image()
+      walkRight:new Image(), walkLeft:new Image(), jumpUp:new Image(), jumpDown:new Image()
     };
-    characterSheets.walkRight.src = './assets/characters/walk.png';
-    characterSheets.walkLeft.src = './assets/characters/walk2.png';
-    characterSheets.jumpUp.src = './assets/characters/jump1.png';
-    characterSheets.jumpDown.src = './assets/characters/jump2.png';
-    for (const sheet of Object.values(characterSheets)) sheet.decoding = 'async';
+    characterSheets.walkRight.src='./assets/characters/walk.png';
+    characterSheets.walkLeft.src='./assets/characters/walk2.png';
+    characterSheets.jumpUp.src='./assets/characters/jump1.png';
+    characterSheets.jumpDown.src='./assets/characters/jump2.png';
+    for (const sheet of Object.values(characterSheets)) sheet.decoding='async';
 
-    const CHARACTER_FRAME_COLS = 3;
-    const CHARACTER_FRAME_ROWS = 2;
-    const CHARACTER_FRAME_COUNT = CHARACTER_FRAME_COLS * CHARACTER_FRAME_ROWS;
-    const CHARACTER_FRAME_MS = 105;
-    function drawCharacterSheet(sheet, frame, width, height) {
-      if (!sheet || !sheet.complete || !sheet.naturalWidth || !sheet.naturalHeight) return false;
-      const frameW = sheet.naturalWidth / CHARACTER_FRAME_COLS;
-      const frameH = sheet.naturalHeight / CHARACTER_FRAME_ROWS;
-      const index = ((frame % CHARACTER_FRAME_COUNT) + CHARACTER_FRAME_COUNT) % CHARACTER_FRAME_COUNT;
-      const sx = (index % CHARACTER_FRAME_COLS) * frameW;
-      const sy = Math.floor(index / CHARACTER_FRAME_COLS) * frameH;
-      ctx.drawImage(sheet, sx, sy, frameW, frameH, -width / 2, -height, width, height);
-      return true;
+    const WALK_RIGHT_FRAMES=[
+      {x:37,y:280,w:257,h:328},{x:398,y:291,w:219,h:317},{x:748,y:270,w:210,h:338},
+      {x:1061,y:280,w:258,h:328},{x:1412,y:291,w:238,h:317},{x:1773,y:270,w:209,h:338}
+    ];
+    const WALK_LEFT_FRAMES=[
+      {x:47,y:280,w:257,h:328},{x:407,y:291,w:219,h:317},{x:748,y:270,w:210,h:338},
+      {x:1071,y:280,w:257,h:328},{x:1421,y:291,w:239,h:317},{x:1772,y:270,w:210,h:338}
+    ];
+    const JUMP_UP_FRAMES=[
+      {x:66,y:352,w:257,h:335},{x:359,y:325,w:305,h:361},{x:701,y:260,w:286,h:358},
+      {x:1052,y:199,w:295,h:344},{x:1393,y:280,w:286,h:357},{x:1744,y:352,w:238,h:335}
+    ];
+    const JUMP_DOWN_FRAMES=[
+      {x:18,y:352,w:258,h:335},{x:359,y:325,w:306,h:361},{x:720,y:260,w:286,h:358},
+      {x:1042,y:199,w:296,h:344},{x:1393,y:280,w:286,h:358},{x:1773,y:352,w:238,h:335}
+    ];
+    const SHEET_REFERENCE_WIDTH=2048, SHEET_REFERENCE_HEIGHT=877;
+    const anim={state:'idle',walkTime:0,walkFps:10,landTimer:0,frameIndex:2};
+
+    function drawCharacterFrame(sheet,frames,index,footX,footY,facing=1){
+      if(!sheet||!sheet.complete||!sheet.naturalWidth||!sheet.naturalHeight)return false;
+      const f=frames[index]||frames[0];
+      const sx=sheet.naturalWidth/SHEET_REFERENCE_WIDTH, sy=sheet.naturalHeight/SHEET_REFERENCE_HEIGHT;
+      const sourceX=f.x*sx, sourceY=f.y*sy, sourceW=f.w*sx, sourceH=f.h*sy;
+      const drawH=46, drawW=sourceW*(drawH/sourceH);
+      ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
+      if(facing<0 && sheet===characterSheets.walkRight)ctx.scale(-1,1);
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
+      ctx.restore(); return true;
+    }
+    function updatePlayerAnim(){
+      if(!player.grounded){
+        anim.state='jump';
+        if(player.vy < -5)anim.frameIndex=1;
+        else if(player.vy < -1)anim.frameIndex=2;
+        else if(player.vy <= 1.5)anim.frameIndex=3;
+        else anim.frameIndex=4;
+        return;
+      }
+      if(anim.landTimer>0){anim.landTimer--;anim.state='land';anim.frameIndex=5;return;}
+      if(Math.abs(player.vx)>0.1){
+        anim.state='walk';anim.walkTime+=1/60;
+        anim.frameIndex=Math.floor(anim.walkTime*anim.walkFps)%6;
+      }else{anim.state='idle';anim.walkTime=0;anim.frameIndex=2;}
     }
 
     // AutoTile & Cave Background module state
@@ -840,6 +867,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     function update() {
+      const wasGrounded = player.grounded;
       const speed = 3.8;
       player.vx = (keys.right ? speed : 0) - (keys.left ? speed : 0);
       if (player.vx > 0) player.facing = 1;
@@ -885,6 +913,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }
       }
 
+      if (!wasGrounded && player.grounded) anim.landTimer = 6;
+      updatePlayerAnim();
       if (player.chatTimer > 0) player.chatTimer--;
     }
 
@@ -959,39 +989,31 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }
       }
 
-      // 3) Draw one complete avatar. Sprite-sheet slicing is temporarily disabled
-      // until the exact frame grid is confirmed, preventing multiple tiny characters.
-      ctx.save();
-      const moving = Math.abs(player.vx) > 0.15;
-      const airborne = !player.grounded;
-      const bob = moving && !airborne ? Math.sin(performance.now() / 95) * 1.5 : 0;
-      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8 + bob));
-
-      const avatarHeight = 48;
-      const avatarWidth = playerAvatar.naturalWidth && playerAvatar.naturalHeight
-        ? avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight)
-        : 48;
-
-      if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
-        ctx.save();
-        ctx.scale(player.facing || 1, 1);
-        ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#e9b18b'; ctx.fillRect(-7, 0, 14, 11);
-        ctx.fillStyle = '#30201c'; ctx.fillRect(-8, -2, 16, 4);
-        ctx.fillStyle = '#2875d2'; ctx.fillRect(-8, 12, 16, 12);
-        ctx.fillStyle = '#26364f'; ctx.fillRect(-7, 24, 6, 8); ctx.fillRect(1, 24, 6, 8);
+      // 3) Draw the current sprite frame, anchored to the player's feet.
+      const footX=Math.round(player.x+player.w/2);
+      const footY=Math.round(player.y+player.h);
+      const jumping=anim.state==='jump'||anim.state==='land';
+      const sheet=jumping
+        ?(player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp)
+        :(player.facing<0?characterSheets.walkLeft:characterSheets.walkRight);
+      const frames=jumping
+        ?(player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES)
+        :(player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES);
+      let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
+      if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
+        const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
+        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
+        ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
       }
 
-      // Keep accessory attachment points available for future wearable items.
-      if (equipped.back && SPRITES[equipped.back]) ctx.drawImage(SPRITES[equipped.back], -13, 7, 26, 24);
-      if (equipped.hair && SPRITES[equipped.hair]) ctx.drawImage(SPRITES[equipped.hair], -11, -3, 22, 12);
-      if (equipped.shirt && SPRITES[equipped.shirt]) ctx.drawImage(SPRITES[equipped.shirt], -10, 12, 20, 12);
-      if (equipped.pants && SPRITES[equipped.pants]) ctx.drawImage(SPRITES[equipped.pants], -8, 22, 16, 8);
-      if (equipped.shoes && SPRITES[equipped.shoes]) ctx.drawImage(SPRITES[equipped.shoes], -9, 27, 18, 5);
-      if (equipped.hand && SPRITES[equipped.hand]) ctx.drawImage(SPRITES[equipped.hand], 5, 15, 16, 16);
-
+      // Wearable layers remain attached to the same foot-anchored character.
+      ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
+      if(equipped.back&&SPRITES[equipped.back])ctx.drawImage(SPRITES[equipped.back],-13,-player.h+6,26,24);
+      if(equipped.hair&&SPRITES[equipped.hair])ctx.drawImage(SPRITES[equipped.hair],-11,-player.h-4,22,12);
+      if(equipped.shirt&&SPRITES[equipped.shirt])ctx.drawImage(SPRITES[equipped.shirt],-10,-player.h+12,20,12);
+      if(equipped.pants&&SPRITES[equipped.pants])ctx.drawImage(SPRITES[equipped.pants],-8,-player.h+22,16,8);
+      if(equipped.shoes&&SPRITES[equipped.shoes])ctx.drawImage(SPRITES[equipped.shoes],-9,-player.h+27,18,5);
+      if(equipped.hand&&SPRITES[equipped.hand])ctx.drawImage(SPRITES[equipped.hand],5,-player.h+15,16,16);
       ctx.restore();
 
       // Player Name & Chat Bubble
