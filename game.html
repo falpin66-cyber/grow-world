@@ -104,6 +104,21 @@
       .hotbar-wrap { bottom:8px; }
       .slot { width:39px;height:39px;min-width:39px; }
     }
+
+    /* Swipe-up inventory drawer and item actions */
+    .hud-right #btnInv { display:none !important; }
+    .inventory-drawer { position:fixed; z-index:28; left:50%; bottom:0; transform:translate(-50%,calc(100% - 34px)); width:min(620px,96vw); max-height:72vh; background:linear-gradient(#735338,#302319); border:3px solid #d0aa70; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 -8px 26px #0008; transition:transform .22s ease; padding:7px 10px 12px; touch-action:pan-y; }
+    .inventory-drawer.open { transform:translate(-50%,0); }
+    .drawer-grip { height:26px; display:flex; align-items:center; justify-content:center; gap:9px; color:#ffe8b5; font-size:11px; font-weight:900; cursor:grab; touch-action:none; }
+    .drawer-grip:before { content:""; width:42px;height:5px;border-radius:8px;background:#d9bd8b;box-shadow:0 2px #382719; }
+    .drawer-content { overflow:auto; max-height:calc(72vh - 48px); padding:4px 2px; }
+    .drawer-actions { display:flex; gap:6px; margin:4px 0 9px; }
+    .drawer-actions button { flex:1; min-height:34px; border:2px solid #d5b078; border-radius:4px; background:#4a3424; color:#fff0c8; font-weight:900; font-size:11px; }
+    .drawer-actions .drop { background:#41602f; } .drawer-actions .trash { background:#733b32; } .drawer-actions .trade { background:#315879; }
+    .hotbar-wrap { bottom:42px; }
+    .punch-flash { position:fixed; z-index:24; pointer-events:none; font-size:25px; color:#fff3a1; text-shadow:0 2px #8a421f,0 0 12px #fff; animation:punchPop .24s ease-out forwards; }
+    @keyframes punchPop { 0%{opacity:0;transform:scale(.35) rotate(-25deg)} 45%{opacity:1;transform:scale(1.25) rotate(12deg)} 100%{opacity:0;transform:scale(.8) translateY(-12px)} }
+    @media(max-width:600px){ .hotbar-wrap{bottom:42px;max-width:calc(100vw - 110px)} .inventory-drawer{width:100%;max-height:70vh} .drawer-content{max-height:calc(70vh - 48px)} }
   </style>
 </head>
 <body>
@@ -120,7 +135,6 @@
     <div class="world-title" id="hudWorld" role="button" tabindex="0" title="Kembali ke World Select">🌍 START • UNLOCKED</div>
     <div class="hud-right">
       <button class="icon-btn shop" id="btnShop" title="Gem Shop">🛒</button>
-      <button class="icon-btn avatar" id="btnInv" title="Inventory">🎒</button>
       <button class="icon-btn world" id="btnChat" title="Chat">💬</button>
       <button class="icon-btn" id="btnReloadAssets" title="Reload RTTEX">🔄</button>
       <button class="icon-btn" id="btnBurger" title="Menu dunia" aria-label="Menu">☰</button>
@@ -138,6 +152,14 @@
 
   <!-- Bottom Hotbar -->
   <div class="hotbar-wrap" id="hotbar"></div>
+  <section class="inventory-drawer" id="inventoryDrawer" aria-label="Inventory drawer">
+    <div class="drawer-grip" id="drawerGrip">INVENTORY • GESER UNTUK MEMBUKA</div>
+    <div class="drawer-content">
+      <div class="drawer-actions"><button class="drop" id="itemDrop">DROP</button><button class="trash" id="itemTrash">TRASH</button><button class="trade" id="itemTrade">TRADE</button></div>
+      <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="other">OTHER</button></div>
+      <div class="grid" id="invGrid"></div>
+    </div>
+  </section>
 
   <!-- Chat Bar -->
   <div id="chatBar">
@@ -166,20 +188,6 @@
       <div class="diag-preview-box" style="margin-left:auto;align-items:flex-end;">
         <div>STATUS</div>
         <div id="diagBadge" style="color:#ffd84d;font-weight:bold;">CHECKING...</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Inventory Modal -->
-  <div class="modal-backdrop" id="invModal">
-    <div class="modal">
-      <div class="modal-header">
-        <span>INVENTORY & WEARABLES</span>
-        <button class="modal-close" data-close="invModal">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="other">OTHER</button></div>
-        <div class="grid" id="invGrid"></div>
       </div>
     </div>
   </div>
@@ -238,6 +246,9 @@
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let selectedSlot = 0;
+    let punchTimer = 0;
+    let punchHit = null;
+    let punchCooldown = 0;
     let cameraZoom = 1;
     let cameraX = 0, cameraY = 0;
     let inventoryFilter = 'all';
@@ -743,12 +754,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           } else {
             selectedSlot = hotbarIds.indexOf(id);
             renderHotbar();
-            document.getElementById('invModal').classList.remove('open');
+            document.getElementById('inventoryDrawer').classList.remove('open');
           }
         };
         grid.appendChild(card);
       });
-      document.getElementById('invModal').classList.add('open');
+      document.getElementById('inventoryDrawer').classList.add('open');
     }
 
     function openShop() {
@@ -842,7 +853,29 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       await loadAutoTileModule();
       await loadAllFromRegistry();
     };
-    document.getElementById('btnInv').onclick = openInventory;
+
+    const drawer=document.getElementById('inventoryDrawer');
+    const grip=document.getElementById('drawerGrip');
+    grip.addEventListener('click',()=>drawer.classList.toggle('open'));
+    let gripStartY=0;
+    grip.addEventListener('pointerdown',e=>{gripStartY=e.clientY;grip.setPointerCapture(e.pointerId);});
+    grip.addEventListener('pointerup',e=>{const dy=e.clientY-gripStartY;if(dy < -18)drawer.classList.add('open');else if(dy>18)drawer.classList.remove('open');});
+    document.getElementById('menuInventory').onclick=()=>{document.getElementById('menuModal').classList.remove('open');openInventory();};
+    function selectedItemId(){return hotbarIds[selectedSlot];}
+    document.getElementById('itemDrop').onclick=()=>{
+      const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dijatuhkan.');return;}
+      if((inventory[id]||0)<=0){logMsg('Item tidak tersedia.');return;}
+      inventory[id]--; if(inventory[id]<=0){delete inventory[id];hotbarIds.splice(selectedSlot,1);selectedSlot=Math.max(0,Math.min(selectedSlot,hotbarIds.length-1));}
+      renderHotbar();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
+    };
+    document.getElementById('itemTrash').onclick=()=>{
+      const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dibuang.');return;}
+      if((inventory[id]||0)<=0){logMsg('Item tidak tersedia.');return;}
+      inventory[id]--;if(inventory[id]<=0){delete inventory[id];hotbarIds.splice(selectedSlot,1);selectedSlot=Math.max(0,Math.min(selectedSlot,hotbarIds.length-1));}
+      renderHotbar();openInventory();logMsg('Item dihapus dari inventory.');
+    };
+    document.getElementById('itemTrade').onclick=()=>logMsg('Trade pemain akan tersedia saat fitur multiplayer diaktifkan.');
+
     document.getElementById('btnBurger').onclick = () => document.getElementById('menuModal').classList.add('open');
     document.getElementById('menuProfile').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('profileModal').classList.add('open'); };
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
@@ -911,6 +944,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
 
       if (activeId === 'fist') {
+        const pcx=player.x+player.w/2,pcy=player.y+player.h*.52;
+        const tcx=tx*T+T/2,tcy=ty*T+T/2;
+        const punchReach=T*1.35;
+        if(Math.hypot(tcx-pcx,tcy-pcy)>punchReach){logMsg('Terlalu jauh untuk punch!');return;}
+        if(punchCooldown>0)return;
+        punchTimer=0.22;punchCooldown=0.28;punchHit={x:tx,y:ty};
         const curFg = tiles[ty][tx];
         if (curFg) {
           const meta = ITEMS[curFg];
@@ -958,6 +997,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     function update() {
+      if(punchTimer>0)punchTimer=Math.max(0,punchTimer-1/60);
+      if(punchCooldown>0)punchCooldown=Math.max(0,punchCooldown-1/60);
       const wasGrounded = player.grounded;
       const speed = 3.8;
       player.vx = (keys.right ? speed : 0) - (keys.left ? speed : 0);
@@ -1089,7 +1130,19 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
       if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
         const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
-        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
+        if(punchTimer>0){
+        ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
+        const progress=1-punchTimer/.22;
+        const armX=player.facing*(12+Math.sin(progress*Math.PI)*13);
+        const armY=-player.h+17-Math.sin(progress*Math.PI)*3;
+        ctx.strokeStyle='#704638';ctx.lineWidth=7;ctx.lineCap='square';
+        ctx.beginPath();ctx.moveTo(player.facing*5,-player.h+17);ctx.lineTo(armX,armY);ctx.stroke();
+        ctx.fillStyle='#bd8874';ctx.fillRect(armX-4,armY-4,10,9);
+        ctx.restore();
+        ctx.fillStyle='#fff0a0';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+        ctx.fillText('✦',footX+player.facing*24,footY-player.h-8);
+      }
+      ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
       }
       ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
       if(equipped.back&&SPRITES[equipped.back])ctx.drawImage(SPRITES[equipped.back],-13,-player.h+6,26,24);
