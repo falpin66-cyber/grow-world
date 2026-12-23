@@ -959,35 +959,25 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }
       }
 
-      // 3) Character animation: walk, jump ascent, jump descent, and idle.
+      // 3) Draw one complete avatar. Sprite-sheet slicing is temporarily disabled
+      // until the exact frame grid is confirmed, preventing multiple tiny characters.
       ctx.save();
-      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8));
-
       const moving = Math.abs(player.vx) > 0.15;
       const airborne = !player.grounded;
-      const now = performance.now();
-      const frame = Math.floor(now / CHARACTER_FRAME_MS) % CHARACTER_FRAME_COUNT;
+      const bob = moving && !airborne ? Math.sin(performance.now() / 95) * 1.5 : 0;
+      ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8 + bob));
+
       const avatarHeight = 48;
       const avatarWidth = playerAvatar.naturalWidth && playerAvatar.naturalHeight
         ? avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight)
         : 48;
 
-      let animated = false;
-      if (airborne) {
-        const jumpSheet = player.vy < 0 ? characterSheets.jumpUp : characterSheets.jumpDown;
-        animated = drawCharacterSheet(jumpSheet, frame, avatarWidth, avatarHeight);
-      } else if (moving) {
-        const walkSheet = player.facing < 0 ? characterSheets.walkLeft : characterSheets.walkRight;
-        animated = drawCharacterSheet(walkSheet, frame, avatarWidth, avatarHeight);
-      }
-
-      // Keep the original avatar as the idle/loading fallback.
-      if (!animated && playerAvatar.complete && playerAvatar.naturalWidth > 0) {
+      if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
         ctx.save();
         ctx.scale(player.facing || 1, 1);
         ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
         ctx.restore();
-      } else if (!animated && (!playerAvatar.complete || !playerAvatar.naturalWidth)) {
+      } else {
         ctx.fillStyle = '#e9b18b'; ctx.fillRect(-7, 0, 14, 11);
         ctx.fillStyle = '#30201c'; ctx.fillRect(-8, -2, 16, 4);
         ctx.fillStyle = '#2875d2'; ctx.fillRect(-8, 12, 16, 12);
