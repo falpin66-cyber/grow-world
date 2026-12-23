@@ -121,7 +121,7 @@
     @media(max-width:600px){ .hotbar-wrap{bottom:42px;max-width:calc(100vw - 110px)} .inventory-drawer{width:100%;max-height:70vh} .drawer-content{max-height:calc(70vh - 48px)} }
 
     /* Centered four-slot hotbar and ergonomic mobile controls. */
-    .hotbar-wrap { left:50% !important; right:auto !important; top:82px !important; bottom:auto !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
+    .hotbar-wrap { left:50% !important; right:auto !important; top:auto !important; bottom:78px !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
     .hotbar-wrap .slot { width:40px !important; height:40px !important; min-width:40px !important; }
     .hotbar-wrap .slot canvas { width:30px !important; height:30px !important; }
     .touch-controls.move-controls { position:fixed; left:14px !important; right:auto !important; bottom:16px !important; display:flex; gap:10px !important; z-index:32; }
@@ -135,7 +135,7 @@
     .inventory-drawer { max-height:56vh !important; }
     .drawer-content { max-height:calc(56vh - 48px) !important; }
     @media(max-width:600px) {
-      .hotbar-wrap { top:84px !important; max-width:calc(100vw - 20px) !important; }
+      .hotbar-wrap { top:auto !important; bottom:78px !important; max-width:calc(100vw - 20px) !important; }
       .hotbar-wrap .slot { width:38px !important;height:38px !important;min-width:38px !important; }
       .hotbar-wrap .slot canvas { width:28px !important;height:28px !important; }
       .touch-controls.move-controls { left:10px !important; bottom:14px !important; gap:8px !important; }
@@ -434,6 +434,10 @@
     let bgTiles = [];
     const player = { x: 20 * T, y: 14 * T, vx: 0, vy: 0, w: 28, h: 38, grounded: false, facing: 1, chat: '', chatTimer: 0 };
     const keys = { left: false, right: false, jump: false };
+    let jumpQueued = false;
+    let airJumpUsed = false;
+    const blockDamage = new Map();
+    const BLOCK_HITS_TO_BREAK = 4;
 
     function logMsg(msg) {
       document.getElementById('consoleLog').textContent = msg;
@@ -870,7 +874,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = true;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') { if (!keys.jump) jumpQueued = true; keys.jump = true; }
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -885,6 +889,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         el.setPointerCapture?.(e.pointerId);
+        if (key === 'jump' && !keys.jump) jumpQueued = true;
         keys[key] = true;
       });
       const release = (e) => { if (e) e.preventDefault?.(); keys[key] = false; };
@@ -904,20 +909,32 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       e.preventDefault();
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      const pcx=player.x+player.w/2, pcy=player.y+player.h*.52;
-      const baseTx=Math.floor((pcx+player.facing*T*.55)/T);
-      const baseTy=Math.floor(pcy/T);
-      let target=null;
-      for(let dx=1;dx<=3 && !target;dx++){
-        const tx=baseTx+player.facing*(dx-1);
+      // Targetkan kolom tepat di depan badan, lalu maju maksimal dua tile lagi.
+      // Foreground diprioritaskan; background hanya dipukul bila tidak ada foreground.
+      const edgeX = player.facing > 0 ? player.x + player.w + 1 : player.x - 1;
+      const startTx = Math.floor(edgeX / T);
+      const bodyTy = Math.floor((player.y + player.h * 0.43) / T);
+      let target = null;
+      for(let step=0; step<3 && !target; step++){
+        const tx=startTx + player.facing*step;
         for(const dy of [0,-1,1]){
-          const ty=baseTy+dy;
+          const ty=bodyTy+dy;
           if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
-          if(tiles[ty][tx]||bgTiles[ty][tx]){target={x:tx,y:ty};break;}
+          if(tiles[ty][tx]){target={x:tx,y:ty};break;}
+        }
+      }
+      if(!target){
+        for(let step=0; step<3 && !target; step++){
+          const tx=startTx + player.facing*step;
+          for(const dy of [0,-1,1]){
+            const ty=bodyTy+dy;
+            if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
+            if(bgTiles[ty][tx]){target={x:tx,y:ty};break;}
+          }
         }
       }
       if(target) breakTileAt(target.x,target.y);
-      else logMsg('Tidak ada blok dalam jangkauan 3 blok di depan.');
+      else logMsg('Arahkan karakter ke blok di depannya untuk memukul.');
     });
 
     document.getElementById('btnAssetCheck').onclick = () => {
@@ -1017,9 +1034,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(punchCooldown>0)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
       if(!curFg&&!curBg){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
+      const layer=curFg?'fg':'bg';
+      const blockId=curFg||curBg;
+      const meta=ITEMS[blockId];
+      if(meta&&meta.breakable===false){logMsg('Blok ini tidak bisa dihancurkan!');return false;}
+      const damageKey=layer+':'+tx+':'+ty;
+      const hits=(blockDamage.get(damageKey)||0)+1;
+      blockDamage.set(damageKey,hits);
+      player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
+      punchTimer=0.24;punchCooldown=0.28;punchHit={x:tx,y:ty};
+      if(hits < BLOCK_HITS_TO_BREAK){
+        logMsg('Memukul '+(meta?.name||blockId)+' • '+hits+'/'+BLOCK_HITS_TO_BREAK+' hit');
+        return true;
+      }
+      blockDamage.delete(damageKey);
       if(curFg){
-        const meta=ITEMS[curFg];
-        if(meta&&meta.breakable===false){logMsg('Blok ini tidak bisa dihancurkan!');return false;}
         tiles[ty][tx]=null;
         inventory[curFg]=(inventory[curFg]||0)+1;
         if(curFg==='world_lock')worldLockedBy=null;
@@ -1027,8 +1056,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         bgTiles[ty][tx]=null;
         inventory[curBg]=(inventory[curBg]||0)+1;
       }
-      player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
-      punchTimer=0.24;punchCooldown=0.30;punchHit={x:tx,y:ty};
+      logMsg((meta?.name||blockId)+' berhasil dihancurkan!');
       renderHotbar();
       return true;
     }
@@ -1101,9 +1129,20 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (player.vx > 0) player.facing = 1;
       if (player.vx < 0) player.facing = -1;
 
-      if (keys.jump && player.grounded) {
-        player.vy = -8.6;
-        player.grounded = false;
+      if (player.grounded) airJumpUsed = false;
+      if (jumpQueued) {
+        if (player.grounded) {
+          player.vy = -9.1;
+          player.grounded = false;
+          airJumpUsed = false;
+        } else {
+          const hasWings = Object.values(equipped).some(id => id && /wing/i.test(String(id)));
+          if (hasWings && !airJumpUsed) {
+            player.vy = -8.4;
+            airJumpUsed = true;
+          }
+        }
+        jumpQueued = false;
       }
       player.vy = Math.min(player.vy + 0.45, 10);
 
