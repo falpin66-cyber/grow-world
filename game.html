@@ -942,37 +942,40 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function punchForward(){
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      // Prioritaskan blok foreground (terutama dirt) di seluruh tinggi badan
-      // sampai permukaan kaki. Background hanya dipilih jika kolom depan memang
-      // tidak memiliki foreground yang bisa dipukul.
-      const edgeX=player.facing>0?player.x+player.w+2:player.x-2;
-      const tx=Math.floor(edgeX/T);
-      const topTy=Math.floor((player.y+player.h*0.12)/T);
-      const footTy=Math.floor((player.y+player.h+T*0.18)/T);
-      const centerTy=Math.floor((player.y+player.h*0.58)/T);
-      const candidateRows=[];
-      for(let d=0;d<=Math.max(centerTy-topTy,footTy-centerTy);d++){
-        for(const ty of (d===0?[centerTy]:[centerTy-d,centerTy+d])){
-          if(ty>=topTy&&ty<=footTy&&!candidateRows.includes(ty))candidateRows.push(ty);
-        }
-      }
+
+      // Tentukan kolom di LUAR seluruh hitbox karakter. Ini penting karena
+      // karakter bisa berdiri di tengah tile (misalnya dekat pintu); memakai
+      // floor(edgeX/T) saja dapat menunjuk tile pijakan karakter sendiri.
+      const leftTx=Math.floor(player.x/T);
+      const rightTx=Math.floor((player.x+player.w-1)/T);
+      const tx=player.facing>0?rightTx+1:leftTx-1;
+
+      // Utamakan dirt tepat di bawah kaki pada kolom sebelah, lalu blok
+      // setinggi pinggang/dada. Jangan pernah mencari baris di bawah pijakan.
+      const footRow=Math.floor((player.y+player.h+1)/T);
+      const waistRow=Math.floor((player.y+player.h*0.62)/T);
+      const chestRow=Math.floor((player.y+player.h*0.35)/T);
+      const candidateRows=[footRow,footRow-1,waistRow,chestRow]
+        .filter((ty,index,arr)=>ty>=0&&ty<WORLD_H&&arr.indexOf(ty)===index);
+
       let target=null;
       if(tx>=0&&tx<WORLD_W){
         for(const ty of candidateRows){
-          if(ty>=0&&ty<WORLD_H&&tiles[ty]?.[tx]){
+          if(tiles[ty]?.[tx]){
             target={x:tx,y:ty,layer:'fg'};break;
           }
         }
+        // Background hanya jika tidak ada foreground pada titik pukul.
         if(!target){
           for(const ty of candidateRows){
-            if(ty>=0&&ty<WORLD_H&&bgTiles[ty]?.[tx]){
+            if(bgTiles[ty]?.[tx]){
               target={x:tx,y:ty,layer:'bg'};break;
             }
           }
         }
       }
       if(target)breakTileAt(target.x,target.y);
-      else {punchTimer=0.12;playPunchSound();logMsg('Tidak ada blok setinggi pukulan di depan karakter.');}
+      else {punchTimer=0.12;playPunchSound();logMsg('Tidak ada blok di depan karakter.');}
     }
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
     punchButton.addEventListener('pointerdown',e=>{
@@ -1078,6 +1081,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       return Math.hypot(nearX-pcx,nearY-pcy)<=T*3.05;
     }
     function breakTileAt(tx,ty){
+      const playerLeftTile=Math.floor((player.x+2)/T);
+      const playerRightTile=Math.floor((player.x+player.w-2)/T);
+      const playerTopTile=Math.floor((player.y+2)/T);
+      const playerBottomTile=Math.floor((player.y+player.h-2)/T);
+      if(tx>=playerLeftTile&&tx<=playerRightTile&&ty>=playerTopTile&&ty<=playerBottomTile){
+        logMsg('Tidak bisa memukul blok yang sedang ditempati karakter.');
+        return false;
+      }
       if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
       if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
       if(punchCooldown>0)return false;
