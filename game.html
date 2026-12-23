@@ -983,35 +983,38 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
 
-      // Arah punch memakai arah hadap terakhir, jadi tetap bekerja saat diam.
-      // Jarak dihitung mendatar (1-3 tile); tinggi hanya dipakai untuk memilih
-      // tile terdekat pada kolom target, bukan untuk membatasi jangkauan.
+      // Punch selalu mengikuti arah hadap terakhir, termasuk ketika karakter diam.
+      // Tinggi target dikunci di sekitar badan (baris tengah dan satu baris di
+      // bawah/atas). Jangan mencari seluruh tinggi world karena itu membuat
+      // sistem memilih cave/background jauh di bawah kaki.
       const leftTx=Math.floor((player.x+1)/T);
       const rightTx=Math.floor((player.x+player.w-1)/T);
       const direction=player.facing<0?-1:1;
-      const playerCenterY=player.y+player.h/2;
+      const bodyTy=Math.floor((player.y+player.h*0.55)/T);
+      const targetRows=[bodyTy,bodyTy+1,bodyTy-1];
       let target=null;
 
+      // Cek kolom dari yang paling dekat sampai 3 tile ke depan.
+      // Pada kolom terpilih, cari tile sejajar badan; foreground menang
+      // jika FG dan cave background berada pada koordinat yang sama.
       for(let distance=1;distance<=3&&!target;distance++){
         const tx=direction>0?rightTx+distance:leftTx-distance;
         if(tx<0||tx>=WORLD_W)break;
-        let best=null,bestVerticalDistance=Infinity;
-        for(let ty=0;ty<WORLD_H;ty++){
-          // Kedua layer bisa ditambang. Jika FG dan BG ada pada koordinat
-          // yang sama, breakTileAt tetap memprioritaskan foreground.
-          if(!tiles[ty]?.[tx]&&!bgTiles[ty]?.[tx])continue;
-          const verticalDistance=Math.abs((ty*T+T/2)-playerCenterY);
-          if(verticalDistance<bestVerticalDistance){
-            best={x:tx,y:ty};bestVerticalDistance=verticalDistance;
+        for(const ty of targetRows){
+          if(ty<0||ty>=WORLD_H)continue;
+          if(tiles[ty]?.[tx]||bgTiles[ty]?.[tx]){
+            target={x:tx,y:ty};
+            break;
           }
         }
-        if(best)target=best;
       }
 
       if(target){
         breakTileAt(target.x,target.y,true);
       }else{
-        punchTimer=0.12;playPunchSound();
+        // Tetap tampilkan animasi pukulan walau tidak ada blok yang terkena.
+        punchTimer=0.20;
+        playPunchSound();
         logMsg('Tidak ada blok di depan dalam jangkauan 3 tile.');
       }
     }
