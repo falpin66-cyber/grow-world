@@ -2,10 +2,24 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b20">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183c32">
 <title>GROW WORLD</title>
-<style>html,body{margin:0;width:100%;height:100%;background:#102b20;color:#eaffd8;font:600 16px system-ui;display:grid;place-items:center}p{opacity:.8}</style>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#183c32;color:#efffd9;font:600 14px system-ui;display:grid;place-items:center}
+main{text-align:center;padding:24px}p{opacity:.8}.loader{width:30px;height:30px;margin:0 auto 14px;border:3px solid #ffffff35;border-top-color:#c8ed76;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+</style>
 </head>
-<body><p>Memuat Forest Gate GROW WORLD...</p><script>location.replace('./prototype-auth.html');</script></body>
+<body><main><div class="loader"></div><p>Membuka GROW WORLD...</p></main>
+<script>
+try{
+ const session=JSON.parse(localStorage.getItem('grow-world-prototype-session')||'null');
+ if(session&&session.username){
+   location.replace('./world-select.html');
+ }else{
+   location.replace('./prototype-auth.html');
+ }
+}catch(e){location.replace('./prototype-auth.html')}
+</script>
+</body>
 </html>
