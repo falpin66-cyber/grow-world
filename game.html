@@ -74,7 +74,7 @@
   </style>
 </head>
 <body>
-<script>try{const s=JSON.parse(localStorage.getItem('grow-world-prototype-session')||'null');const w=localStorage.getItem('grow-world-prototype-selected-world');if(!s||!s.username){location.replace('./prototype-auth.html');}else if(!w){location.replace('./world-select.html');}}catch(e){location.replace('./prototype-auth.html');}</script>
+<script>try{const s=JSON.parse(localStorage.getItem('grow-world-prototype-session')||'null');const w=localStorage.getItem('grow-world-prototype-selected-world');if(!s||!s.username){location.replace('./prototype-auth.html');}else if(!w){location.replace('./world-select-v2.html');}}catch(e){location.replace('./prototype-auth.html');}</script>
   <canvas id="gameCanvas"></canvas>
 
   <!-- Top HUD -->
@@ -952,9 +952,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     // Return to the world list by tapping the current world label.
     const worldLabel = document.getElementById('hudWorld');
-    worldLabel?.addEventListener('click', () => { location.href = './world-select.html'; });
+    worldLabel?.addEventListener('click', () => { location.href = './world-select-v2.html'; });
     worldLabel?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); location.href = './world-select.html'; }
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); location.href = './world-select-v2.html'; }
     });
 
     // Boot
