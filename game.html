@@ -932,44 +932,30 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       // 3) Draw the custom transparent PNG avatar from assets/characters.
       ctx.save();
-      // PNG avatar is front-facing, so keep its orientation stable instead of mirroring it.
+      // Face the same direction as horizontal movement.
       ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y - 8));
+      ctx.scale(player.facing || 1, 1);
 
-      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 105 : 0;
+      const walkPhase = player.grounded && Math.abs(player.vx) > 0.15 ? performance.now() / 115 : 0;
       const walking = player.grounded && Math.abs(player.vx) > 0.15;
       const step = walking ? Math.sin(walkPhase) : 0;
-      const bob = walking ? Math.abs(step) * 1.15 : 0;
+      const bob = walking ? Math.abs(step) * 1.25 : 0;
       ctx.translate(0, bob);
 
-      // Preserve the uploaded PNG and animate its two lower-leg halves separately.
+      // Draw the complete original avatar first. Never crop the legs or torso.
       if (playerAvatar.complete && playerAvatar.naturalWidth > 0) {
         const avatarHeight = 48;
         const avatarWidth = avatarHeight * (playerAvatar.naturalWidth / playerAvatar.naturalHeight);
-        const sourceW = playerAvatar.naturalWidth;
-        const sourceH = playerAvatar.naturalHeight;
-        const legTop = Math.floor(sourceH * 0.79);
-        const legHeight = sourceH - legTop;
-        const halfGap = Math.floor(sourceW * 0.53);
-        const destLegH = avatarHeight * (legHeight / sourceH);
-        const destLegW = avatarWidth * 0.5;
-        // Upper body stays steady while each leg swings from its own hip pivot.
-        ctx.drawImage(playerAvatar, 0, 0, sourceW, legTop, -avatarWidth / 2, -3, avatarWidth, avatarHeight * (legTop / sourceH));
-        ctx.save();
-        ctx.translate(-avatarWidth * 0.25, avatarHeight * 0.74);
-        if (walking) ctx.rotate(step * 0.28);
-        ctx.drawImage(playerAvatar, 0, legTop, halfGap, legHeight, -destLegW / 2, 0, destLegW, destLegH);
-        ctx.restore();
-        ctx.save();
-        ctx.translate(avatarWidth * 0.25, avatarHeight * 0.74);
-        if (walking) ctx.rotate(-step * 0.28);
-        ctx.drawImage(playerAvatar, halfGap, legTop, sourceW - halfGap, legHeight, -destLegW / 2, 0, destLegW, destLegH);
-        ctx.restore();
+        ctx.drawImage(playerAvatar, -avatarWidth / 2, -3, avatarWidth, avatarHeight);
+
+        // Add subtle alternating foot motion without cutting the original sprite.
+        // Small pixel shadows shift under each foot to reinforce the walking cycle.
         if (walking) {
-          // Small alternating foot shadows add a little weight to each step.
-          ctx.globalAlpha = 0.18;
+          ctx.globalAlpha = 0.22;
           ctx.fillStyle = '#172235';
-          ctx.fillRect(-avatarWidth * 0.42 + step * 2, avatarHeight * 0.98, avatarWidth * 0.28, 2);
-          ctx.fillRect(avatarWidth * 0.14 - step * 2, avatarHeight * 0.98, avatarWidth * 0.28, 2);
+          const footShift = step * 1.8;
+          ctx.fillRect(-avatarWidth * 0.38 + footShift, avatarHeight * 0.91, avatarWidth * 0.22, 1.5);
+          ctx.fillRect(avatarWidth * 0.16 - footShift, avatarHeight * 0.91, avatarWidth * 0.22, 1.5);
           ctx.globalAlpha = 1;
         }
       } else {
