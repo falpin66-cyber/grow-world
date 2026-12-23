@@ -25,10 +25,10 @@
     .icon-btn.world { background: #265973; border-color: #63b3ed; }
 
     /* Console Log */
-    #consoleLog { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.45); border-radius: 8px; padding: 4px 12px; font-size: 11px; color: #d1fae5; pointer-events: none; z-index: 15; max-width: 80vw; text-align: center; }
+    #consoleLog { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.48); border-radius: 8px; padding: 4px 12px; font-size: 11px; color: #d1fae5; pointer-events: none; z-index: 15; max-width: 80vw; text-align: center; }
 
-    /* Bottom Hotbar & Inventory Toggle */
-    .hotbar-wrap { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(18, 38, 56, 0.94); border: 2px solid #5d94be; border-radius: 12px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; z-index: 25; box-shadow: 0 6px 20px rgba(0,0,0,0.55); max-width: 96vw; overflow-x: auto; }
+    /* Bottom Hotbar */
+    .hotbar-wrap { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(18, 38, 56, 0.94); border: 2px solid #5d94be; border-radius: 12px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; z-index: 25; box-shadow: 0 6px 20px rgba(0,0,0,0.55); max-width: 72vw; overflow-x: auto; }
     .slot { width: 46px; height: 46px; min-width: 46px; background: rgba(8, 19, 30, 0.9); border: 2px solid #3c6585; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
     .slot.active { border-color: #ffd84d; box-shadow: 0 0 10px rgba(255, 216, 77, 0.55); background: rgba(42, 66, 88, 0.95); }
     .slot canvas { width: 32px; height: 32px; image-rendering: pixelated; }
@@ -60,10 +60,11 @@
     .item-card .sub { font-size: 10px; color: #7ef9ff; font-weight: 700; }
 
     /* Diagnostics Panel */
-    #diagPanel { display: none; position: fixed; bottom: 56px; right: 12px; width: 320px; max-width: 92vw; max-height: 68vh; overflow-y: auto; background: rgba(9, 18, 28, 0.96); border: 2px solid #5ba4d6; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.45; color: #cbe8ff; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.7); white-space: pre-wrap; }
+    #diagPanel { display: none; position: fixed; bottom: 56px; right: 12px; width: 340px; max-width: 92vw; max-height: 68vh; overflow-y: auto; background: rgba(9, 18, 28, 0.96); border: 2px solid #5ba4d6; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.45; color: #cbe8ff; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.7); white-space: pre-wrap; }
     #diagPanel h3 { font-size: 12px; color: #ffd84d; margin-bottom: 6px; border-bottom: 1px solid #355873; padding-bottom: 4px; }
-    .diag-preview { margin-top: 8px; display: flex; gap: 12px; align-items: center; }
-    .diag-preview canvas { width: 48px; height: 48px; border: 1px solid #5ba4d6; background: #000; image-rendering: pixelated; }
+    .diag-preview { margin-top: 8px; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .diag-preview-box { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; }
+    .diag-preview canvas { width: 42px; height: 42px; border: 1px solid #5ba4d6; background: #000; image-rendering: pixelated; }
 
     /* Chat Input */
     #chatBar { display: none; position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(13, 27, 42, 0.95); border: 2px solid #5ba4d6; border-radius: 10px; padding: 6px; gap: 6px; z-index: 35; width: 90%; max-width: 420px; }
@@ -114,11 +115,19 @@
     <h3>GROW WORLD ASSET DIAGNOSTICS</h3>
     <div id="diagText">Menunggu pengecekan...</div>
     <div class="diag-preview">
-      <div>
-        <div>DIRT (WORLD)</div>
-        <canvas id="diagCanvasDirt" width="32" height="32"></canvas>
+      <div class="diag-preview-box">
+        <div>DIRT ATAS</div>
+        <canvas id="diagCanvasDirtTop" width="32" height="32"></canvas>
       </div>
-      <div>
+      <div class="diag-preview-box">
+        <div>DIRT BAWAH</div>
+        <canvas id="diagCanvasDirtPlain" width="32" height="32"></canvas>
+      </div>
+      <div class="diag-preview-box">
+        <div>CAVE BG</div>
+        <canvas id="diagCanvasCave" width="32" height="32"></canvas>
+      </div>
+      <div class="diag-preview-box" style="margin-left:auto;align-items:flex-end;">
         <div>STATUS</div>
         <div id="diagBadge" style="color:#ffd84d;font-weight:bold;">CHECKING...</div>
       </div>
@@ -157,6 +166,7 @@
     const T = 32;
     const WORLD_W = 80;
     const WORLD_H = 36;
+    const SURFACE_Y = 16;
 
     // ─── STATE ───────────────────────────────────────────────
     let playerName = 'AlpinnDev';
@@ -166,14 +176,21 @@
     let selectedSlot = 0;
 
     const SPRITES = {};
-    const REGISTRY_META = {}; // metadata dari texture-registry.json (mis. category: hand/shirt/dll)
+    const RAW_SPRITES = {};
+    const REGISTRY_META = {};
     const equipped = { hand: null, shirt: null, pants: null, hair: null, shoes: null, back: null };
+
+    // AutoTile & Cave Background module state
+    let autoTileMod = null;
+    let dirtPack = null;
+    let caveVariants = null;
 
     const ITEMS = {
       fist: { name: 'Fist', type: 'tool' },
       wrench: { name: 'Wrench', type: 'tool' },
       dirt: { name: 'Dirt', type: 'block', breakable: true },
       grass: { name: 'Grass', type: 'block', breakable: true },
+      cave_bg: { name: 'Cave Background', type: 'bg', breakable: true },
       rock: { name: 'Rock', type: 'block', breakable: true },
       wood: { name: 'Wood', type: 'block', breakable: true },
       brick: { name: 'Brick', type: 'block', breakable: true },
@@ -187,13 +204,14 @@
     };
 
     const inventory = {
-      fist: 1, wrench: 1, dirt: 50, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2
+      fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2
     };
-    const hotbarIds = ['fist', 'wrench', 'dirt', 'grass', 'rock', 'wood', 'brick', 'world_lock'];
+    const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg', 'grass', 'rock', 'wood', 'brick', 'world_lock'];
 
     const SHOP_ITEMS = [
       { id: 'world_lock', price: 1000, qty: 1 },
       { id: 'dirt', price: 50, qty: 20 },
+      { id: 'cave_bg', price: 50, qty: 20 },
       { id: 'grass', price: 100, qty: 15 },
       { id: 'rock', price: 100, qty: 15 },
       { id: 'wood', price: 150, qty: 15 },
@@ -204,6 +222,7 @@
     const DIAG = {
       source: './data/texture-registry.json (modular)',
       loader: 'none',
+      autoTile: 'LOADING...',
       total: 0,
       loaded: 0,
       failed: [],
@@ -215,6 +234,7 @@
 
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
+    let bgTiles = [];
     const player = { x: 20 * T, y: 14 * T, vx: 0, vy: 0, w: 22, h: 30, grounded: false, facing: 1, chat: '', chatTimer: 0 };
     const keys = { left: false, right: false, jump: false };
 
@@ -226,25 +246,30 @@
       currentWorld = (name || 'START').toUpperCase().slice(0, 18);
       worldLockedBy = currentWorld === 'LOCKED' ? 'Admin_Bot' : null;
       const doorX = Math.floor(WORLD_W / 2);
-      const surfaceY = 16;
 
       tiles = Array.from({ length: WORLD_H }, (_, y) =>
         Array.from({ length: WORLD_W }, (_, x) => {
           if (y === WORLD_H - 1) return 'bedrock';
-          if (y === surfaceY && x === doorX) return 'bedrock';
-          if (y === surfaceY - 1 && x === doorX) return 'door';
-          if (y >= surfaceY) {
+          if (y === SURFACE_Y && x === doorX) return 'bedrock';
+          if (y === SURFACE_Y - 1 && x === doorX) return 'door';
+          if (y >= SURFACE_Y) {
             if (y >= WORLD_H - 5 && ((x * 7 + y * 13) % 11 === 0)) return 'lava';
-            if (y >= surfaceY + 4 && ((x * 3 + y * 5) % 17 === 0)) return 'rock';
+            if (y >= SURFACE_Y + 4 && ((x * 3 + y * 5) % 17 === 0)) return 'rock';
             return 'dirt';
           }
           return null;
         })
       );
 
+      // Lapisan Cave Background khas Growtopia mulai dari baris permukaan tanah ke bawah
+      bgTiles = Array.from({ length: WORLD_H }, (_, y) =>
+        Array.from({ length: WORLD_W }, () => (y >= SURFACE_Y ? 'cave_bg' : null))
+      );
+
       player.x = doorX * T + 5;
-      player.y = (surfaceY - 2) * T;
-      player.vx = 0; player.vy = 0;
+      player.y = (SURFACE_Y - 2) * T;
+      player.vx = 0;
+      player.vy = 0;
 
       document.getElementById('hudWorld').textContent =
         `${currentWorld} • ${worldLockedBy ? 'LOCKED (' + worldLockedBy + ')' : 'UNLOCKED'}`;
@@ -271,18 +296,30 @@
         g.clearRect(13, 4, 6, 4);
       });
       SPRITES.dirt = makeCanvas(32, 32, (g) => {
-        g.fillStyle = '#6e472b'; g.fillRect(0, 0, 32, 32);
-        g.fillStyle = '#8b5a36'; g.fillRect(4, 4, 8, 6); g.fillRect(18, 14, 10, 6);
-        g.fillStyle = '#4e311c'; g.fillRect(10, 22, 12, 6);
+        g.fillStyle = '#7a4f2c'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#94633a'; g.fillRect(4, 5, 6, 4); g.fillRect(20, 16, 6, 4);
+        g.fillStyle = '#5b391e'; g.fillRect(12, 22, 8, 4); g.fillRect(22, 6, 4, 4);
+      });
+      SPRITES.dirt_grass = makeCanvas(32, 32, (g) => {
+        g.drawImage(SPRITES.dirt, 0, 0);
+        g.fillStyle = '#2a781a'; g.fillRect(0, 0, 32, 9);
+        g.fillStyle = '#44ae26'; g.fillRect(0, 0, 32, 6);
+        g.fillStyle = '#6ad43a'; g.fillRect(0, 0, 32, 3);
+      });
+      SPRITES.cave_bg = makeCanvas(32, 32, (g) => {
+        g.fillStyle = '#4a3425'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#3a281c'; g.fillRect(0, 10, 32, 6); g.fillRect(0, 24, 32, 6);
+        g.fillStyle = '#5c422f'; g.fillRect(4, 4, 6, 3); g.fillRect(18, 17, 6, 3);
       });
       SPRITES.grass = makeCanvas(32, 32, (g) => {
-        g.fillStyle = '#6e472b'; g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#7a4f2c'; g.fillRect(0, 0, 32, 32);
         g.fillStyle = '#3ea832'; g.fillRect(0, 0, 32, 10);
         g.fillStyle = '#5cd64b'; g.fillRect(0, 0, 32, 4);
       });
       SPRITES.rock = makeCanvas(32, 32, (g) => {
         g.fillStyle = '#7b8794'; g.fillRect(0, 0, 32, 32);
-        g.fillStyle = '#9aa5b1'; g.fillRect(4, 4, 24, 24);
+        g.fillStyle = '#9aa5b1'; g.fillRect(3, 3, 26, 26);
+        g.fillStyle = '#cbd2d9'; g.fillRect(5, 5, 10, 4);
         g.strokeStyle = '#52606d'; g.lineWidth = 2; g.strokeRect(1, 1, 30, 30);
       });
       SPRITES.wood = makeCanvas(32, 32, (g) => {
@@ -302,6 +339,7 @@
       SPRITES.bedrock = makeCanvas(32, 32, (g) => {
         g.fillStyle = '#262b30'; g.fillRect(0, 0, 32, 32);
         g.fillStyle = '#404850'; g.fillRect(4, 4, 10, 10); g.fillRect(18, 18, 10, 10);
+        g.fillStyle = '#1b1f23'; g.fillRect(18, 6, 8, 8); g.fillRect(6, 20, 8, 6);
       });
       SPRITES.door = makeCanvas(32, 32, (g) => {
         g.fillStyle = '#f8fafc'; g.fillRect(5, 2, 22, 30);
@@ -327,6 +365,31 @@
         g.fillStyle = '#92400e'; g.fillRect(14, 10, 4, 18);
         g.fillStyle = '#94a3b8'; g.fillRect(6, 6, 20, 5);
       });
+    }
+
+    // ─── AUTOTILE & CAVE BG MODULE ───────────────────────────
+    async function loadAutoTileModule() {
+      try {
+        autoTileMod = await import('./src/renderer/AutoTile.js?v=' + Date.now());
+        caveVariants = autoTileMod.buildCaveBackgroundSprites(T);
+        SPRITES.cave_bg = caveVariants[0];
+        rebuildDirtPack();
+        DIAG.autoTile = 'ACTIVE (AutoTile.js)';
+      } catch (err) {
+        autoTileMod = null;
+        dirtPack = null;
+        caveVariants = null;
+        DIAG.autoTile = 'MISSING (upload src/renderer/AutoTile.js)';
+        logMsg('AutoTile.js tidak ditemukan: ' + err.message);
+      }
+    }
+
+    function rebuildDirtPack() {
+      if (!autoTileMod) return;
+      const source = RAW_SPRITES.dirt || null;
+      dirtPack = autoTileMod.extractDirtSprites(source, T);
+      SPRITES.dirt = dirtPack.dirt;
+      SPRITES.dirt_grass = dirtPack.dirtGrass;
     }
 
     // ─── MODULAR RTTEX LOADER ────────────────────────────────
@@ -407,7 +470,10 @@
             const c = normalizeToCanvas(result, entry.region);
             if (!c) throw new Error('Hasil decode kosong / format tidak dikenali');
 
-            SPRITES[entry.localItemId] = c;
+            RAW_SPRITES[entry.localItemId] = c;
+            if (entry.localItemId !== 'dirt') {
+              SPRITES[entry.localItemId] = c;
+            }
             DIAG.loaded++;
 
             if (entry.localItemId === 'dirt') {
@@ -415,6 +481,11 @@
               DIAG.dirtSize = `${c.width} x ${c.height}`;
               DIAG.replacedDirt = true;
               DIAG.dirtError = 'none';
+              if (autoTileMod) {
+                rebuildDirtPack();
+              } else {
+                SPRITES.dirt = c;
+              }
             }
           } catch (e) {
             DIAG.failed.push(`${entry.localItemId}: ${e.message}`);
@@ -426,7 +497,7 @@
           }
         }
 
-        logMsg(`RTTEX loaded: ${DIAG.loaded}/${DIAG.total} items from texture-registry.json`);
+        logMsg(`RTTEX loaded: ${DIAG.loaded}/${DIAG.total} items • AutoTile: ${autoTileMod ? 'ON' : 'OFF'}`);
       } catch (e) {
         DIAG.dirtStatus = 'FALLBACK / FAILED';
         DIAG.dirtError = e.message;
@@ -435,6 +506,15 @@
 
       renderHotbar();
       updateDiagnosticsUI();
+    }
+
+    function drawPreviewCanvas(elId, sprite) {
+      const prev = document.getElementById(elId);
+      if (!prev) return;
+      const pctx = prev.getContext('2d');
+      pctx.clearRect(0, 0, 32, 32);
+      pctx.imageSmoothingEnabled = false;
+      if (sprite) pctx.drawImage(sprite, 0, 0, 32, 32);
     }
 
     function updateDiagnosticsUI() {
@@ -447,17 +527,17 @@
 `DIRT RTTEX: ${DIAG.dirtStatus}
 Source: ${DIAG.source}
 Loader: ${DIAG.loader}
+Auto-Tile: ${DIAG.autoTile}
 Registry items: ${DIAG.total} (Loaded: ${DIAG.loaded})
-SPRITES.dirt: ${DIAG.dirtSize}
+Raw dirt.rttex: ${DIAG.dirtSize}
+Seamless core used: ${dirtPack?.usedSourceTexture ? 'YES (cleaned)' : 'FALLBACK'}
 Replaced procedural sprite: ${DIAG.replacedDirt ? 'YES' : 'NO'}
 Error: ${DIAG.dirtError}
 ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n- ') : ''}`;
 
-      const prev = document.getElementById('diagCanvasDirt');
-      const pctx = prev.getContext('2d');
-      pctx.clearRect(0, 0, 32, 32);
-      pctx.imageSmoothingEnabled = false;
-      if (SPRITES.dirt) pctx.drawImage(SPRITES.dirt, 0, 0, 32, 32);
+      drawPreviewCanvas('diagCanvasDirtTop', SPRITES.dirt_grass || SPRITES.dirt);
+      drawPreviewCanvas('diagCanvasDirtPlain', SPRITES.dirt);
+      drawPreviewCanvas('diagCanvasCave', SPRITES.cave_bg);
     }
 
     // ─── UI RENDERING ────────────────────────────────────────
@@ -613,7 +693,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       updateDiagnosticsUI();
     };
     document.getElementById('btnReloadAssets').onclick = async () => {
-      logMsg('Reloading texture-registry.json...');
+      logMsg('Reloading AutoTile & texture-registry.json...');
+      await loadAutoTileModule();
       await loadAllFromRegistry();
     };
     document.getElementById('btnInv').onclick = openInventory;
@@ -644,32 +725,48 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       b.onclick = () => document.getElementById(b.dataset.close).classList.remove('open');
     });
 
-    // Break / Place block
+    // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const camX = player.x - canvas.width / 2 + player.w / 2;
-      const camY = player.y - canvas.height / 2 + player.h / 2;
+      const camX = Math.round(player.x - canvas.width / 2 + player.w / 2);
+      const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
       const tx = Math.floor((e.clientX - rect.left + camX) / T);
       const ty = Math.floor((e.clientY - rect.top + camY) / T);
       if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
       const activeId = hotbarIds[selectedSlot];
+      const activeMeta = ITEMS[activeId] || {};
       if (worldLockedBy && worldLockedBy !== playerName) {
         logMsg(`World dikunci oleh ${worldLockedBy}!`);
         return;
       }
 
       if (activeId === 'fist') {
-        const cur = tiles[ty][tx];
-        if (!cur) return;
-        const meta = ITEMS[cur];
-        if (meta && meta.breakable === false) { logMsg('Blok ini tidak bisa dihancurkan!'); return; }
-        tiles[ty][tx] = null;
-        inventory[cur] = (inventory[cur] || 0) + 1;
-        if (cur === 'world_lock') worldLockedBy = null;
-        renderHotbar();
+        const curFg = tiles[ty][tx];
+        if (curFg) {
+          const meta = ITEMS[curFg];
+          if (meta && meta.breakable === false) { logMsg('Blok ini tidak bisa dihancurkan!'); return; }
+          tiles[ty][tx] = null;
+          inventory[curFg] = (inventory[curFg] || 0) + 1;
+          if (curFg === 'world_lock') worldLockedBy = null;
+          renderHotbar();
+          return;
+        }
+        // Jika foreground kosong, baru hancurkan cave background seperti Growtopia asli
+        const curBg = bgTiles[ty][tx];
+        if (curBg) {
+          bgTiles[ty][tx] = null;
+          inventory[curBg] = (inventory[curBg] || 0) + 1;
+          renderHotbar();
+        }
       } else if (activeId === 'wrench') {
-        logMsg(`Tile (${tx}, ${ty}): ${tiles[ty][tx] || 'air'}`);
+        logMsg(`Tile (${tx}, ${ty}) • FG: ${tiles[ty][tx] || 'air'} • BG: ${bgTiles[ty][tx] || 'sky'}`);
+      } else if (activeMeta.type === 'bg') {
+        if (bgTiles[ty][tx]) return;
+        if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
+        bgTiles[ty][tx] = activeId;
+        inventory[activeId]--;
+        renderHotbar();
       } else {
         if (tiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
@@ -740,16 +837,31 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (player.chatTimer > 0) player.chatTimer--;
     }
 
-    function render() {
-      // Sky
+    function drawSkyAndClouds(camX, camY) {
       const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, '#59b5f8');
-      grad.addColorStop(1, '#bfe6ff');
+      grad.addColorStop(0, '#4caef7');
+      grad.addColorStop(0.65, '#8cd0fb');
+      grad.addColorStop(1, '#c9ecff');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Awan pixel lembut parallax khas Growtopia
+      const t = performance.now() * 0.004;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      for (let i = 0; i < 6; i++) {
+        const cx = ((i * 290 + t * (0.6 + (i % 2) * 0.3) - camX * 0.12) % (canvas.width + 240) + (canvas.width + 240)) % (canvas.width + 240) - 120;
+        const cy = 62 + (i % 3) * 44 - Math.round(camY * 0.05);
+        const w = 72 + (i % 2) * 28;
+        ctx.fillRect(Math.round(cx), Math.round(cy), w, 16);
+        ctx.fillRect(Math.round(cx + 12), Math.round(cy - 10), w - 24, 12);
+      }
+    }
+
+    function render() {
       const camX = Math.round(player.x - canvas.width / 2 + player.w / 2);
       const camY = Math.round(player.y - canvas.height / 2 + player.h / 2);
+
+      drawSkyAndClouds(camX, camY);
 
       ctx.save();
       ctx.translate(-camX, -camY);
@@ -759,33 +871,50 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const sy = Math.max(0, Math.floor(camY / T) - 1);
       const ey = Math.min(WORLD_H - 1, Math.ceil((camY + canvas.height) / T) + 1);
 
+      // 1) Render Background Layer (Cave Background) lebih dulu
+      for (let y = sy; y <= ey; y++) {
+        for (let x = sx; x <= ex; x++) {
+          const bgId = bgTiles[y][x];
+          if (!bgId) continue;
+          if (bgId === 'cave_bg' && autoTileMod && caveVariants) {
+            autoTileMod.drawCaveBackground(ctx, bgTiles, tiles, x, y, T, caveVariants, WORLD_W, WORLD_H);
+          } else if (SPRITES[bgId]) {
+            ctx.drawImage(SPRITES[bgId], x * T, y * T, T, T);
+          }
+        }
+      }
+
+      // 2) Render Foreground Tiles (Auto-tile seamless dirt & auto-grass!)
       for (let y = sy; y <= ey; y++) {
         for (let x = sx; x <= ex; x++) {
           const id = tiles[y][x];
           if (!id) continue;
-          if (id === 'dirt' && SPRITES.dirt_grass && (y === 0 || !tiles[y - 1][x])) {
-            ctx.drawImage(SPRITES.dirt_grass, x * T, y * T, T, T);
+          if (id === 'dirt') {
+            if (autoTileMod && dirtPack) {
+              autoTileMod.drawAutoDirt(ctx, tiles, x, y, T, dirtPack, WORLD_W, WORLD_H);
+            } else if (SPRITES.dirt_grass && (y === 0 || !tiles[y - 1][x] || tiles[y - 1][x] === 'door')) {
+              ctx.drawImage(SPRITES.dirt_grass, x * T, y * T, T, T);
+            } else if (SPRITES.dirt) {
+              ctx.drawImage(SPRITES.dirt, x * T, y * T, T, T);
+            }
           } else if (SPRITES[id]) {
             ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
           }
         }
       }
 
-      // Draw Player
+      // 3) Draw Player
       ctx.save();
       ctx.translate(Math.round(player.x + player.w / 2), Math.round(player.y));
       ctx.scale(player.facing, 1);
 
-      // Back wearable
       if (equipped.back && SPRITES[equipped.back]) ctx.drawImage(SPRITES[equipped.back], -22, 6, 24, 24);
-      // Body
       ctx.fillStyle = '#1e293b'; ctx.fillRect(-10, 0, 20, 30);
       ctx.fillStyle = '#f5c6a5'; ctx.fillRect(-8, 2, 16, 12);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, 6, 3, 3); ctx.fillRect(2, 6, 3, 3);
       ctx.fillStyle = '#2563eb'; ctx.fillRect(-9, 14, 18, 10);
       ctx.fillStyle = '#334155'; ctx.fillRect(-8, 24, 6, 6); ctx.fillRect(2, 24, 6, 6);
 
-      // Wearables
       if (equipped.hair && SPRITES[equipped.hair]) ctx.drawImage(SPRITES[equipped.hair], -11, -4, 22, 14);
       if (equipped.shirt && SPRITES[equipped.shirt]) ctx.drawImage(SPRITES[equipped.shirt], -10, 14, 20, 11);
       if (equipped.pants && SPRITES[equipped.pants]) ctx.drawImage(SPRITES[equipped.pants], -9, 23, 18, 7);
@@ -824,6 +953,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     buildProceduralSprites();
     generateWorld('START');
     updateHUD();
+    await loadAutoTileModule();
     renderHotbar();
     await loadAllFromRegistry();
     loop();
