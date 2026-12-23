@@ -281,7 +281,9 @@
     let punchHit = null;
     let punchCooldown = 0;
     let punchRepeatTimer = null;
-    let punchSequenceBusy = false;
+    // Punch chain: satu ayunan hanya memproses satu koordinat.
+    // Step baru maju setelah blok aktif benar-benar hancur.
+    const punchChain = { key: '', targets: [], step: 0 };
     const breakParticles = [];
     let punchAudio = null;
     function playPunchSound(){
@@ -1003,6 +1005,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; jumpQueued = false; });
 
     const punchButton=document.getElementById('btnPunch');
+    function resetPunchChain(){
+      punchChain.key='';
+      punchChain.targets=[];
+      punchChain.step=0;
+    }
     function getPunchTargets(maxBlocks=2){
       const facing=player.facing===-1?-1:1;
       const leftEdgeTile=Math.floor((player.x+2)/T);
@@ -1025,34 +1032,46 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       return targets;
     }
     function handlePunch(){
-      if(punchSequenceBusy)return;
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      const targets=getPunchTargets(2);
-      if(!targets.length){
+      const candidates=getPunchTargets(2);
+      if(!candidates.length){
+        resetPunchChain();
         punchTimer=0.20;
         playPunchSound();
         logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
         return;
       }
-      punchSequenceBusy=true;
-      const first=targets[0];
-      breakTileAt(first.tx,first.ty,true,false);
-      // Ayunan kedua terlihat menyusul setelah blok pertama diproses,
-      // bukan menghancurkan dua blok pada frame yang sama.
-      if(targets.length>1){
-        window.setTimeout(()=>{
-          const second=targets[1];
-          if(hasFg(second.tx,second.ty)||hasBg(second.tx,second.ty)){
-            breakTileAt(second.tx,second.ty,true,true);
-          }
-          punchSequenceBusy=false;
-        },600);
-      }else{
-        window.setTimeout(()=>{punchSequenceBusy=false;},650);
+      const px=Math.floor((player.x+player.w*0.5)/T);
+      const py=Math.floor((player.y+player.h*0.5)/T);
+      const facing=player.facing===-1?-1:1;
+      const first=candidates[0];
+      const signature=`${px},${py},${facing},${first.ty}`;
+      // Posisi/arah/baris berubah: mulai rantai baru dari blok terdekat.
+      if(punchChain.key!==signature){
+        punchChain.key=signature;
+        punchChain.targets=candidates.slice();
+        punchChain.step=0;
+      }
+      // Lewati koordinat yang sudah kosong (misalnya dihancurkan pihak lain).
+      while(punchChain.step<punchChain.targets.length){
+        const t=punchChain.targets[punchChain.step];
+        if(hasFg(t.tx,t.ty)||hasBg(t.tx,t.ty))break;
+        punchChain.step++;
+      }
+      if(punchChain.step>=punchChain.targets.length){
+        resetPunchChain();
+        return;
+      }
+      const target=punchChain.targets[punchChain.step];
+      // Satu pemanggilan = satu ayunan dan hanya satu tile.
+      const destroyed=breakTileAt(target.tx,target.ty,true,false);
+      if(destroyed){
+        punchChain.step++;
+        if(punchChain.step>=punchChain.targets.length)resetPunchChain();
       }
     }
-        function punchForward(){handlePunch();}
+    function punchForward(){handlePunch();}
     function stopPunchRepeat(){if(punchRepeatTimer!==null){clearInterval(punchRepeatTimer);punchRepeatTimer=null;}}
     punchButton.addEventListener('pointerdown',e=>{
       e.preventDefault();punchButton.setPointerCapture?.(e.pointerId);
@@ -1063,7 +1082,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     punchButton.addEventListener('pointerup',stopPunchRepeat);
     punchButton.addEventListener('pointercancel',stopPunchRepeat);
     punchButton.addEventListener('lostpointercapture',stopPunchRepeat);
-    window.addEventListener('blur',stopPunchRepeat);
+    window.addEventListener('blur',()=>{stopPunchRepeat();resetPunchChain();});
 
     document.getElementById('btnAssetCheck').onclick = () => {
       const p = document.getElementById('diagPanel');
@@ -1188,7 +1207,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(hits < BLOCK_HITS_TO_BREAK){
         saveWorldState();
         logMsg('Memukul '+(meta?.name||blockId)+' • '+hits+'/'+BLOCK_HITS_TO_BREAK+' hit');
-        return true;
+        return false; // masih retak; antrean tetap pada blok ini
       }
       blockDamage.delete(damageKey);
       if(curFg){
@@ -1232,6 +1251,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       } else if (activeId === 'wrench') {
         logMsg(`Tile (${tx}, ${ty}) • FG: ${tiles[ty][tx] || 'air'} • BG: ${bgTiles[ty][tx] || 'sky'}`);
       } else if (activeMeta.type === 'bg') {
+        resetPunchChain();
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (bgTiles[ty][tx]) return;
@@ -1242,6 +1262,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         inventory[activeId]--;
         renderHotbar();
       } else {
+        resetPunchChain();
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (tiles[ty][tx]) return;
