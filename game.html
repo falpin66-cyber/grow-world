@@ -120,18 +120,32 @@
     @keyframes punchPop { 0%{opacity:0;transform:scale(.35) rotate(-25deg)} 45%{opacity:1;transform:scale(1.25) rotate(12deg)} 100%{opacity:0;transform:scale(.8) translateY(-12px)} }
     @media(max-width:600px){ .hotbar-wrap{bottom:42px;max-width:calc(100vw - 110px)} .inventory-drawer{width:100%;max-height:70vh} .drawer-content{max-height:calc(70vh - 48px)} }
 
-    /* Keep the four-slot quick bar clear of touch movement controls. */
-    .hotbar-wrap { left:auto !important; right:10px !important; bottom:12px !important; transform:none !important; max-width:min(46vw,210px) !important; overflow:hidden !important; gap:3px !important; padding:4px !important; }
-    .hotbar-wrap .slot { width:36px !important; height:36px !important; min-width:36px !important; border-radius:4px !important; }
-    .hotbar-wrap .slot canvas { width:27px !important; height:27px !important; }
+    /* Centered four-slot hotbar and ergonomic mobile controls. */
+    .hotbar-wrap { left:50% !important; right:auto !important; top:82px !important; bottom:auto !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
+    .hotbar-wrap .slot { width:40px !important; height:40px !important; min-width:40px !important; }
+    .hotbar-wrap .slot canvas { width:30px !important; height:30px !important; }
+    .touch-controls.move-controls { position:fixed; left:14px !important; right:auto !important; bottom:16px !important; display:flex; gap:10px !important; z-index:32; }
+    .action-controls { position:fixed; right:14px; bottom:16px; display:flex; align-items:flex-end; gap:10px; z-index:32; }
+    .tbtn.move-btn { width:62px !important; height:62px !important; font-size:25px !important; border-radius:12px; }
+    .action-controls .tbtn { width:62px; height:62px; font-size:25px; border-radius:12px; flex-direction:column; gap:1px; }
+    .action-controls .tbtn small { font-size:9px; line-height:1; letter-spacing:.4px; }
+    .punch-btn { background:linear-gradient(#8b4a32,#542719) !important; border-color:#e7a06d !important; box-shadow:0 4px 0 #32170f; }
+    .jump-btn { background:linear-gradient(#477b39,#254d28) !important; border-color:#a5d978 !important; box-shadow:0 4px 0 #172f19; }
+    .tbtn:active { transform:translateY(2px); filter:brightness(1.2); }
     .inventory-drawer { max-height:56vh !important; }
     .drawer-content { max-height:calc(56vh - 48px) !important; }
     @media(max-width:600px) {
-      .hotbar-wrap { right:8px !important; bottom:12px !important; max-width:46vw !important; }
-      .hotbar-wrap .slot { width:32px !important;height:32px !important;min-width:32px !important; }
-      .hotbar-wrap .slot canvas { width:24px !important;height:24px !important; }
-      .touch-controls { left:8px !important; bottom:12px !important; gap:5px !important; }
-      .touch-controls .tbtn { width:38px !important;height:38px !important; }
+      .hotbar-wrap { top:84px !important; max-width:calc(100vw - 20px) !important; }
+      .hotbar-wrap .slot { width:38px !important;height:38px !important;min-width:38px !important; }
+      .hotbar-wrap .slot canvas { width:28px !important;height:28px !important; }
+      .touch-controls.move-controls { left:10px !important; bottom:14px !important; gap:8px !important; }
+      .action-controls { right:10px; bottom:14px; gap:8px; }
+      .tbtn.move-btn,.action-controls .tbtn { width:58px !important;height:58px !important; }
+    }
+    @media(max-width:380px) {
+      .tbtn.move-btn,.action-controls .tbtn { width:52px !important;height:52px !important; }
+      .touch-controls.move-controls { gap:6px !important; }
+      .action-controls { gap:6px; }
     }
   </style>
 </head>
@@ -158,10 +172,13 @@
   <div id="consoleLog">Loading GROW WORLD modular engine...</div>
 
   <!-- Touch Controls -->
-  <div class="touch-controls">
-    <button class="tbtn" id="btnLeft">◀</button>
-    <button class="tbtn" id="btnRight">▶</button>
-    <button class="tbtn" id="btnJump">▲</button>
+  <div class="touch-controls move-controls" aria-label="Movement controls">
+    <button class="tbtn move-btn" id="btnLeft" aria-label="Move left">◀</button>
+    <button class="tbtn move-btn" id="btnRight" aria-label="Move right">▶</button>
+  </div>
+  <div class="action-controls" aria-label="Action controls">
+    <button class="tbtn punch-btn" id="btnPunch" aria-label="Punch and break block">✊<small>PUNCH</small></button>
+    <button class="tbtn jump-btn" id="btnJump" aria-label="Jump">▲<small>JUMP</small></button>
   </div>
 
   <!-- Bottom Hotbar -->
@@ -879,9 +896,29 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // moves toward increasing world X.
     bindBtn('btnLeft', 'left');
     bindBtn('btnRight', 'right');
+    bindBtn('btnJump', 'jump');
     window.addEventListener('pointerup', () => { keys.left = false; keys.right = false; keys.jump = false; });
     window.addEventListener('blur', () => { keys.left = false; keys.right = false; keys.jump = false; });
-    bindBtn('btnJump', 'jump');
+
+    document.getElementById('btnPunch').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const fistSlot=hotbarIds.indexOf('fist');
+      if(fistSlot>=0 && selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
+      const pcx=player.x+player.w/2, pcy=player.y+player.h*.52;
+      const baseTx=Math.floor((pcx+player.facing*T*.55)/T);
+      const baseTy=Math.floor(pcy/T);
+      let target=null;
+      for(let dx=1;dx<=3 && !target;dx++){
+        const tx=baseTx+player.facing*(dx-1);
+        for(const dy of [0,-1,1]){
+          const ty=baseTy+dy;
+          if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)continue;
+          if(tiles[ty][tx]||bgTiles[ty][tx]){target={x:tx,y:ty};break;}
+        }
+      }
+      if(target) breakTileAt(target.x,target.y);
+      else logMsg('Tidak ada blok dalam jangkauan 3 blok di depan.');
+    });
 
     document.getElementById('btnAssetCheck').onclick = () => {
       const p = document.getElementById('diagPanel');
@@ -965,6 +1002,37 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       b.onclick = () => document.getElementById(b.dataset.close).classList.remove('open');
     });
 
+    // Interaksi dibatasi sampai 3 tile dari karakter; arah hadap mengikuti target.
+    function canReachTile(tx,ty){
+      if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H)return false;
+      const pcx=player.x+player.w/2,pcy=player.y+player.h*.52;
+      const left=tx*T,right=(tx+1)*T,top=ty*T,bottom=(ty+1)*T;
+      const nearX=Math.max(left,Math.min(pcx,right));
+      const nearY=Math.max(top,Math.min(pcy,bottom));
+      return Math.hypot(nearX-pcx,nearY-pcy)<=T*3.05;
+    }
+    function breakTileAt(tx,ty){
+      if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
+      if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
+      if(punchCooldown>0)return false;
+      const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
+      if(!curFg&&!curBg){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
+      if(curFg){
+        const meta=ITEMS[curFg];
+        if(meta&&meta.breakable===false){logMsg('Blok ini tidak bisa dihancurkan!');return false;}
+        tiles[ty][tx]=null;
+        inventory[curFg]=(inventory[curFg]||0)+1;
+        if(curFg==='world_lock')worldLockedBy=null;
+      }else{
+        bgTiles[ty][tx]=null;
+        inventory[curBg]=(inventory[curBg]||0)+1;
+      }
+      player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
+      punchTimer=0.24;punchCooldown=0.30;punchHit={x:tx,y:ty};
+      renderHotbar();
+      return true;
+    }
+
     // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
@@ -986,33 +1054,13 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
 
       if (activeId === 'fist') {
-        const pcx=player.x+player.w/2,pcy=player.y+player.h*.52;
-        const nearestX=Math.max(tx*T,Math.min(pcx,(tx+1)*T));
-        const nearestY=Math.max(ty*T,Math.min(pcy,(ty+1)*T));
-        const punchReach=T*1.12;
-        if(Math.hypot(nearestX-pcx,nearestY-pcy)>punchReach){logMsg('Blok terlalu jauh untuk dipukul.');return;}
-        if(punchCooldown>0)return;
-        punchTimer=0.24;punchCooldown=0.30;punchHit={x:tx,y:ty};
-        const curFg = tiles[ty][tx];
-        if (curFg) {
-          const meta = ITEMS[curFg];
-          if (meta && meta.breakable === false) { logMsg('Blok ini tidak bisa dihancurkan!'); return; }
-          tiles[ty][tx] = null;
-          inventory[curFg] = (inventory[curFg] || 0) + 1;
-          if (curFg === 'world_lock') worldLockedBy = null;
-          renderHotbar();
-          return;
-        }
-        // Jika foreground kosong, baru hancurkan cave background seperti Growtopia asli
-        const curBg = bgTiles[ty][tx];
-        if (curBg) {
-          bgTiles[ty][tx] = null;
-          inventory[curBg] = (inventory[curBg] || 0) + 1;
-          renderHotbar();
-        }
+        player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
+        breakTileAt(tx,ty);
       } else if (activeId === 'wrench') {
         logMsg(`Tile (${tx}, ${ty}) • FG: ${tiles[ty][tx] || 'air'} • BG: ${bgTiles[ty][tx] || 'sky'}`);
       } else if (activeMeta.type === 'bg') {
+        if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
+        player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (bgTiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         bgTiles[ty][tx] = activeId;
@@ -1020,6 +1068,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         inventory[activeId]--;
         renderHotbar();
       } else {
+        if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
+        player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (tiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         tiles[ty][tx] = activeId;
