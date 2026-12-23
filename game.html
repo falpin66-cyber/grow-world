@@ -298,13 +298,15 @@
       walkRight:new Image(), walkLeft:new Image(), jumpUp:new Image(), jumpDown:new Image(),
       break:new Image(), place:new Image(), place2:new Image()
     };
-    characterSheets.walkRight.src='./assets/characters/walk.png';
-    characterSheets.walkLeft.src='./assets/characters/walk2.png';
-    characterSheets.jumpUp.src='./assets/characters/jump1.png';
-    characterSheets.jumpDown.src='./assets/characters/jump2.png';
-    characterSheets.break.src='./assets/characters/break.png';
-    characterSheets.place.src='./assets/characters/place.png';
-    characterSheets.place2.src='./assets/characters/place2.png';
+    // Versioned URLs force mobile browsers to fetch the latest uploaded frames.
+    const CHARACTER_ASSET_VERSION='walkfix-20261223-1';
+    characterSheets.walkRight.src=`./assets/characters/walk.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.walkLeft.src=`./assets/characters/walk2.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.jumpUp.src=`./assets/characters/jump1.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.jumpDown.src=`./assets/characters/jump2.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.break.src=`./assets/characters/break.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.place.src=`./assets/characters/place.png?v=${CHARACTER_ASSET_VERSION}`;
+    characterSheets.place2.src=`./assets/characters/place2.png?v=${CHARACTER_ASSET_VERSION}`;
     for (const sheet of Object.values(characterSheets)) sheet.decoding='async';
 
     const WALK_RIGHT_FRAMES=[
@@ -372,9 +374,15 @@
       }
       if(anim.landTimer>0){anim.landTimer--;anim.state='land';anim.frameIndex=5;return;}
       if(Math.abs(player.vx)>0.1){
-        anim.state='walk';anim.walkTime+=1/60;
-        anim.frameIndex=Math.floor(anim.walkTime*anim.walkFps)%6;
-      }else{anim.state='idle';anim.walkTime=0;anim.frameIndex=2;}
+        anim.state='walk';
+        // Advance the six supplied walk poses at a stable 10 FPS.
+        anim.walkTime += 1/60;
+        anim.frameIndex = Math.floor(anim.walkTime * anim.walkFps) % WALK_RIGHT_FRAMES.length;
+      } else {
+        anim.state='idle';
+        anim.walkTime=0;
+        anim.frameIndex=2;
+      }
     }
 
     // AutoTile & Cave Background module state
@@ -1271,8 +1279,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       else if(anim.state==='place'){sheet=characterSheets.place;frames=PLACE_FRAMES;}
       else if(anim.state==='place2'){sheet=characterSheets.place2;frames=PLACE2_FRAMES;}
       else if(jumping){sheet=player.vy>=0?characterSheets.jumpDown:characterSheets.jumpUp;frames=player.vy>=0?JUMP_DOWN_FRAMES:JUMP_UP_FRAMES;}
-      else{sheet=player.facing<0?characterSheets.walkLeft:characterSheets.walkRight;frames=player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES;}
-      let drawn=drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing);
+      else if(anim.state==='walk'){sheet=player.facing<0?characterSheets.walkLeft:characterSheets.walkRight;frames=player.facing<0?WALK_LEFT_FRAMES:WALK_RIGHT_FRAMES;}
+      else {sheet=null;frames=null;}
+      // Idle deliberately uses the single idle PNG; only actual movement uses
+      // the new six-frame walk sheets (prevents showing a stale walk pose).
+      let drawn=sheet?drawCharacterFrame(sheet,frames,anim.frameIndex,footX,footY,player.facing):false;
       if(!drawn&&playerAvatar.complete&&playerAvatar.naturalWidth>0){
         const h=46,w=h*playerAvatar.naturalWidth/playerAvatar.naturalHeight;
         ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);ctx.drawImage(playerAvatar,-w/2,-h,w,h);ctx.restore();
