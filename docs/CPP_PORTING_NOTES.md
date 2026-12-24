@@ -94,5 +94,5 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Duplicate imported IDs, existing numeric-ID collisions, invalid uint32 values, and missing numeric IDs stop the import.
 - Example: `node scripts/import-items.mjs --input ./items-export.json --source verified-dump`.
 - To save after reviewing the preview, add `--write`.
-- `data/item-import.example.json` documents the normalized input shape. Its numeric value is illustrative only and is not a real game ID.
+- `data/item-import.example.json` documents the normalized input shape. Its `numericId` is an explicit placeholder and must be replaced with a verified value before importing.
 - Texture metadata is retained as a path reference. The importer does not extract, copy, or decode RTTEX files; texture registration and asset validation remain separate steps.
