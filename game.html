@@ -884,7 +884,9 @@
     const inventory = {
       fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2, small_lock: 1
     };
-    Object.assign(inventory, loadPlayerInventory(localStorage, playerName, inventory));
+    const restoredPlayerInventory = loadPlayerInventory(localStorage, playerName, inventory);
+    Object.keys(inventory).forEach(itemId => delete inventory[itemId]);
+    Object.assign(inventory, restoredPlayerInventory);
     function persistPlayerInventory(){
       try { savePlayerInventory(localStorage, playerName, inventory); }
       catch(err) { console.warn('Inventory save gagal:', err); }
