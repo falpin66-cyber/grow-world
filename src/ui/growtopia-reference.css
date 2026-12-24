@@ -1,0 +1,130 @@
+/*
+ * Growtopia visual-reference skin for GROW WORLD.
+ * Recreates broad UI geometry/material cues from public gameplay references.
+ * It intentionally does not embed Ubisoft artwork, fonts, sprites, or client assets.
+ */
+:root {
+  --gt-panel: rgba(37, 75, 96, .94);
+  --gt-panel-dark: rgba(20, 43, 58, .96);
+  --gt-panel-light: rgba(94, 151, 177, .92);
+  --gt-border: #b7dce8;
+  --gt-border-dark: #456f83;
+  --gt-text: #f3fbff;
+  --gt-muted: #c5dce5;
+  --gt-selected: #ffe16b;
+}
+html, body { background:#73c9e8; color:var(--gt-text); }
+.hud-top { top:7px; left:7px; right:7px; gap:5px; }
+.hud-left,.hud-right { gap:4px; }
+.pill,.world-title {
+  color:var(--gt-text);
+  background:linear-gradient(180deg,rgba(91,151,177,.96),rgba(40,83,106,.96));
+  border:2px solid var(--gt-border);
+  border-radius:4px;
+  box-shadow:0 2px 0 rgba(12,35,48,.75), inset 0 1px rgba(255,255,255,.2);
+  text-shadow:1px 1px 0 rgba(12,35,48,.9);
+}
+.pill { padding:5px 8px; }
+.pill.gems { color:#fff; }
+.world-title { padding:5px 10px; }
+.icon-btn,.modal-close,.chatBar button,#chatBar button {
+  color:#fff;
+  background:linear-gradient(#8bb9ca,#477b94);
+  border:2px solid #c5e5ee;
+  border-radius:4px;
+  box-shadow:0 2px 0 #24495b;
+  text-shadow:1px 1px #24495b;
+}
+.icon-btn.shop,.icon-btn.avatar,.icon-btn.world { background:linear-gradient(#8bb9ca,#477b94); border-color:#c5e5ee; }
+.hotbar-wrap {
+  border:3px solid #b7dce8;
+  border-radius:5px;
+  background:rgba(38,83,105,.94);
+  box-shadow:0 3px 0 rgba(12,35,48,.8),0 5px 16px rgba(0,0,0,.35);
+  padding:4px;
+  gap:3px;
+}
+.hotbar-wrap .slot,.slot {
+  border:2px solid #a8cbd8;
+  border-radius:3px;
+  background:linear-gradient(#24495d,#142f40);
+}
+.hotbar-wrap .slot.active,.slot.active {
+  border-color:var(--gt-selected);
+  box-shadow:inset 0 0 0 2px rgba(255,225,107,.4),0 0 0 1px #ffe16b;
+  background:#355e70;
+}
+.touch-controls .tbtn,.action-controls .tbtn {
+  color:#fff;
+  background:rgba(67,112,133,.68);
+  border:2px solid rgba(202,232,241,.88);
+  border-radius:5px;
+  box-shadow:0 3px 0 rgba(18,49,65,.72);
+  text-shadow:1px 1px 0 #183c50;
+}
+.touch-controls .tbtn:active,.action-controls .tbtn:active { background:rgba(119,173,194,.9); }
+.punch-btn,.jump-btn {
+  background:rgba(67,112,133,.68) !important;
+  border-color:rgba(202,232,241,.88) !important;
+  box-shadow:0 3px 0 rgba(18,49,65,.72) !important;
+}
+.modal-backdrop { background:rgba(7,25,36,.58); }
+.modal,.inventory-drawer {
+  color:var(--gt-text);
+  background:linear-gradient(180deg,#477c96,#244e66);
+  border:3px solid #b7dce8;
+  border-radius:5px;
+  box-shadow:0 4px 0 rgba(8,28,40,.8),0 12px 30px rgba(0,0,0,.55);
+}
+.modal-header {
+  color:#fff;
+  background:linear-gradient(#78aabd,#3e718a);
+  border-bottom:2px solid #b7dce8;
+  text-shadow:1px 1px #24495b;
+}
+.modal-body { background:rgba(25,57,75,.94); }
+.modal-close { padding:3px 8px; }
+.item-card,.inventory-detail,.profile-card,.rank-panel,.native-db-tools,
+.native-item-row,.native-texture-group,.native-find-row,.vending-panel {
+  color:var(--gt-text);
+  background:rgba(18,43,59,.9);
+  border:2px solid #789eae;
+  border-radius:3px;
+}
+.item-card:hover,.item-card.selected { background:#365f73; border-color:var(--gt-selected); }
+.item-card .name,.detail-title,.modal-header { color:#fff; }
+.item-card .sub,.detail-meta,.detail-description,.detail-empty { color:var(--gt-muted); }
+.inventory-tabs button,.menu-action,.drawer-actions button,.vending-panel button {
+  color:#fff;
+  background:linear-gradient(#6f9fb3,#365f76);
+  border:2px solid #b7dce8;
+  border-radius:3px;
+  text-shadow:1px 1px #24495b;
+}
+.inventory-tabs button.active { background:#477f98; border-color:var(--gt-selected); }
+.inventory-search,.native-find-search,.vending-field,#nativeItemsSearch,#nativeTextureSearch,
+#chatBar input {
+  color:#fff;
+  background:#17394d;
+  border:2px solid #8db5c5;
+  border-radius:3px;
+}
+.inventory-search::placeholder,.native-find-search::placeholder,#chatBar input::placeholder { color:#c1d9e2; }
+.tool-select-slot { color:#fff; background:#1b4055; border:2px solid #8db5c5; border-radius:3px; }
+.tool-select-slot.active { background:#477f98; border-color:var(--gt-selected); }
+.drawer-grip { color:#fff; }
+.drawer-grip:before { background:#d2eaf1; box-shadow:0 2px #31596c; }
+#chatBar { background:rgba(38,83,105,.96); border:2px solid #b7dce8; border-radius:4px; }
+#consoleLog { color:#fff; background:rgba(24,62,81,.78); border:1px solid rgba(196,228,238,.55); }
+#diagPanel { color:#e8f7fc; background:rgba(17,43,59,.97); border:2px solid #8db5c5; }
+#btnAssetCheck { color:#fff; background:#477b94; border:2px solid #c5e5ee; border-radius:4px; }
+.rank-badge { color:#fff; background:#365f76; border:1px solid #b7dce8; }
+@media(max-width:600px) {
+  .hud-top { align-items:flex-start; }
+  .hud-left { max-width:55vw; flex-wrap:wrap; }
+  .hud-right { gap:3px; }
+  .icon-btn { width:34px;height:34px; }
+  .world-title { top:45px; }
+  .hotbar-wrap { bottom:42px !important; }
+  .inventory-drawer { border-bottom:0; border-radius:5px 5px 0 0; }
+}
