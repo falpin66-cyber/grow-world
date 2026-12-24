@@ -474,3 +474,13 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - The project does not bundle `items.dat` or proprietary texture assets. Load only a copy the developer is authorized to use. The parser fails closed for versions outside 22–24 until their layouts are audited.
 - Parser reference: CLOEI/gtitem-r (MIT parser project). Its repository contains a sample database; the sample database itself is not copied into GROW WORLD. The parser's v24 field sequence is independently represented in the JS module.
 - This is database ingestion groundwork, not yet proof that every native block is rendered or has correct collision/gameplay. A following integration stage must classify item types and connect verified texture assets and behavior mappings.
+
+
+## Runtime import of the complete item database
+
+- The Asset Diagnostics panel now has a local `items.dat` file picker. The selected file is read in the browser with `File.arrayBuffer()`; it is not uploaded to a server.
+- The parser converts all records into catalog definitions and merges them by verified native numeric ID, preserving existing local IDs/categories when a match exists.
+- A searchable diagnostics list exposes all imported records and their raw action type, material, collision type, block health, render type, and texture filename.
+- Unknown item categories and enum meanings remain unclassified. The browser does not automatically make every database record a placeable block, because the item database also contains non-block items and enum meanings must be audited first.
+- Import currently lives in memory for the active page session. It does not overwrite `data/items.json`, save the source file, download textures, or alter the user's persistent world save.
+- The parser is limited to the audited v22–v24 binary layout. A different version is rejected rather than being parsed with a guessed layout.
