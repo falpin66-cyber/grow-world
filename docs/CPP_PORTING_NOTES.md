@@ -530,3 +530,14 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - Result rows preserve and display native texture filename/hash, textureX/textureY, and renderType from the parsed v22–v24 record. These values are metadata only; they are not treated as atlas frame coordinates without further source verification.
 - The parser's native `modFlag` bit is not used as a breakability proxy. The source name alone does not prove that the item is unbreakable; recognized tile families use the prototype breakable default until authoritative permission semantics are ported.
 - New Get's current admin gate reads a local browser session object and is therefore prototype-only, not a secure authorization boundary. Do not expose it to untrusted multiplayer; production grants must be validated by a trusted server.
+
+## Native block texture manifest (2026-12-24)
+
+- Added `src/systems/NativeTextureManifest.js` to group parsed `items.dat` records by the exact pair `textureFileName + textureHash`.
+- Each group retains the item IDs/names and raw action type, material, textureX/textureY, renderType, secondary texture path, and rarity.
+- Same filename with a different hash is kept as a separate group; the hash is part of the grouping key.
+- Records missing a filename or valid uint32 texture hash are listed as unresolved instead of being assigned a guessed asset.
+- Duplicate native IDs are reported separately and source records are retained for diagnosis.
+- Asset Diagnostics now displays group counts, searchable texture groups, item membership, unresolved records, and duplicate IDs.
+- Texture coordinates are shown as raw items.dat metadata only. The manifest does not infer atlas grids, frame dimensions, sprite rectangles, file URLs, or rendering behavior.
+- Added regression tests for exact filename/hash grouping, filename/hash collisions, unresolved metadata, duplicate IDs, search, and the absence of inferred atlas fields.
