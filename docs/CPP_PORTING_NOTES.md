@@ -111,8 +111,8 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 ### Verified world generator
 
 - Gurotopia defines a 100×60 row-major block array using `cord(x,y) = y*100+x` in `include/database/world.hpp`.
-- `include/database/world.cpp::generate_world` is the direct reference for starter terrain: main-door column uses `RandomRange(2,56)`; cave background item 14 starts at row 37; rock item 10 is randomized in rows 38–49; lava item 4 is randomized in rows 50–53; dirt item 2 fills remaining underground cells; bedrock item 8 starts at row 54; main door item 6 is at row 36 with bedrock below it.
-- `WorldModel.js` ports those strata and verified item IDs. The random source is injectable for tests; it is not seeded from the world name because the C++ source uses `RandomRange`.
+- `include/database/world.cpp::generate_world` is the direct reference for starter terrain: main-door column uses `RandomRange(2,56)` (the helper's upper bound is exclusive, so columns 2–55); cave background item 14 starts at row 37; rock item 10 is randomized in rows 38–49 using `RandomRange(0,38)` (0–37); lava item 4 is randomized in rows 50–53 using `RandomRange(0,8)` (0–7); dirt item 2 fills remaining underground cells; bedrock item 8 starts at row 54; main door item 6 is at row 36 with bedrock below it.
+- `WorldModel.js` ports those strata and verified item IDs. The random source is injectable for tests; it is not seeded from the world name because the C++ source uses `rand()` through `RandomRange`. The C++ helper computes modulo `(max-min)`, so its upper bound is exclusive.
 - Verified numeric IDs were added to `data/items.json` only for the six IDs directly evidenced by this generator. Other item IDs remain unset.
 
 ### Character movement: source gap
