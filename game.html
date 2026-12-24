@@ -279,6 +279,8 @@
     </div>
   </div></div>
 
+  <button id="showUIBtn" type="button" hidden aria-label="Tampilkan kembali antarmuka">◉ SHOW UI</button>
+
   <!-- Chat Bar -->
   <div id="chatBar">
     <input type="text" id="chatInput" placeholder="Ketik pesan atau /world nama..." maxlength="80" />
@@ -390,7 +392,15 @@
         <span>GEM SHOP (1,000 Gems = 1 WL)</span>
         <button class="modal-close" data-close="shopModal">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body shop-body">
+        <div class="shop-balance">GEMS BALANCE <strong>◆ <span id="shopGemBalance">10,000</span></strong></div>
+        <div class="shop-tabs" role="group" aria-label="Kategori Store">
+          <button type="button" class="active" data-shop-filter="all" aria-pressed="true">ALL</button>
+          <button type="button" data-shop-filter="block" aria-pressed="false">BLOCKS</button>
+          <button type="button" data-shop-filter="wear" aria-pressed="false">WEAR</button>
+          <button type="button" data-shop-filter="lock" aria-pressed="false">LOCKS</button>
+          <button type="button" data-shop-filter="other" aria-pressed="false">OTHER</button>
+        </div>
         <div class="grid" id="shopGrid"></div>
       </div>
     </div>
@@ -1517,6 +1527,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // ─── UI RENDERING ────────────────────────────────────────
     function updateHUD() {
       document.getElementById('hudGems').innerHTML = `<span class="gem-icon" aria-hidden="true">◆</span> ${gems.toLocaleString()}`;
+      const shopBalance = document.getElementById('shopGemBalance');
+      if (shopBalance) shopBalance.textContent = gems.toLocaleString();
       document.getElementById('menuPlayerName').textContent = playerName;
       document.getElementById('profileName').textContent = playerName;
       document.getElementById('profileGems').textContent = gems.toLocaleString();
@@ -1667,42 +1679,69 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       setInventoryDrawerOpen(true);
     }
 
-    function openShop() {
+    let activeShopFilter = 'all';
+    function renderShopItems() {
       const grid = document.getElementById('shopGrid');
-      grid.innerHTML = '';
-      getShopCatalogItems().forEach((s) => {
+      const balance = document.getElementById('shopGemBalance');
+      const catalog = getShopCatalogItems();
+      if (balance) balance.textContent = gems.toLocaleString();
+      grid.replaceChildren();
+      const shown = catalog.filter(item => activeShopFilter === 'all' || inventoryMetaFor(item.id).filter === activeShopFilter);
+      shown.forEach(s => {
         const catalogMeta = ITEM_CATALOG.get(s.id) || {};
         const meta = { ...catalogMeta, ...(ITEMS[s.id] || {}), name: ITEMS[s.id]?.name || catalogMeta.name || s.id };
-        const card = document.createElement('div');
-        card.className = 'item-card';
-
-        const c = document.createElement('canvas');
-        c.width = 32; c.height = 32;
-        const g = c.getContext('2d');
-        g.imageSmoothingEnabled = false;
-        drawItemSprite(g, s.id, 0, 0, 32, 32);
-
-        const nm = document.createElement('div');
-        nm.className = 'name';
-        nm.textContent = `${meta.name} x${s.qty}`;
-
-        const sub = document.createElement('div');
-        sub.className = 'sub';
-        sub.textContent = `💎 ${s.price}`;
-
-        card.append(c, nm, sub);
-        card.onclick = () => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'item-card shop-item-card';
+        const icon = document.createElement('canvas');
+        icon.width = 32; icon.height = 32;
+        const iconContext = icon.getContext('2d');
+        iconContext.imageSmoothingEnabled = false;
+        drawItemSprite(iconContext, s.id, 0, 0, 32, 32);
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = meta.name + ' x' + s.qty;
+        const price = document.createElement('span');
+        price.className = 'sub';
+        price.textContent = '◆ ' + Number(s.price).toLocaleString();
+        card.append(icon, name, price);
+        card.setAttribute('aria-label', meta.name + ', ' + s.qty + ' item, harga ' + s.price + ' Gems');
+        card.addEventListener('click', () => {
           if (gems < s.price) { logMsg('Gems tidak cukup!'); return; }
           gems -= s.price;
           inventory[s.id] = (inventory[s.id] || 0) + s.qty;
           updateHUD();
           renderHotbar();
-          logMsg(`Bought ${meta.name} x${s.qty}!`);
-        };
-        grid.appendChild(card);
+          renderShopItems();
+          logMsg('Bought ' + meta.name + ' x' + s.qty + '!');
+        });
+        grid.append(card);
       });
+      if (!shown.length) {
+        const empty = document.createElement('div');
+        empty.className = 'inventory-empty';
+        empty.textContent = 'Belum ada item pada kategori ini.';
+        grid.append(empty);
+      }
+    }
+    function openShop() {
+      document.querySelectorAll('[data-shop-filter]').forEach(button => {
+        button.classList.toggle('active', button.dataset.shopFilter === activeShopFilter);
+      });
+      renderShopItems();
       document.getElementById('shopModal').classList.add('open');
     }
+    document.querySelectorAll('[data-shop-filter]').forEach(button => {
+      button.addEventListener('click', () => {
+        activeShopFilter = button.dataset.shopFilter;
+        document.querySelectorAll('[data-shop-filter]').forEach(tab => {
+          const selected = tab === button;
+          tab.classList.toggle('active', selected);
+          tab.setAttribute('aria-pressed', String(selected));
+        });
+        renderShopItems();
+      });
+    });
 
     // ─── EVENTS ──────────────────────────────────────────────
     function resize() {
@@ -1713,6 +1752,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     window.addEventListener('resize', resize);
 
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Delete' && !['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        setGameUiHidden(!document.body.classList.contains('hide-game-ui'));
+      }
       if (document.activeElement === document.getElementById('chatInput')) {
         if (e.key === 'Enter') sendChat();
         return;
@@ -1959,6 +2002,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
     document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('optionsModal').classList.add('open'); };
     document.getElementById('menuStore').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openShop(); };
+    const hideUiButton = document.getElementById('menuHideUI');
+    const showUiButton = document.getElementById('showUIBtn');
+    function setGameUiHidden(hidden) {
+      document.body.classList.toggle('hide-game-ui', hidden);
+      hideUiButton.textContent = hidden ? '◉  SHOW UI' : '◉  HIDE UI';
+      hideUiButton.setAttribute('aria-pressed', String(hidden));
+      showUiButton.hidden = !hidden;
+      try { localStorage.setItem('grow-world-ui-hidden', hidden ? '1' : '0'); } catch {}
+    }
+    hideUiButton.onclick = () => {
+      const hidden = !document.body.classList.contains('hide-game-ui');
+      setGameUiHidden(hidden);
+      document.getElementById('menuModal').classList.remove('open');
+    };
+    showUiButton.onclick = () => setGameUiHidden(false);
     document.getElementById('menuBack').onclick = () => document.getElementById('menuModal').classList.remove('open');
     document.getElementById('menuExit').onclick = () => { location.href = './world-select-v2.html'; };
     document.getElementById('menuRespawn').onclick = () => {
@@ -1973,6 +2031,19 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       touchLabels: document.getElementById('touchLabelsOption'),
       compactHud: document.getElementById('compactHudOption')
     };
+    if (localOptions.rememberZoom) {
+      const savedZoom = Number(localStorage.getItem('grow-world-camera-zoom'));
+      if (Number.isFinite(savedZoom) && savedZoom >= 0.75 && savedZoom <= 1.5) {
+        cameraZoom = savedZoom;
+        document.getElementById('zoomRange').value = String(savedZoom);
+        document.getElementById('zoomValue').textContent = Math.round(savedZoom*100)+'%';
+      }
+    }
+    document.getElementById('rememberZoomOption').addEventListener('change', event => {
+      if (event.target.checked) saveCameraZoomPreference();
+      else { try { localStorage.removeItem('grow-world-camera-zoom'); } catch {} }
+    });
+    try { if (localStorage.getItem('grow-world-ui-hidden') === '1') setGameUiHidden(true); } catch {}
     Object.entries(optionControls).forEach(([key,control]) => {
       control.checked = !!localOptions[key];
       control.addEventListener('change',() => {
@@ -1990,13 +2061,19 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       document.querySelectorAll('#invTabs button').forEach(b => b.classList.toggle('active', b === button));
       openInventory();
     }));
+    function saveCameraZoomPreference() {
+      if (!document.getElementById('rememberZoomOption')?.checked) return;
+      try { localStorage.setItem('grow-world-camera-zoom', String(cameraZoom)); } catch {}
+    }
     document.getElementById('zoomRange').addEventListener('input', e => {
       cameraZoom = Number(e.target.value);
       document.getElementById('zoomValue').textContent = Math.round(cameraZoom*100)+'%';
+      saveCameraZoomPreference();
     });
     document.getElementById('zoomReset').onclick = () => {
       cameraZoom = 1; document.getElementById('zoomRange').value = '1';
       document.getElementById('zoomValue').textContent = '100%';
+      saveCameraZoomPreference();
     };
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
       document.getElementById(button.dataset.close).classList.remove('open');
