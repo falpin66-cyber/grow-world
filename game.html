@@ -442,6 +442,7 @@
     import { buildNativeFindResults, getNativeFindFacets } from './src/systems/NativeFindIndex.js';
     import { parseNativeFindQuery } from './src/systems/NativeFindQuery.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
+    import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
@@ -883,6 +884,11 @@
     const inventory = {
       fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2, small_lock: 1
     };
+    Object.assign(inventory, loadPlayerInventory(localStorage, playerName, inventory));
+    function persistPlayerInventory(){
+      try { savePlayerInventory(localStorage, playerName, inventory); }
+      catch(err) { console.warn('Inventory save gagal:', err); }
+    }
     const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg'];
     // Native InventoryMenuCreate reference: ToolSelectMenu owns Tool0..ToolN.
     // This selector is separate from the in-world ItemsParent quick-item bar.
@@ -918,6 +924,7 @@
         nativeToolSelectState = updateNativeQuickSlotsWithUsedItem(syncNativeInventoryState(), itemId, remaining);
       }
       syncNativeInventoryState();
+      persistPlayerInventory();
       return true;
     }
 
@@ -1790,6 +1797,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           if (gems < s.price) { logMsg('Gems tidak cukup!'); return; }
           gems -= s.price;
           inventory[s.id] = (inventory[s.id] || 0) + s.qty;
+          persistPlayerInventory();
           updateHUD();
           renderHotbar();
           renderShopItems();
@@ -2278,7 +2286,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(!Number.isSafeInteger(nativeId)||nativeId<0||!Number.isSafeInteger(amount)||amount<1||amount>NEW_GET_CONFIG.maxGrantAmount){logMsg('Format: /newget add <nativeItemId> <amount>. Maksimum '+NEW_GET_CONFIG.maxGrantAmount+'.');return;}
       const meta=ITEM_CATALOG.get(nativeId)||ITEM_CATALOG.get('native_'+nativeId);
       if(!meta){logMsg('Native item ID belum tersedia. Import items.dat terlebih dahulu.');return;}
-      inventory[meta.id]=(inventory[meta.id]||0)+amount;renderHotbar();renderNativeToolSelectMenu();
+      inventory[meta.id]=(inventory[meta.id]||0)+amount;persistPlayerInventory();renderHotbar();renderNativeToolSelectMenu();
       logMsg('New Get: '+meta.name+' x'+amount+' masuk inventory. Tidak otomatis masuk hotbar.');
     }
     function sendChat(){
@@ -2355,11 +2363,13 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(curFg){
         tiles[ty][tx]=null;
         inventory[curFg]=(inventory[curFg]||0)+1;
+         persistPlayerInventory();
         if(curFg==='world_lock'){worldLockedBy=null;worldLockState=null;}
         if(curFg==='small_lock')delete tileLockStates[tileLockKey(tx,ty)];
       }else{
         bgTiles[ty][tx]=null;
         inventory[curBg]=(inventory[curBg]||0)+1;
+         persistPlayerInventory();
       }
       spawnBreakPuff(tx,ty,true);
       saveWorldState();
@@ -2397,7 +2407,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const sale=purchaseVendingStock(getVendingState(x,y),{quantity:Number(document.getElementById('vendingBuyAmount').value),buyerCurrency:Number(inventory.world_lock||0)});
         const currentCount=Number(inventory[sale.itemId]||0),nextCount=currentCount+sale.quantity;
         if(!Number.isSafeInteger(currentCount)||currentCount<0||!Number.isSafeInteger(nextCount))throw new RangeError('Batas jumlah item di inventory tercapai.');
-        inventory.world_lock=sale.buyerCurrency;inventory[sale.itemId]=nextCount;saveVendingState(x,y,sale.state);
+        inventory.world_lock=sale.buyerCurrency;inventory[sale.itemId]=nextCount;persistPlayerInventory();saveVendingState(x,y,sale.state);
         renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);
         document.getElementById('vendingStatus').textContent='Pembelian berhasil: '+sale.itemId+' x'+sale.quantity+' · Dibayar '+sale.total+' WL. Sisa stok '+sale.state.stockCount+'.';
       }catch(e){document.getElementById('vendingStatus').textContent=e.message;}
@@ -2408,7 +2418,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const result=collectVendingEarnings(getVendingState(x,y),playerName);
         const wallet=Number(inventory.world_lock||0),nextWallet=wallet+result.amount;
         if(!Number.isSafeInteger(wallet)||wallet<0||!Number.isSafeInteger(nextWallet))throw new RangeError('Batas saldo World Lock tercapai.');
-        inventory.world_lock=nextWallet;saveVendingState(x,y,result.state);
+        inventory.world_lock=nextWallet;persistPlayerInventory();saveVendingState(x,y,result.state);
         renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);
         document.getElementById('vendingStatus').textContent='Collected '+result.amount+' World Locks.';
       }catch(e){document.getElementById('vendingStatus').textContent=e.message;}
