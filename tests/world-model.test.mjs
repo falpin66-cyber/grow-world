@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, CPP_BEDROCK_Y,
+  CPP_TILE_FLAG_WATER, CPP_TILE_FLAG_FIRE,
   generateCppStyleWorld, migrateWorldGrid, worldTileIndex, createWorldDocument, hydrateWorldDocument
 } from '../src/systems/WorldModel.js';
 
@@ -65,7 +66,8 @@ test('builds a flat C++-style block table with independent state and hit fields'
     objects: [{ id: 'dirt', count: 3, x: 4, y: 5 }]
   });
   assert.equal(document.blocks.length, 100 * 60);
-  assert.equal(document.blocks[0].length, 8);
+  assert.equal(document.blocks[0].length, 9);
+  assert.equal(document.blocks[0][8], 0);
   assert.equal(document.blocks[(world.spawn.y + 1) * 100 + world.spawn.x][0], 'door');
   assert.equal(document.access.length, 1);
   assert.equal(document.objects.length, 1);
@@ -79,12 +81,15 @@ test('rejects inconsistent world layer dimensions when building a document', () 
 });
 
 
-test('round-trips compact block records and world collections', () => {
+test('round-trips compact block records, native tile flags and world collections', () => {
   const world = generateCppStyleWorld('ROUND_TRIP', { random: () => 0 });
+  world.tileFlags[8][9] = CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE;
   const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }] });
   const hydrated = hydrateWorldDocument(document);
   assert.deepEqual(hydrated.tiles, world.tiles);
   assert.deepEqual(hydrated.bgTiles, world.bgTiles);
+  assert.deepEqual(hydrated.tileFlags, world.tileFlags);
+  assert.equal(hydrated.tileFlags[8][9], CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE);
   assert.equal(hydrated.metadata.objects[0].count, 4);
   assert.equal(hydrated.width, 100);
   assert.equal(hydrated.height, 60);
@@ -94,5 +99,5 @@ test('rejects malformed compact block records', () => {
   const world = generateCppStyleWorld('BAD_RECORD', { random: () => 0 });
   const document = createWorldDocument(world);
   document.blocks[0] = [null, null];
-  assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 nilai/);
+  assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 atau 9 nilai/);
 });
