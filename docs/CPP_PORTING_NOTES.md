@@ -436,3 +436,13 @@ GROW WORLD already contains `src/renderer/RTTEXLoader.js`, implementing a local 
 The texture registry now supports optional `nativeItemId`. When present, it must match an already verified `numericId` on the local catalog item. Missing or mismatched mappings are reported as unresolved; the resolver never silently assigns IDs. The existing Dirt registry entry uses its already recorded numeric ID 2. World Lock remains without a numeric mapping.
 
 Added `tests/rttex-header.test.mjs` and expanded `tests/item-texture-resolver.test.mjs` to cover header bounds and numeric-ID linkage. No proprietary RTTEX assets were copied.
+
+## Texture atlas and item registry adapter (2026-12-24)
+
+The Android C++ reference exposes `SurfaceAnim` with `m_framesX`, `m_framesY`, `m_frameWidth`, and `m_frameHeight`. Its visible `SetupAnim(framesX, framesY)` implementation stores the grid dimensions and calculates frame size using integer division: `GetWidth() / framesX` and `GetHeight() / framesY`. `BlitScaledAnim` forwards explicit `frameX` and `frameY` to the original client function. The actual original blit implementation and per-item atlas assignment are not present in this mod source.
+
+Added `src/renderer/TextureAtlas.js` with the verified grid-size division and explicit frame rectangle drawing. The caller must supply the grid dimensions and frame coordinates; the module never assumes a default 8x8 grid, tile size, or that `ItemInfo::m_frameX/Y` automatically equal a particular atlas coordinate.
+
+Added `src/renderer/ItemRegistry.js` as a separate runtime index by local ID and optional verified unsigned 32-bit native ID. Atlas frame metadata is optional and accepted only when a complete explicit grid and in-range frame coordinate are provided. This registry is an adapter utility and is not yet wired into the live game rendering path.
+
+C++ source references: `src/game/struct/graphics/surface.hpp` (SurfaceAnim fields and methods), `src/game/struct/graphics/surface.cpp` (`SetupAnim` integer division and `BlitScaledAnim` forwarding), and `src/patch/user/render.cpp` (water/fire frame selection uses an 8-column visual-index mapping). Water/fire's 8-column mapping is specific to those flag sheets; it is not generalized to ordinary item textures.
