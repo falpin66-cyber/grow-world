@@ -40,8 +40,10 @@ export function loadPlayerGems(storage, playerId, firstLoginGrant = 0) {
 
 export function savePlayerGems(storage, playerId, gems) {
   const id = normalizePlayerId(playerId);
-  const balance = normalizeBalance(gems, -1);
-  if (balance < 0) throw new RangeError('Gem balance is invalid.');
+  const balance = Number(gems);
+  if (!Number.isSafeInteger(balance) || balance < 0 || balance > MAX_BALANCE) {
+    throw new RangeError('Gem balance is invalid.');
+  }
   storage.setItem(PREFIX + encodeURIComponent(id), JSON.stringify({
     schemaVersion: 1, playerId: id, gems: balance, updatedAt: Date.now()
   }));
@@ -49,9 +51,10 @@ export function savePlayerGems(storage, playerId, gems) {
 }
 
 export function purchaseShopItem(wallet, price, quantity = 1) {
-  const balance = normalizeBalance(wallet, -1);
+  const balance = Number(wallet);
   const cost = Number(price), count = Number(quantity);
-  if (balance < 0 || !Number.isSafeInteger(cost) || cost <= 0 ||
+  if (!Number.isSafeInteger(balance) || balance < 0 || balance > MAX_BALANCE ||
+      !Number.isSafeInteger(cost) || cost <= 0 ||
       !Number.isSafeInteger(count) || count <= 0) throw new RangeError('Invalid shop purchase.');
   const total = cost * count;
   if (!Number.isSafeInteger(total) || total > MAX_BALANCE) throw new RangeError('Purchase total is too large.');
