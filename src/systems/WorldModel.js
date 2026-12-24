@@ -111,7 +111,10 @@ export function migrateWorldGrid(saved, generated) {
 
   for (let y = 0; y < oldHeight; y++) {
     for (let x = 0; x < oldWidth; x++) {
-      if (x < saved.tiles[y].length) tiles[y][x] = saved.tiles[y][x] ?? null;
+      if (x < saved.tiles[y].length) {
+        const legacyBottomBedrock = saved.tiles.length < height && y >= oldHeight - 3 && saved.tiles[y][x] === 'bedrock';
+        if (!legacyBottomBedrock) tiles[y][x] = saved.tiles[y][x] ?? null;
+      }
       if (y < saved.bgTiles.length && x < saved.bgTiles[y].length) {
         bgTiles[y][x] = saved.bgTiles[y][x] ?? null;
       }
