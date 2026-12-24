@@ -278,15 +278,16 @@
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
     import { resolveItemTextureRegistry } from './src/systems/ItemTextureResolver.js';
+    import { CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, generateCppStyleWorld, migrateWorldGrid } from './src/systems/WorldModel.js';
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
     import { openTileLockDialog } from './src/ui/lock/TileLockDialog.js';
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const T = 40;
-    const WORLD_W = 80;
-    const WORLD_H = 36;
-    const SURFACE_Y = 16;
+    const WORLD_W = CPP_WORLD_WIDTH;
+    const WORLD_H = CPP_WORLD_HEIGHT;
+    const SURFACE_Y = CPP_SURFACE_Y;
 
     // ─── STATE ───────────────────────────────────────────────
     let playerSession = {};
@@ -771,54 +772,47 @@
       worldLockedBy = currentWorld === 'LOCKED' ? 'Admin_Bot' : null;
       worldLockState = worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null;
       tileLockStates = {};
-      const doorX = Math.floor(WORLD_W / 2);
+      blockDamage.clear();
 
-      tiles = Array.from({ length: WORLD_H }, (_, y) =>
-        Array.from({ length: WORLD_W }, (_, x) => {
-          if (y >= WORLD_H - 3) return 'bedrock';
-          if (y === SURFACE_Y && x === doorX) return 'bedrock';
-          if (y === SURFACE_Y - 1 && x === doorX) return 'door';
-          if (y >= SURFACE_Y) {
-            if (y >= WORLD_H - 5 && ((x * 7 + y * 13) % 11 === 0)) return 'lava';
-            if (y >= SURFACE_Y + 4 && ((x * 3 + y * 5) % 17 === 0)) return 'rock';
-            return 'dirt';
-          }
-          return null;
-        })
-      );
+      const generated = generateCppStyleWorld(currentWorld);
+      tiles = generated.tiles;
+      bgTiles = generated.bgTiles;
 
-      // Lapisan Cave Background khas Growtopia mulai dari baris permukaan tanah ke bawah
-      bgTiles = Array.from({ length: WORLD_H }, (_, y) =>
-        Array.from({ length: WORLD_W }, () => (y >= SURFACE_Y ? 'cave_bg' : null))
-      );
-
-      // Pulihkan foreground, cave background, dan progres damage per-world.
-      try{
-        const saved=JSON.parse(localStorage.getItem(worldSaveKey())||'null');
-        if(saved&&Array.isArray(saved.tiles)&&Array.isArray(saved.bgTiles)
-          &&saved.tiles.length===WORLD_H&&saved.bgTiles.length===WORLD_H
-          &&saved.tiles.every(row=>Array.isArray(row)&&row.length===WORLD_W)
-          &&saved.bgTiles.every(row=>Array.isArray(row)&&row.length===WORLD_W)){
-          tiles=saved.tiles;bgTiles=saved.bgTiles;
-          worldLockedBy=saved.worldLockedBy??worldLockedBy;
-          worldLockState=saved.worldLockState
+      // Restore existing worlds and migrate old 80x36 saves into the new 100x60 layout.
+      let restored = false;
+      try {
+        const saved = JSON.parse(localStorage.getItem(worldSaveKey()) || 'null');
+        if (saved && Array.isArray(saved.tiles) && Array.isArray(saved.bgTiles)) {
+          const migrated = migrateWorldGrid(saved, generated);
+          tiles = migrated.tiles;
+          bgTiles = migrated.bgTiles;
+          worldLockedBy = saved.worldLockedBy ?? worldLockedBy;
+          worldLockState = saved.worldLockState
             ? createWorldLockState(saved.worldLockState)
             : (worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null);
-          worldLockedBy=worldLockState?.ownerId??null;
+          worldLockedBy = worldLockState?.ownerId ?? null;
           tileLockStates = saved.tileLockStates && typeof saved.tileLockStates === 'object' ? saved.tileLockStates : {};
-          blockDamage.clear();
-          for(const entry of(saved.blockDamage||[]))if(Array.isArray(entry)&&entry.length===2)blockDamage.set(entry[0],entry[1]);
+          for (const entry of (saved.blockDamage || [])) {
+            if (Array.isArray(entry) && entry.length === 2) blockDamage.set(entry[0], entry[1]);
+          }
+          restored = true;
+          if (migrated.migrated) logMsg('World lama berhasil dimigrasikan ke layout 100×60.');
         }
-      }catch(err){console.warn('World save tidak dapat dibaca:',err);}
+      } catch (err) {
+        console.warn('World save tidak dapat dibaca; memakai world baru:', err);
+      }
 
-      player.x = doorX * T + 5;
-      player.y = (SURFACE_Y - 2) * T;
+      player.x = generated.spawn.x * T + 5;
+      player.y = generated.spawn.y * T;
       player.vx = 0;
       player.vy = 0;
+      player.grounded = false;
+      player.facing = 1;
 
       document.getElementById('hudWorld').textContent =
-        `${currentWorld} • ${worldLockedBy ? 'LOCKED (' + worldLockedBy + ')' : 'UNLOCKED'}`;
-      logMsg(`Entered ${currentWorld} • ${worldLockedBy ? 'Locked by ' + worldLockedBy : 'Unlocked World'}`);
+        currentWorld + ' • ' + (worldLockedBy ? 'LOCKED (' + worldLockedBy + ')' : 'UNLOCKED');
+      if (!restored) logMsg('Entered ' + currentWorld + ' • C++-style world 100×60');
+      saveWorldState();
     }
 
     // ─── PROCEDURAL FALLBACK SPRITES ─────────────────────────
