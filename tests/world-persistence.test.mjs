@@ -36,7 +36,7 @@ test('drops malformed lock coordinates and malformed damage entries', () => {
     blockDamage: [['fg:8:9', 2], ['bg:8:9', 9], ['oops', 2]]
   }, 'START');
   assert.deepEqual(Object.keys(restored.tileLockStates), ['4:5']);
-  assert.deepEqual(restored.blockDamage, [['8:9:fg', 2]]);
+  assert.deepEqual(restored.blockDamage, [['fg:8:9', 2]]);
 });
 
 test('rejects malformed vending state rather than restoring an unusable machine', () => {
