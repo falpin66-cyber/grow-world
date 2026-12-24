@@ -32,10 +32,11 @@ export function normalizePlayerInventory(raw, fallback = {}) {
 }
 
 export function loadPlayerInventory(storage, playerId, fallback = {}) {
-  const key = playerInventoryStorageKey(playerId);
   try {
+    const normalizedPlayerId = safePlayerKey(playerId);
+    const key = PREFIX + encodeURIComponent(normalizedPlayerId);
     const raw = JSON.parse(storage.getItem(key) || 'null');
-    if (!raw || raw.schemaVersion !== 1 || raw.playerId !== safePlayerKey(playerId)) {
+    if (!raw || raw.schemaVersion !== 1 || raw.playerId !== normalizedPlayerId) {
       return normalizePlayerInventory(null, fallback);
     }
     return normalizePlayerInventory(raw.items, fallback);
