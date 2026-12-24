@@ -120,28 +120,37 @@ export function parseItemsDat(input) {
 }
 
 /** Convert parsed records to a local catalog-friendly shape without guessing semantics. */
-export function toNativeCatalogDefinitions(database) {
+export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
   if(!database || !Array.isArray(database.items)) throw new TypeError("Parsed items.dat database is required.");
-  return database.items.map(item=>({
-    id:`native_${item.id}`,
-    numericId:item.id,
-    name:item.name || `Item ${item.id}`,
-    category:"other",
-    type:"native",
-    description:item.description || "",
-    rarity:item.rarity,
-    texture:item.textureFileName || null,
-    source:"items.dat",
-    nativeInfo:item,
-    properties:{
-      actionType:item.actionType,
-      material:item.material,
-      collisionType:item.collisionType,
-      blockHealth:item.blockHealth,
-      renderType:item.renderType,
-      textureX:item.textureX,
-      textureY:item.textureY,
-      flags:item.flags
-    }
-  }));
+  if(!Array.isArray(existingDefinitions)) throw new TypeError("existingDefinitions must be an array.");
+  const byNativeId=new Map(existingDefinitions
+    .filter(definition=>Number.isSafeInteger(Number(definition.numericId)))
+    .map(definition=>[Number(definition.numericId),definition]));
+  return database.items.map(item=>{
+    const existing=byNativeId.get(item.id);
+    return {
+      ...(existing ?? {}),
+      id:existing?.id ?? `native_${item.id}`,
+      numericId:item.id,
+      name:existing?.name ?? item.name || `Item ${item.id}`,
+      category:existing?.category ?? "other",
+      type:existing?.type ?? "native",
+      description:existing?.description || item.description || "",
+      rarity:item.rarity,
+      texture:existing?.texture ?? (item.textureFileName || null),
+      source:existing?.source ?? "items.dat",
+      nativeInfo:item,
+      properties:{
+        ...(existing?.properties ?? {}),
+        actionType:item.actionType,
+        material:item.material,
+        collisionType:item.collisionType,
+        blockHealth:item.blockHealth,
+        renderType:item.renderType,
+        textureX:item.textureX,
+        textureY:item.textureY,
+        flags:item.flags
+      }
+    };
+  });
 }

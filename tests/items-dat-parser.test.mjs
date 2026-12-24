@@ -34,9 +34,11 @@ test("parses a v24 item and preserves native numeric fields",()=>{
 
 test("creates catalog definitions for every parsed item without guessing category",()=>{
   const parsed=parseItemsDat(makeV24Fixture());
-  const [definition]=toNativeCatalogDefinitions(parsed);
+  const [definition]=toNativeCatalogDefinitions(parsed,[{id:"existing_test",numericId:0,name:"Existing Test",category:"block",properties:{tile:true}}]);
+  assert.equal(definition.id,"existing_test");
   assert.equal(definition.numericId,0);
-  assert.equal(definition.category,"other");
+  assert.equal(definition.category,"block");
+  assert.equal(definition.properties.tile,true);
   assert.equal(definition.properties.collisionType,1);
   assert.equal(definition.nativeInfo.name,"Test Block");
 });
