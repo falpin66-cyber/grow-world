@@ -661,10 +661,23 @@
         g.fillStyle='#fff36a'; g.fillRect(12,12,8,1);
       });
     }
+    function buildSmallLockSprite() {
+      SPRITES.small_lock = makeCanvas(32,32,g=>{
+        g.clearRect(0,0,32,32);
+        g.fillStyle='#667785';g.fillRect(10,2,12,3);g.fillRect(7,5,3,9);g.fillRect(22,5,3,9);
+        g.fillStyle='#c8d4dc';g.fillRect(12,3,8,2);g.fillRect(10,6,2,7);g.fillRect(21,6,2,7);
+        g.fillStyle='#45525d';g.fillRect(5,12,22,17);
+        g.fillStyle='#9eabb5';g.fillRect(7,13,18,14);
+        g.fillStyle='#dce5eb';g.fillRect(9,15,14,10);
+        g.fillStyle='#34414a';g.fillRect(14,17,5,5);g.fillRect(15,21,3,3);
+        g.fillStyle='#f5fbff';g.fillRect(10,14,7,2);
+      });
+    }
     try {
       buildWorldLockSprite();
+      buildSmallLockSprite();
     } catch (worldLockSpriteError) {
-      console.warn('World Lock sprite fallback gagal:', worldLockSpriteError);
+      console.warn('Lock sprite fallback gagal:', worldLockSpriteError);
     }
     // IMPORTANT: do not load assets/locks/*.png here. The registered
     // assets/items/locks/world_lock.rttex is the single custom-texture source.
