@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PlayerManagementService,
-  PlayerManagementUnavailableError
+  PlayerManagementUnavailableError,
+  PlayerManagementResponseError
 } from '../src/systems/PlayerManagementService.js';
 
 test('management operations fail closed when no trusted server adapter exists', async () => {
@@ -68,3 +69,49 @@ test('invalid IDs and malformed server responses are rejected', async () => {
   await assert.rejects(service.assignRank({ playerId: 'p1', rankId: '' }), TypeError);
   await assert.rejects(service.listPlayers(), /players must be an array/);
 });
+
+test('accepted rank mutations require a server-issued audit ID', async () => {
+  const service = new PlayerManagementService({
+    transport: {
+      async assignRank() { return { accepted: true }; },
+      async revokeRank() { return { accepted: false, code: 'FORBIDDEN' }; }
+    }
+  });
+  await assert.rejects(
+    service.assignRank({ playerId: 'p1', rankId: 'helper' }),
+    PlayerManagementResponseError
+  );
+  assert.deepEqual(
+    await service.revokeRank({ playerId: 'p1', rankId: 'helper' }),
+    { accepted: false, code: 'FORBIDDEN' }
+  );
+});
+
+test('player records must have unique IDs and matching detail IDs', async () => {
+  const duplicateService = new PlayerManagementService({
+    transport: { async listPlayers() {
+      return { players: [{ id: 'p1' }, { id: 'p1' }] };
+    } }
+  });
+  await assert.rejects(duplicateService.listPlayers(), /duplicate player IDs/);
+
+  const mismatchService = new PlayerManagementService({
+    transport: { async getPlayer() { return { id: 'another-player' }; } }
+  });
+  await assert.rejects(mismatchService.getPlayer('p1'), PlayerManagementResponseError);
+});
+
+test('history rejects malformed entries and oversized cursors', async () => {
+  const malformedService = new PlayerManagementService({
+    transport: { async getRankHistory() { return { entries: [null] }; } }
+  });
+  await assert.rejects(
+    malformedService.getRankHistory({ playerId: 'p1' }),
+    /Invalid rank history entry/
+  );
+  const cursorService = new PlayerManagementService({
+    transport: { async listPlayers() { return { players: [] }; } }
+  });
+  await assert.rejects(cursorService.listPlayers({ cursor: 'x'.repeat(513) }), /cursor is too long/);
+});
+
