@@ -73,3 +73,12 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Selecting an item opens a detail panel with its ID, category, quantity, rarity, texture registration state, and description when available.
 - The detail panel can equip wearable items or assign/select an item in the hotbar.
 - The layout adapts to narrow mobile screens; item cards remain buttons for keyboard and touch accessibility.
+
+## External item database
+
+- Added `data/items.json` as the metadata source with schema version 1.
+- The game loads this database before applying texture-registry metadata; a failed fetch falls back to the built-in item definitions.
+- Item metadata now supports optional numeric IDs, descriptions, icon/texture references, rarity, price, stack settings, and custom properties.
+- Numeric IDs are intentionally left unset until verified against a trusted item-data source; the loader rejects invalid or duplicate numeric IDs rather than guessing.
+- Shop entries can be generated from catalog entries with a configured price, while existing shop entries remain supported.
+- `ItemCatalog` now supports text search and category enumeration in addition to string/numeric lookup.
