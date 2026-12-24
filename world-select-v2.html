@@ -59,7 +59,7 @@
 <script>
 const sessionKey='grow-world-prototype-session',worldKey='grow-world-prototype-worlds-v1',selectedKey='grow-world-prototype-selected-world';
 let session;try{session=JSON.parse(localStorage.getItem(sessionKey)||'null')}catch{}if(!session?.username)location.replace('./prototype-auth.html');
-const $=id=>document.getElementById(id);$('userLabel').textContent='PLAYER: '+(session?.displayName||session?.username||'PLAYER');
+const $=id=>document.getElementById(id);const rankLabels={player:'Player',helper:'Helper',moderator:'Moderator',super_moderator:'Super Moderator',administrator:'Administrator',developer:'Developer',super_developer:'Super Developer',co_owner:'Co-Owner',owner:'Owner'};const sessionRank=String(session?.role||'player').toLowerCase().replace(/\s+/g,'_');$('userLabel').textContent=(session?.displayName||session?.username||'PLAYER')+' • '+(rankLabels[sessionRank]||'Player').toUpperCase();
 let worlds;try{worlds=JSON.parse(localStorage.getItem(worldKey)||'null')}catch{}if(!Array.isArray(worlds)||!worlds.length)worlds=[{name:'START',desc:'Dunia awal untuk memulai petualanganmu.'},{name:'FOREST',desc:'Hutan hijau dengan suasana tenang.'},{name:'SANDBOX',desc:'Tempat bebas untuk mencoba dan membangun.'}];
 let selected=localStorage.getItem(selectedKey)||'START';if(!worlds.some(w=>w.name===selected))selected=worlds[0].name;
 function save(){localStorage.setItem(worldKey,JSON.stringify(worlds));localStorage.setItem(selectedKey,selected)}
