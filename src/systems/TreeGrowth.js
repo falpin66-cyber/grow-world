@@ -22,7 +22,8 @@ export function normalizeTrees(raw) {
       seedItemId: tree.seedItemId,
       harvestItemId: validId(tree.harvestItemId) ? tree.harvestItemId : tree.seedItemId,
       x, y, plantedAt, growTimeMs,
-      harvested: tree.harvested === true
+      harvested: tree.harvested === true,
+      spliced: tree.spliced === true
     }];
   }).filter(tree => !tree.harvested);
 }
