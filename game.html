@@ -2832,6 +2832,34 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       for(let i=0;i<4;i++){const x=((i*260-t*8-camX*.28)%(canvas.width+100)+canvas.width+100)%(canvas.width+100)-50;ctx.fillRect(x,horizon+18,36,3);}
     }
 
+    // Retak blok bertahap: state damage berasal dari blockDamage dan ikut tersimpan.
+    // Pola pixel sederhana deterministik agar retakan tidak berkedip tiap frame.
+    function drawBlockDamageOverlay(x,y,layer) {
+      const hits=blockDamage.get(layer+':'+x+':'+y)||0;
+      if(hits<=0)return;
+      const stage=Math.min(3,Math.max(1,Math.ceil(hits/(BLOCK_HITS_TO_BREAK-1)*3)));
+      const px=x*T,py=y*T;
+      const cracks=[
+        [[.22,.18,.42,.43,.35,.62]],
+        [[.22,.18,.42,.43,.35,.62],[.42,.43,.68,.38,.79,.22]],
+        [[.22,.18,.42,.43,.35,.62],[.42,.43,.68,.38,.79,.22],[.42,.43,.59,.68,.77,.82]]
+      ];
+      ctx.save();
+      ctx.lineCap='square';
+      ctx.lineJoin='miter';
+      ctx.lineWidth=Math.max(1,Math.round(T/18));
+      ctx.strokeStyle='rgba(22,18,16,.82)';
+      ctx.globalAlpha=.42+stage*.12;
+      for(const points of cracks[stage-1]){
+        ctx.beginPath();
+        ctx.moveTo(px+points[0]*T,py+points[1]*T);
+        ctx.lineTo(px+points[2]*T,py+points[3]*T);
+        ctx.lineTo(px+points[4]*T,py+points[5]*T);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Native-reference stage: WorldRenderer::DrawBackgroundTiles.
     // Keep this layer independent so its autotile rules never leak into foreground.
     function drawBackgroundTilesPass(sx,ex,sy,ey) {
@@ -2840,6 +2868,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(id==='cave_bg'&&autoTileMod&&caveVariants&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)
           autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
         else drawItemSprite(ctx,id,x*T,y*T,T,T);
+        drawBlockDamageOverlay(x,y,'bg');
       }
     }
 
@@ -2856,6 +2885,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }else if(id==='door'){
           const dw=T*1.34,dh=T*1.55;drawItemSprite(ctx,'door',x*T+(T-dw)/2,y*T+T-dh,dw,dh);
         }else drawItemSprite(ctx,id,x*T,y*T,T,T);
+        drawBlockDamageOverlay(x,y,'fg');
       }
     }
 
