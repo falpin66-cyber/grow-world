@@ -972,6 +972,50 @@
       manifestUrl: './assets/items.json', atlasDir: './assets/textures/', itemPngDir: './assets/items/',
       tileSize: 32, mode: 'auto', preferAssetStoreForAutoTiles: false, idOverrides: {}
     };
+
+    async function loadNativeTreeFrameMap() {
+      const status = { loaded:false, itemCount:0, error:null };
+      try {
+        const response = await fetch('./data/native-tree-frame-map.json?v=' + Date.now());
+        if (response.status === 404) {
+          window.GROW_WORLD_NATIVE_TREE_FRAME_MAP = null;
+          DIAG.nativeTreeFrameMap = 'NOT INSTALLED';
+          return status;
+        }
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (data?.format !== 'grow-world-native-tree-frame-map' ||
+            data?.version !== 1 || !data.items || typeof data.items !== 'object' ||
+            Array.isArray(data.items)) throw new TypeError('Format frame map tidak valid.');
+        const entries = Object.entries(data.items);
+        for (const [id, mapping] of entries) {
+          if (!/^\\d+$/.test(id) || !mapping || typeof mapping !== 'object' ||
+              typeof mapping.texture !== 'string' || !mapping.texture.trim()) {
+            throw new TypeError('Entri frame map tidak valid untuk item ' + id + '.');
+          }
+          for (const key of ['seedBase','seedOverlay','treeBase','treeOverlay']) {
+            const frame = mapping[key], destination = frame?.destination;
+            if (!frame || !['frame','x','y','w','h'].every(k => Number.isFinite(Number(frame[k]))) ||
+                Number(frame.frame)<0 || Number(frame.x)<0 || Number(frame.y)<0 ||
+                Number(frame.w)<=0 || Number(frame.h)<=0 ||
+                !destination || !['x','y','w','h'].every(k => Number.isFinite(Number(destination[k]))) ||
+                Number(destination.w)<=0 || Number(destination.h)<=0) {
+              throw new TypeError('Layer ' + key + ' tidak valid pada item ' + id + '.');
+            }
+          }
+        }
+        window.GROW_WORLD_NATIVE_TREE_FRAME_MAP = data;
+        status.loaded = true; status.itemCount = entries.length;
+        DIAG.nativeTreeFrameMap = 'LOADED ' + entries.length + ' ITEMS';
+        return status;
+      } catch (error) {
+        window.GROW_WORLD_NATIVE_TREE_FRAME_MAP = null;
+        status.error = error.message;
+        DIAG.nativeTreeFrameMap = 'REJECTED: ' + error.message;
+        console.warn('Native tree frame map ditolak:', error);
+        return status;
+      }
+    }
     let uiRefreshTimer = null;
     function scheduleUiRefresh() {
       if (uiRefreshTimer) return;
@@ -2970,6 +3014,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     renderHotbar();
     await loadAllFromRegistry();
     await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
+    await loadNativeTreeFrameMap();
     renderHotbar(); updateDiagnosticsUI();
     loop();
   </script>
