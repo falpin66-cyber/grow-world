@@ -8,6 +8,9 @@ export const CPP_WORLD_WIDTH = 100;
 export const CPP_WORLD_HEIGHT = 60;
 export const CPP_SURFACE_Y = 37;
 export const CPP_BEDROCK_Y = 54;
+// Values verified from OSGT-QOL Android world.hpp (2 << bit index).
+export const CPP_TILE_FLAG_WATER = 1 << 10;
+export const CPP_TILE_FLAG_FIRE = 1 << 12;
 
 function randomRangeExclusive(min, max, random) {
   return min + Math.floor(random() * (max - min));
@@ -34,6 +37,7 @@ export function generateCppStyleWorld(worldName = 'START', options = {}) {
   const mainDoorX = randomRangeExclusive(2, 56, random); // C++ RandomRange upper bound is exclusive.
   const tiles = Array.from({ length: 60 }, () => Array(100).fill(null));
   const bgTiles = Array.from({ length: 60 }, () => Array(100).fill(null));
+  const tileFlags = Array.from({ length: 60 }, () => Array(100).fill(0));
 
   for (let index = 0; index < 6000; index++) {
     const x = index % 100;
@@ -54,7 +58,7 @@ export function generateCppStyleWorld(worldName = 'START', options = {}) {
 
   return {
     version: 2, width: 100, height: 60, surfaceY: 37, bedrockY: 54,
-    spawn: { x: mainDoorX, y: 35 }, tiles, bgTiles,
+    spawn: { x: mainDoorX, y: 35 }, tiles, bgTiles, tileFlags,
     generator: 'gurotopia.generate_world'
   };
 }
@@ -82,6 +86,8 @@ export function migrateWorldGrid(saved, generated) {
   );
   const tiles = generated.tiles.map(row => row.slice());
   const bgTiles = generated.bgTiles.map(row => row.slice());
+  const tileFlags = Array.isArray(generated.tileFlags) ? generated.tileFlags.map(row => row.slice()) :
+    Array.from({ length: height }, () => Array(width).fill(0));
 
   for (let y = 0; y < oldHeight; y++) {
     for (let x = 0; x < oldWidth; x++) {
@@ -91,6 +97,9 @@ export function migrateWorldGrid(saved, generated) {
       }
       if (y < saved.bgTiles.length && x < saved.bgTiles[y].length) {
         bgTiles[y][x] = saved.bgTiles[y][x] ?? null;
+      }
+      if (Array.isArray(saved.tileFlags) && y < saved.tileFlags.length && x < (saved.tileFlags[y]?.length ?? 0)) {
+        tileFlags[y][x] = Number(saved.tileFlags[y][x]) & 0xFFFF;
       }
     }
   }
@@ -103,6 +112,7 @@ export function migrateWorldGrid(saved, generated) {
     ...generated,
     tiles,
     bgTiles,
+    tileFlags,
     migrated: saved.tiles.length !== height || saved.tiles.some(row => row.length !== width)
   };
 }
@@ -124,8 +134,9 @@ export function createWorldDocument(world, metadata = {}) {
       throw new TypeError('Ukuran baris world tidak konsisten.');
     }
     for (let x = 0; x < world.width; x++) {
-      // Compact row-major record: [fg, bg, state0..state3, fgHits, bgHits].
-      blocks.push([world.tiles[y][x] ?? null, world.bgTiles[y][x] ?? null, 0, 0, 0, 0, 0, 0]);
+      // Compact row-major record: [fg, bg, state0..state3, fgHits, bgHits, tileFlags].
+      const flags = Array.isArray(world.tileFlags?.[y]) ? Number(world.tileFlags[y][x]) & 0xFFFF : 0;
+      blocks.push([world.tiles[y][x] ?? null, world.bgTiles[y][x] ?? null, 0, 0, 0, 0, 0, 0, flags]);
     }
   }
 
@@ -170,11 +181,12 @@ export function hydrateWorldDocument(document) {
   }
   const tiles = Array.from({ length: document.height }, () => Array(document.width).fill(null));
   const bgTiles = Array.from({ length: document.height }, () => Array(document.width).fill(null));
+  const tileFlags = Array.from({ length: document.height }, () => Array(document.width).fill(0));
   const blockStates = [];
   for (let index = 0; index < document.blocks.length; index++) {
     const record = document.blocks[index];
-    if (!Array.isArray(record) || record.length !== 8) {
-      throw new TypeError('Record block ke-' + index + ' harus berisi 8 nilai.');
+    if (!Array.isArray(record) || (record.length !== 8 && record.length !== 9)) {
+      throw new TypeError('Record block ke-' + index + ' harus berisi 8 atau 9 nilai.');
     }
     const x = index % document.width;
     const y = Math.floor(index / document.width);
@@ -184,6 +196,7 @@ export function hydrateWorldDocument(document) {
       state: record.slice(2, 6).map(value => Number(value) & 0xFF),
       hits: record.slice(6, 8).map(value => Math.max(0, Number(value) || 0))
     });
+    tileFlags[y][x] = record.length === 9 ? Number(record[8]) & 0xFFFF : 0;
   }
   return {
     version: 2,
@@ -195,6 +208,7 @@ export function hydrateWorldDocument(document) {
       : { x: 2, y: CPP_SURFACE_Y - 2 },
     tiles,
     bgTiles,
+    tileFlags,
     blockStates,
     metadata: {
       name: document.name,
