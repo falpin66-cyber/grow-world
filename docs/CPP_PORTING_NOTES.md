@@ -353,3 +353,11 @@ No proprietary client code or assets were copied. This section records behavior 
 - The actual C++ `m_visual` and `m_visualBG` values are stored on each native Tile, but the inspected open source does not disclose the original client function that computes them. We must not invent a bitmask/neighbor algorithm and label it native parity.
 - Water/fire rendering reference is more concrete: `WorldRendererDrawWater` runs after normal rendering; water/fire visual indices are selected by `WorldTileMapChooseVisual_Flag` with masks `0x400` and `0x1000`, then used as 8-column animation coordinates (`visual % 8`, `visual >> 3`) with `m_waterImg`/`m_fireImg`. The exact frame assets, animation timing, and original flag-visual selection implementation are still unavailable.
 - Next implementation should prioritize preserving per-tile visual indices and use only verified item metadata/asset mappings. A browser fallback may display static flags only when explicitly marked as an approximation, never claim pixel-perfect native animation.
+
+## Native visual-index storage (2026-12-24)
+
+- The verified Android `Tile` struct includes separate `m_visual` and `m_visualBG` fields. `WorldModel.js` now carries a `tileVisuals` grid with `foreground` and `background` 16-bit indices for each tile.
+- Compact records now use 11 fields: `[fg, bg, state0..state3, fgHits, bgHits, flags, visualFG, visualBG]`.
+- Hydration remains backward-compatible with the previous 8-field and 9-field records; absent flags and visual indices default to zero.
+- Migration preserves saved tile flags and visual indices where available.
+- These indices are storage only. The original client visual-selection algorithm is not included in the audited source, so no generated smart-edge values are claimed or fabricated.
