@@ -1814,7 +1814,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const smooth=0.12;
       cameraX+=(Math.max(0,Math.min(maxX,targetX))-cameraX)*smooth;
       cameraY+=(Math.max(0,Math.min(maxY,targetY))-cameraY)*smooth;
-      const camX=Math.trunc(cameraX),camY=Math.trunc(cameraY);
+      const camX=cameraX,camY=cameraY;
       drawSkyAndClouds(camX,camY);
       ctx.save();
       // Native WorldToScreen applies scale after subtracting the camera origin.
