@@ -219,3 +219,33 @@ Important boundary:
 - `gtModLoader/osgt-qol-android/src/patch/user/chat.cpp`
 - `gtModLoader/osgt-qol-android/src/patch/user/playmodoverlay.cpp`
 - `gtModLoader/osgt-qol-android/src/game/struct/custom/playmodoverlay.hpp`
+
+
+### Verified mobile HUD entity names and camera constraints
+
+Further inspection of `gtModLoader/osgt-qol-android/src/patch/user/render.cpp`
+reveals additional native client integration details:
+
+- The touch-control parent is `GameMenu -> TouchControlsBG`.
+- Its named control entities include `TouchLeft`, `TouchRight`,
+  `JumpWideButton`, `JumpButton`, and `PunchButton`.
+- The quick-tool container is `GameMenu -> ItemsParent`; the inventory
+  quick-tool selector is found recursively as `ToolSelectMenu`, with children
+  named `Tool0`, `Tool1`, etc.
+- The Android mod's expanded-hotbar patch repositions touch controls relative to
+  `ItemsParent`, reads the actual button sizes, and updates touch-handler
+  components. Its source explicitly marks the V4.03 Android margin adjustment
+  as TODO. Therefore these names and relationships are verified, but the
+  modded alignment values are not a verified vanilla layout specification.
+- The camera patch calls the original `WorldCamera::OnUpdate` first, then
+  adjusts camera clamping at world edges. The optional camera-anchor feature
+  changes edge behavior; it is not evidence that every vanilla camera mode
+  always centers the player.
+- The Windows mod README describes an expanded quickbar feature, but the Android
+  port README does not list that feature among its Android patches. Do not assume
+  Windows-only hotbar behavior is present in the Android client.
+
+These findings are now concrete native references for the GROW WORLD HUD
+hierarchy. They still do not provide the vanilla control art, exact default
+coordinates, touch hitboxes, or full layout rules. Any implementation claiming
+pixel parity must wait for a verified vanilla capture/layout reference.
