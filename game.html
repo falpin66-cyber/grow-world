@@ -1240,8 +1240,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       hb.innerHTML = '';
       hotbarIds.forEach((id, idx) => {
         const slot = document.createElement('div');
-        slot.id = 'Tool' + idx;
-        slot.dataset.cppEntity = 'Tool' + idx;
+        slot.id = 'ItemSlot' + idx;
+        slot.dataset.cppRole = 'ItemsParentChild';
         slot.className = 'slot' + (idx === selectedSlot ? ' active' : '');
         const c = document.createElement('canvas');
         c.width = 32; c.height = 32;
@@ -1326,6 +1326,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       });
       if(!shown){const empty=document.createElement('div');empty.className='inventory-empty';empty.textContent=search?'Item tidak ditemukan.':'Tidak ada item pada kategori ini.';grid.append(empty);}
       if(selectedInventoryItem&&!inventory[selectedInventoryItem])selectedInventoryItem=null;
+      renderNativeToolSelectMenu();
       renderInventoryDetail(selectedInventoryItem);
       setInventoryDrawerOpen(true);
     }
