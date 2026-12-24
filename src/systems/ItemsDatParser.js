@@ -124,7 +124,7 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
   if(!database || !Array.isArray(database.items)) throw new TypeError("Parsed items.dat database is required.");
   if(!Array.isArray(existingDefinitions)) throw new TypeError("existingDefinitions must be an array.");
   const byNativeId=new Map(existingDefinitions
-    .filter(definition=>Number.isSafeInteger(Number(definition.numericId)))
+    .filter(definition=>definition.numericId !== null && definition.numericId !== undefined && Number.isSafeInteger(Number(definition.numericId)))
     .map(definition=>[Number(definition.numericId),definition]));
   return database.items.map(item=>{
     const existing=byNativeId.get(item.id);
@@ -132,7 +132,7 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
       ...(existing ?? {}),
       id:existing?.id ?? `native_${item.id}`,
       numericId:item.id,
-      name:existing?.name ?? item.name || `Item ${item.id}`,
+      name:existing?.name ?? (item.name || `Item ${item.id}`),
       category:existing?.category ?? "other",
       type:existing?.type ?? "native",
       description:existing?.description || item.description || "",
