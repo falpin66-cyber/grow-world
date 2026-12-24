@@ -2002,7 +2002,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dijatuhkan.');return;}
       if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
       try {
-        droppedItems = addDroppedItem(droppedItems, { itemId:id, quantity:1, x:player.x+player.w/2, y:player.y+player.h-8, vx:player.facing*1.5, vy:-3.2 });
+        droppedItems = addDroppedItem(droppedItems, { itemId:id, quantity:1, x:player.x+player.w/2, y:player.y+player.h-8, vx:player.facing*1.5, vy:-3.2, pickupDelay:30 });
         saveWorldState();
         renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
       } catch(error) { inventory[id]=(inventory[id]||0)+1;persistPlayerInventory();logMsg(error.message); }
