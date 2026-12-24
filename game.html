@@ -350,7 +350,7 @@
   <div class="modal-backdrop" id="profileModal">
     <div class="modal"><div class="modal-header"><span>PLAYER PROFILE</span><button class="modal-close" data-close="profileModal">✕</button></div>
       <div class="modal-body">
-        <div class="profile-card profile-card-expanded"><div class="profile-avatar"><img id="profileAvatarImage" src="./assets/characters/karakter_transparan.png" alt="Avatar pemain" onerror="this.hidden=true;this.parentElement.textContent='🧑'"></div><div class="profile-identity"><strong id="profileName">Player</strong><div class="profile-gems">◆ <span id="profileGems">10,000</span> GEMS</div><div class="rank-badge" id="profileRank">PLAYER</div><div class="profile-rank-caption" id="profileRankCaption">Rank akun GROW WORLD</div></div></div>
+        <div class="profile-card profile-card-expanded"><div class="profile-avatar"><canvas id="profileAvatarCanvas" width="144" height="160" role="img" aria-label="Pratinjau karakter dan item yang sedang dipakai"></canvas></div><div class="profile-identity"><strong id="profileName">Player</strong><div class="profile-gems">◆ <span id="profileGems">10,000</span> GEMS</div><div class="rank-badge" id="profileRank">PLAYER</div><div class="profile-rank-caption" id="profileRankCaption">Rank akun GROW WORLD</div></div></div>
         <div class="profile-account-status"><span class="profile-status-dot"></span><span>LOCAL SESSION</span><small>Belum diverifikasi oleh server akun</small></div>
         <div class="profile-stat-grid"><div class="profile-stat"><small>WORLD AKTIF</small><strong id="profileWorld">START</strong></div><div class="profile-stat"><small>JENIS SESI</small><strong>PERANGKAT INI</strong></div></div>
         <div class="rank-panel"><strong>ACCOUNT PERMISSIONS</strong><ul class="rank-permissions" id="profilePermissions"><li>Memuat permission...</li></ul><p class="profile-permission-note">Daftar ini menunjukkan permission rank di GROW WORLD, bukan bukti autentikasi server.</p></div>
@@ -1544,6 +1544,44 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     }
 
     // ─── UI RENDERING ────────────────────────────────────────
+    function renderProfileAvatar() {
+      const canvas = document.getElementById('profileAvatarCanvas');
+      if (!canvas) return;
+      const preview = canvas.getContext('2d');
+      if (!preview) return;
+      preview.clearRect(0, 0, canvas.width, canvas.height);
+      preview.imageSmoothingEnabled = false;
+      const base = playerAvatar;
+      if (base?.complete && base.naturalWidth > 0) {
+        const height = 112;
+        const width = height * base.naturalWidth / base.naturalHeight;
+        preview.drawImage(base, (canvas.width - width) / 2, canvas.height - height - 4, width, height);
+      } else {
+        preview.fillStyle = '#d7eaf2';
+        preview.font = 'bold 42px sans-serif';
+        preview.textAlign = 'center';
+        preview.fillText('🧑', canvas.width / 2, 112);
+      }
+      // Match the same equipment slots and relative positions used by the
+      // in-world character renderer; only currently equipped items are shown.
+      const scale = 2.35;
+      const footX = canvas.width / 2;
+      const footY = canvas.height - 8;
+      const characterHeight = (Number(player?.h) || 32) * scale;
+      preview.save();
+      preview.translate(footX, footY);
+      preview.scale(scale, scale);
+      if (equipped.back) drawItemSprite(preview, equipped.back, -13, -characterHeight + 6, 26, 24);
+      if (equipped.hair) drawItemSprite(preview, equipped.hair, -11, -characterHeight - 4, 22, 12);
+      if (equipped.shirt) drawItemSprite(preview, equipped.shirt, -10, -characterHeight + 12, 20, 12);
+      if (equipped.pants) drawItemSprite(preview, equipped.pants, -8, -characterHeight + 22, 16, 8);
+      if (equipped.shoes) drawItemSprite(preview, equipped.shoes, -9, -characterHeight + 27, 18, 5);
+      if (equipped.hand) drawItemSprite(preview, equipped.hand, 5, -characterHeight + 15, 16, 16);
+      preview.restore();
+    }
+
+    playerAvatar.addEventListener('load', renderProfileAvatar);
+
     function updateHUD() {
       document.getElementById('hudGems').innerHTML = `<span class="gem-icon" aria-hidden="true">◆</span> ${gems.toLocaleString()}`;
       const shopBalance = document.getElementById('shopGemBalance');
@@ -1564,6 +1602,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       (permissions.includes('*') ? ['Akses penuh (Owner)'] : permissions.map(key => permissionLabels[key] || key)).forEach(label => { const li=document.createElement('li'); li.textContent=label; permissionList.appendChild(li); });
       if(!permissions.length){const li=document.createElement('li');li.textContent='Tidak memiliki permission staff.';permissionList.appendChild(li);}
       document.getElementById('hudName').textContent = playerName;
+      renderProfileAvatar();
     }
 
     function renderNativeToolSelectMenu() {
@@ -1664,7 +1703,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
         else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
         else {nativeToolSelectState = assignNativeQuickSlot(syncNativeInventoryState(), id, selectedSlot);hotbarIds[selectedSlot]=id;syncNativeInventoryState();logMsg('Hotbar diisi: '+meta.name);}
-        renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);openInventory();
+        renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);renderProfileAvatar();openInventory();
       });
       detail.append(preview,title,idLine,category,amount,rarity,texture,description,action);
     }
