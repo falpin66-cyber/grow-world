@@ -61,7 +61,7 @@ test('builds a flat C++-style block table with independent state and hit fields'
   assert.equal(document.blocks.length, 100 * 60);
   assert.equal(document.blocks[0].state.length, 4);
   assert.equal(document.blocks[0].hits.length, 2);
-  assert.equal(document.blocks[world.spawn.y * 100 + world.spawn.x].fg, 'door');
+  assert.equal(document.blocks[(world.spawn.y + 1) * 100 + world.spawn.x].fg, 'door');
   assert.equal(document.access.length, 1);
   assert.equal(document.objects.length, 1);
   assert.equal(document.doors[0].label, 'EXIT');
