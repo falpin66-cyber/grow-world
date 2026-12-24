@@ -446,3 +446,11 @@ Added `src/renderer/TextureAtlas.js` with the verified grid-size division and ex
 Added `src/renderer/ItemRegistry.js` as a separate runtime index by local ID and optional verified unsigned 32-bit native ID. Atlas frame metadata is optional and accepted only when a complete explicit grid and in-range frame coordinate are provided. This registry is an adapter utility and is not yet wired into the live game rendering path.
 
 C++ source references: `src/game/struct/graphics/surface.hpp` (SurfaceAnim fields and methods), `src/game/struct/graphics/surface.cpp` (`SetupAnim` integer division and `BlitScaledAnim` forwarding), and `src/patch/user/render.cpp` (water/fire frame selection uses an 8-column visual-index mapping). Water/fire's 8-column mapping is specific to those flag sheets; it is not generalized to ordinary item textures.
+
+## Live texture atlas renderer integration (2026-12-24)
+
+The game boot path now creates an `ItemRegistry` instance and registers successfully decoded texture entries from `data/texture-registry.json`. If an entry includes an explicit `frame` object (`framesX`, `framesY`, `frameX`, `frameY`), the full decoded sheet is retained and the live `drawItemSprite()` path uses `RegisteredItemSpriteRenderer` to draw that source rectangle through `TextureAtlas`.
+
+Entries without frame metadata retain the previous behavior: optional `region` crop, then AssetStore, then standalone `SPRITES` fallback. Dirt autotile extraction continues to receive the original decoded dirt texture. Native numeric IDs are registered only when they match the catalog's already-loaded `numericId`; otherwise the runtime registry leaves the native ID unset.
+
+This integration is dormant for the current manifest because its existing entries are individual textures and do not yet define atlas frame grids. That is intentional: no frame grid or `m_frameX/Y` interpretation has been guessed. Add frame metadata only after its source format is confirmed.

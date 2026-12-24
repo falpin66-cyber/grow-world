@@ -289,6 +289,8 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
+    import { createItemRegistry } from './src/renderer/ItemRegistry.js';
+    import { drawRegisteredItemSprite } from './src/renderer/RegisteredItemSpriteRenderer.js';
     import { createNativeInventoryState, nativeToolEntityName, normalizeNativeQuickSlots, selectNativeQuickSlot, assignNativeQuickSlot, removeNativeQuickSlots, updateNativeQuickSlotsWithUsedItem } from './src/systems/NativeInventoryModel.js';
     import { resolveItemTextureRegistry } from './src/systems/ItemTextureResolver.js';
     import { CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, generateCppStyleWorld, migrateWorldGrid, createWorldDocument, hydrateWorldDocument } from './src/systems/WorldModel.js';
@@ -517,6 +519,7 @@
       id, name: meta.name, category: meta.type === 'bg' ? 'background' : (meta.type || 'other'),
       type: meta.type, breakable: meta.breakable !== false, placeable: meta.type !== 'tool'
     })));
+    const ITEM_RENDER_REGISTRY = createItemRegistry();
     let ITEM_TEXTURE_REPORT = null;
     async function syncTextureRegistryToCatalog() {
       try {
@@ -736,6 +739,11 @@
     })();
     function drawItemSprite(target,id,dx,dy,dw,dh=dw,opts={}) {
       if(!target||!id)return false;const smooth=target.imageSmoothingEnabled;target.imageSmoothingEnabled=false;
+      const registered=ITEM_RENDER_REGISTRY.get(id);
+      const registeredImage=RAW_SPRITES[id]||SPRITES[id];
+      if(registered?.frame&&registeredImage&&drawRegisteredItemSprite(target,registered,registeredImage,dx,dy,dw,dh)){
+        target.imageSmoothingEnabled=smooth;return true;
+      }
       if(AssetStore.drawItem(target,id,dx,dy,dw,dh,opts)){target.imageSmoothingEnabled=smooth;return true;}
       if(SPRITES[id]){target.drawImage(SPRITES[id],dx,dy,dw,dh);target.imageSmoothingEnabled=smooth;return true;}
       target.imageSmoothingEnabled=smooth;return false;
@@ -1128,8 +1136,20 @@
               result = await decodeFn(url, { flipY: entry.flipY !== false });
             }
 
-            const c = normalizeToCanvas(result, entry.region);
+            // Keep the full decoded sheet when explicit atlas-frame metadata exists.
+            // Legacy region crops remain supported for entries without frame metadata.
+            const c = normalizeToCanvas(result, entry.frame ? null : entry.region);
             if (!c) throw new Error('Hasil decode kosong / format tidak dikenali');
+            const catalogItem = ITEM_CATALOG.get(entry.localItemId);
+            const candidateNativeId = entry.nativeItemId == null ? null : Number(entry.nativeItemId);
+            const verifiedNativeId = candidateNativeId !== null && catalogItem?.numericId === candidateNativeId
+              ? candidateNativeId : null;
+            ITEM_RENDER_REGISTRY.register({
+              localItemId: entry.localItemId,
+              nativeItemId: verifiedNativeId,
+              texture: entry.texture,
+              frame: entry.frame || null
+            }, { replace: true });
 
             if (entry.localItemId === 'world_lock') {
               const stats = inspectTextureCanvas(c);
