@@ -1608,12 +1608,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      // Use the exact same camera transform as render(), so taps hit the tile
-      // actually displayed on screen (including zoom and smooth camera follow).
-      const nearEdge=(player.x<canvas.width/cameraZoom*.18)||(player.x+player.w>WORLD_W*T-canvas.width/cameraZoom*.18);
-      const effectiveZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
-      const worldX=(e.clientX-rect.left)/effectiveZoom+cameraX;
-      const worldY=(e.clientY-rect.top)/effectiveZoom+cameraY;
+      // WorldCamera::WorldToScreen reference: (world - cameraUpperLeft) + screenPos,
+      // then scale and truncate to integer screen coordinates. Invert that transform here.
+      const screenX=e.clientX-rect.left;
+      const screenY=e.clientY-rect.top;
+      const worldX=screenX/cameraZoom+cameraX;
+      const worldY=screenY/cameraZoom+cameraY;
       const tx=Math.floor(worldX/T);
       const ty=Math.floor(worldY/T);
       if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
@@ -1802,20 +1802,23 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       for(let i=0;i<4;i++){const x=((i*260-t*8-camX*.28)%(canvas.width+100)+canvas.width+100)%(canvas.width+100)-50;ctx.fillRect(x,horizon+18,36,3);}
     }
 
+    // Camera model follows the verified native WorldCamera data:
+    // upper-left world position, target, scale, screen position and viewable size.
+    // The original client update function is not present in the reference repository,
+    // so the existing smooth-follow policy is retained while its transform is aligned.
     function render() {
-      const nearEdge=(player.x<canvas.width/cameraZoom*.18)||(player.x+player.w>WORLD_W*T-canvas.width/cameraZoom*.18);
-      const effectiveZoom=nearEdge?Math.min(cameraZoom,0.9):cameraZoom;
-      const viewW=canvas.width/effectiveZoom, viewH=canvas.height/effectiveZoom;
+      const viewW=canvas.width/cameraZoom, viewH=canvas.height/cameraZoom;
       const targetX=player.x+player.w/2-viewW/2;
       const targetY=player.y+player.h/2-viewH/2;
       const maxX=Math.max(0,WORLD_W*T-viewW), maxY=Math.max(0,WORLD_H*T-viewH);
       const smooth=0.12;
       cameraX+=(Math.max(0,Math.min(maxX,targetX))-cameraX)*smooth;
       cameraY+=(Math.max(0,Math.min(maxY,targetY))-cameraY)*smooth;
-      const camX=Math.round(cameraX),camY=Math.round(cameraY);
+      const camX=Math.trunc(cameraX),camY=Math.trunc(cameraY);
       drawSkyAndClouds(camX,camY);
       ctx.save();
-      ctx.scale(effectiveZoom,effectiveZoom);
+      // Native WorldToScreen applies scale after subtracting the camera origin.
+      ctx.scale(cameraZoom,cameraZoom);
       ctx.translate(-camX,-camY);
       const sx=Math.max(0,Math.floor(camX/T)-1);
       const ex=Math.min(WORLD_W-1,Math.ceil((camX+viewW)/T)+1);
