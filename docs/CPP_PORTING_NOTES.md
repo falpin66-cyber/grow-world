@@ -96,3 +96,12 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - To save after reviewing the preview, add `--write`.
 - `data/item-import.example.json` documents the normalized input shape. Its `numericId` is an explicit placeholder and must be replaced with a verified value before importing.
 - Texture metadata is retained as a path reference. The importer does not extract, copy, or decode RTTEX files; texture registration and asset validation remain separate steps.
+
+## Item-to-texture registry bridge
+
+- `src/systems/ItemTextureResolver.js` joins texture registry entries to catalog items by stable `localItemId`; it does not create phantom catalog items for unknown IDs.
+- Duplicate registry keys/local IDs and unresolved references are reported separately.
+- Texture paths must be relative asset paths; external URLs, absolute paths, and parent-directory traversal are rejected.
+- The resolver preserves item metadata and records the registry's `flipY` value in item properties. The existing RTTEX loader and render path remain unchanged.
+- `tests/item-texture-resolver.test.mjs` contains Node.js regression tests for mapping, unknown IDs, duplicates, unsafe paths, and missing textures.
+- Registry resolution means a path is registered, not that the file has been fetched or visually decoded. Asset existence and device-specific RTTEX decoding still need runtime checks.
