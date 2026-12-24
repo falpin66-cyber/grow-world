@@ -2073,9 +2073,19 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     const drawer=document.getElementById('inventoryDrawer');
     const grip=document.getElementById('drawerGrip');
     function setInventoryDrawerOpen(open) {
-      drawer.classList.toggle('open', !!open);
-      document.body.classList.toggle('inventory-open', !!open);
+      const isOpen=!!open;
+      drawer.classList.toggle('open', isOpen);
+      document.body.classList.toggle('inventory-open', isOpen);
+      // The translated-offscreen drawer must not remain in the keyboard or
+      // screen-reader navigation order while closed.
+      drawer.inert=!isOpen;
+      drawer.setAttribute('aria-hidden', String(!isOpen));
+      grip.setAttribute('aria-expanded', String(isOpen));
+      if(!isOpen && drawer.contains(document.activeElement)) {
+        document.getElementById('btnBurger')?.focus({preventScroll:true});
+      }
     }
+    setInventoryDrawerOpen(drawer.classList.contains('open'));
     grip.addEventListener('click',()=>setInventoryDrawerOpen(!drawer.classList.contains('open')));
     grip.addEventListener('keydown',(event)=>{
       if(event.key==='Enter'||event.key===' '){event.preventDefault();setInventoryDrawerOpen(!drawer.classList.contains('open'));}
