@@ -48,3 +48,20 @@ These files are an independent GROW WORLD implementation; no server source
 from those repositories is copied into this branch. If code or assets are
 imported directly later, preserve the applicable license and notices, and
 review GPL-3.0 compatibility before distributing a combined derivative.
+
+## Implemented in `native-cpp-foundation`
+
+- World Lock dialog is connected to the Wrench interaction.
+- World Lock settings and access lists are stored with each local world save.
+- Players can accept a pending access offer when using the Wrench on the World Lock.
+- Small Lock is available as a starter/shop item. It protects a 5×5 tile area centered on the lock.
+- Tile Lock settings include Public Area, Ignore Empty Air, Air Only, Builder Only, and Restrict Admins.
+- Tile Lock permissions are checked before block placement and breaking; the existing punch hit count and swing sequence are unchanged.
+- `ItemCatalog` is initialized from the game's item definitions and enriched from `data/texture-registry.json`. The catalog is used for item metadata during break/place interactions.
+
+## Current limitations
+
+- The project is still a local browser prototype. Access offers and lock ownership are saved in that browser's local storage; this is not yet a server-authoritative multiplayer permission system.
+- Small Lock uses a local 5×5 area rule for this prototype; this is a GROW WORLD design choice, not a claim that the source projects use identical dimensions.
+- The item catalog stores metadata and texture paths; the existing RTTEX renderer remains responsible for decoding and drawing texture files.
+- Browser/device integration testing is still required, especially on Android WebView.
