@@ -1812,7 +1812,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(found.total>found.results.length){const more=document.createElement('div');more.className='native-find-row';more.textContent='Menampilkan '+found.results.length+' hasil. Tambahkan filter agar lebih spesifik.';results.append(more);}
     }
     function openFind(query=''){
-      const tokens=String(query).split(/\\s+/).filter(Boolean),search=[];
+      const tokens=String(query).split(/\s+/).filter(Boolean),search=[];
       const filters={role:'all',tier:'all',category:'all',layer:'all'};
       for(const token of tokens){const match=token.match(/^(role|tier|category|layer)=(.+)$/i);if(match)filters[match[1].toLowerCase()]=match[2];else search.push(token);}
       document.getElementById('findSearch').value=search.join(' ');
