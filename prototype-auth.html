@@ -27,6 +27,36 @@ label{display:block;font-size:12px;color:#d4e8cc;margin:13px 0 7px}input{width:1
 .panel:before,.panel:after{content:"";position:absolute;pointer-events:none;width:110px;height:150px;opacity:.34;background:radial-gradient(ellipse at 30% 20%,#b8e88d 0 9%,transparent 10%),radial-gradient(ellipse at 60% 40%,#8bc879 0 13%,transparent 14%),radial-gradient(ellipse at 25% 65%,#a7d987 0 10%,transparent 11%);filter:blur(.2px)}.panel{position:relative;overflow:hidden}.panel:before{top:-38px;left:-42px;transform:rotate(25deg)}.panel:after{bottom:-48px;right:-42px;transform:rotate(205deg)}.brand{position:relative}.mark{position:relative;border:1px solid rgba(238,255,215,.5)}.tabs button,.primary{transition:transform .18s,filter .18s}.tabs button:hover,.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}.panel label{letter-spacing:.4px}.foot{position:relative}
 .loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#102c22,#1f5037);transition:opacity .55s,visibility .55s}.loading.hide{opacity:0;visibility:hidden}.loadbox{text-align:center}.spinner{width:58px;height:58px;border:3px solid rgba(226,255,201,.2);border-top-color:#d6f5a8;border-radius:50%;margin:0 auto 18px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.intro-scene{height:112px;width:240px;position:relative;margin:0 auto 15px;overflow:hidden;border-radius:18px;background:linear-gradient(#214c3c,#8ba968);border:1px solid rgba(224,255,190,.25);box-shadow:0 12px 30px #07180f}.intro-sun{position:absolute;width:48px;height:48px;border-radius:50%;background:#f6edb1;right:35px;top:10px;box-shadow:0 0 35px #f4edb0}.intro-tree{position:absolute;bottom:0;width:58px;height:90px;background:linear-gradient(90deg,#4c3824,#79563a,#3a2c20);clip-path:polygon(42% 0,58% 0,66% 100%,32% 100%)}.intro-tree:before{content:"";position:absolute;width:100px;height:78px;left:-21px;top:-18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#a7ce72,#427c4c 70%)}.intro-tree.left{left:10px}.intro-tree.right{right:10px;transform:scale(.8)}.trail{position:absolute;bottom:-27px;left:45px;width:155px;height:55px;border-radius:50%;background:#b3c879;filter:blur(8px)}.walker{position:absolute;bottom:16px;left:-28px;width:24px;height:54px;animation:walkAcross 2.2s ease-in-out infinite}.walker i{position:absolute;display:block;background:#f0d19a}.walker .head{width:13px;height:13px;border-radius:50%;left:6px;top:0;background:#e8b982}.walker .body{width:15px;height:23px;left:5px;top:14px;border-radius:6px;background:#4b9b70}.walker .arm{width:5px;height:19px;left:1px;top:17px;transform:rotate(24deg);transform-origin:top;background:#e8b982}.walker .leg{width:6px;height:19px;top:34px;left:6px;transform-origin:top;background:#3d4d37}.walker .leg.one{animation:legA .32s infinite alternate}.walker .leg.two{left:13px;animation:legB .32s infinite alternate}@keyframes walkAcross{0%{left:-28px}100%{left:245px}}@keyframes legA{to{transform:rotate(30deg)}}@keyframes legB{to{transform:rotate(-30deg)}}.load-track{width:170px;height:4px;margin:15px auto 0;border-radius:9px;background:#ffffff30;overflow:hidden}.load-track i{display:block;width:40%;height:100%;background:#d6f5a8;animation:loadProgress 1.4s ease-in-out forwards}@keyframes loadProgress{to{width:100%}}.loadbox strong{letter-spacing:4px}.loadbox small{display:block;margin-top:10px;color:#b9d5a9;letter-spacing:2px}
 @media(max-width:480px){.shell{padding:16px}.panel{border-radius:22px}.tree{width:55vw}.t3,.t4{display:none}}
+
+/* Classic Growtopia-inspired blue menu treatment */
+:root{color-scheme:dark}
+html,body{background:#5bb8dc!important;font-family:Tahoma,Arial,sans-serif!important}
+.forest{background:linear-gradient(180deg,#173e79 0%,#4e70b4 48%,#8bb9df 100%)!important}
+.forest .tree,.forest .ground,.forest .fireflies,.forest .ray{display:none!important}
+.sun{background:#ffe98a!important;box-shadow:0 0 0 10px #ffe98a22,0 0 50px #fff0a0!important}
+.shell{padding:18px!important}
+.panel{max-width:430px!important;background:linear-gradient(180deg,#75c3df,#347fa4 55%,#205575)!important;border:4px solid #c5eff8!important;border-radius:5px!important;color:#f7fcff!important;box-shadow:inset 0 1px #fff,0 4px 0 #163d58,0 18px 45px #06243d99!important}
+.brand h1{color:#ffe875!important;text-shadow:3px 3px 0 #315f8a,0 0 12px #fff2a0!important;letter-spacing:2px!important}
+.brand p,.foot{color:#e5f8ff!important;text-shadow:1px 1px #17445d!important}
+.mark{background:linear-gradient(#ffe987,#d59b35)!important;border:3px solid #fff1b4!important;border-radius:4px!important;box-shadow:0 3px #765421!important}
+.tabs{background:#174a68!important;border:2px solid #b8e8f3!important;border-radius:4px!important;padding:4px!important}
+.tabs button{color:#e8f9ff!important;border-radius:3px!important}
+.tabs button.active{background:linear-gradient(#ffe98b,#d8a63d)!important;color:#25445b!important;box-shadow:inset 0 1px #fff6c5,0 2px #815d28!important}
+label{color:#f2fbff!important}
+input{background:#eaf8fc!important;color:#173d52!important;border:2px solid #b8e8f3!important;border-radius:3px!important;box-shadow:inset 0 2px 3px #4c788855!important}
+input:focus{border-color:#ffe77c!important;box-shadow:0 0 0 2px #ffe77c55!important}
+.primary{background:linear-gradient(#ffe98b,#d4a13c)!important;color:#29475a!important;border:3px solid #fff2b5!important;border-radius:4px!important;box-shadow:0 4px #775526!important}
+.hint{color:#e8f9ff!important}
+.loading{background:linear-gradient(180deg,#1d477f,#5598c5)!important}
+.loadbox strong{color:#ffe77b!important;text-shadow:2px 2px #315d85}
+.loadbox small{color:#e3f6ff!important}
+.intro-scene{border:3px solid #c4edf7!important;border-radius:4px!important;background:linear-gradient(#5eb9df 0 62%,#9ecb69 62% 70%,#704a2d 70%)!important;box-shadow:0 4px #153d58!important}
+.intro-sun{background:#ffe875!important;box-shadow:0 0 25px #fff2a5!important}
+.intro-tree:before{background:#3e9b4b!important}
+.load-track{background:#153d5a!important;border-radius:2px!important}
+.load-track i{background:#ffe879!important}
+@media(max-width:480px){.panel{border-radius:5px!important}}
+
 </style>
 </head>
 <body>
