@@ -82,3 +82,17 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Numeric IDs are intentionally left unset until verified against a trusted item-data source; the loader rejects invalid or duplicate numeric IDs rather than guessing.
 - Shop entries can be generated from catalog entries with a configured price, while existing shop entries remain supported.
 - `ItemCatalog` now supports text search and category enumeration in addition to string/numeric lookup.
+
+
+## Verified item database importer
+
+- `scripts/import-items.mjs` imports normalized JSON or CSV into `data/items.json`.
+- JSON accepts an `items[]` array; CSV headers include `localId` (or `id`) and `numericId`, plus optional metadata fields.
+- `localId` maps an external numeric ID to a stable GROW WORLD item key. Import never guesses IDs from item names.
+- Dry-run is the default. Review the change list before using `--write`.
+- Existing local item IDs are required by default. Use `--allow-new` only when intentionally adding a new catalog item.
+- Duplicate imported IDs, existing numeric-ID collisions, invalid uint32 values, and missing numeric IDs stop the import.
+- Example: `node scripts/import-items.mjs --input ./items-export.json --source verified-dump`.
+- To save after reviewing the preview, add `--write`.
+- `data/item-import.example.json` documents the normalized input shape. Its numeric value is illustrative only and is not a real game ID.
+- Texture metadata is retained as a path reference. The importer does not extract, copy, or decode RTTEX files; texture registration and asset validation remain separate steps.
