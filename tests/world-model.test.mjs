@@ -90,7 +90,7 @@ test('round-trips compact block records, native tile flags and world collections
   const world = generateCppStyleWorld('ROUND_TRIP', { random: () => 0 });
   world.tileFlags[8][9] = CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE;
   world.tileVisuals[8][9] = { foreground: 13, background: 27 };
-  const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }] });
+  const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }], trees: [{ seedItemId: 'native_10', x: 8, y: 9, plantedAt: 1000, growTimeMs: 60000 }] });
   const hydrated = hydrateWorldDocument(document);
   assert.deepEqual(hydrated.tiles, world.tiles);
   assert.deepEqual(hydrated.bgTiles, world.bgTiles);
@@ -99,6 +99,8 @@ test('round-trips compact block records, native tile flags and world collections
   assert.deepEqual(hydrated.tileVisuals[8][9], { foreground: 13, background: 27 });
   assert.equal(hydrated.tileFlags[8][9], CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE);
   assert.equal(hydrated.metadata.objects[0].count, 4);
+  assert.equal(hydrated.metadata.trees[0].seedItemId, 'native_10');
+  assert.equal(hydrated.metadata.trees[0].growTimeMs, 60000);
   assert.equal(hydrated.width, 100);
   assert.equal(hydrated.height, 60);
 });
