@@ -604,14 +604,25 @@
           const current=ITEMS[item.id]||{};
           ITEMS[item.id]={
             ...current,name:item.name,type:item.type,description:item.description,
-            category:current.category||item.category||null,
+            // ITEMS.category is reserved for an equipment slot; broad native
+            // catalog category belongs in nativeCategory to avoid treating
+            // every imported block as clothing in inventoryMetaFor().
+            category:current.category??null,nativeCategory:item.category,
             breakable:current.breakable??item.breakable,
             placeable:current.placeable??item.placeable
           };
         }
+        const categoryCounts={};let unknownActionCount=0;
+        for(const item of definitions){
+          categoryCounts[item.category]=(categoryCounts[item.category]||0)+1;
+          if(item.properties?.nativeClassification?.actionTypeKnown!==true)unknownActionCount++;
+        }
+        const categorySummary=Object.entries(categoryCounts)
+          .map(([category,count])=>category+': '+count.toLocaleString('id-ID')).join(' · ');
         status.textContent='Berhasil membaca '+parsed.itemCount.toLocaleString('id-ID')+
           ' item · items.dat v'+parsed.version+' · '+parsed.remainingBytes+
-          ' byte tersisa. Data enum mentah dipertahankan; kategori/perilaku belum ditebak.';
+          ' byte tersisa. Kategori: '+categorySummary+
+          ' · Action Type belum dikenal: '+unknownActionCount+'.';
         renderNativeItemsBrowser();
         renderHotbar();renderNativeToolSelectMenu();
         logMsg('Database native dimuat: '+parsed.itemCount+' item.');
