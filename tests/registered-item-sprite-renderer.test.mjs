@@ -15,8 +15,11 @@ test('returns false for standalone sprites without atlas metadata', () => {
   assert.equal(drawRegisteredItemSprite({ drawImage() {} }, { frame: null }, { width: 32, height: 32 }, 0, 0, 32), false);
 });
 
-test('rejects invalid frame metadata instead of drawing a guessed crop', () => {
-  assert.throws(() => drawRegisteredItemSprite({ drawImage() {} },
+test('falls back safely for invalid frame metadata instead of aborting world rendering', () => {
+  let drawCalls = 0;
+  const ctx = { drawImage() { drawCalls++; } };
+  assert.equal(drawRegisteredItemSprite(ctx,
     { frame: { framesX: 8, framesY: 4, frameX: 8, frameY: 0 } },
-    { width: 256, height: 128 }, 0, 0, 32), /frameX/);
+    { width: 256, height: 128 }, 0, 0, 32), false);
+  assert.equal(drawCalls, 0);
 });
