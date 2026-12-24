@@ -330,6 +330,7 @@
         <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="menuPlayerName">Player</strong><div class="rank-badge" id="menuPlayerRank">PLAYER</div></div></div>
         <div class="menu-list">
           <button class="menu-action" id="menuProfile">👤  PROFILE PEMAIN</button>
+          <button class="menu-action" id="menuPlayerManagement" hidden>🛡️  PLAYER MANAGEMENT</button>
           <button class="menu-action" id="menuInventory">🎒  INVENTORY</button>
           <button class="menu-action" id="menuSettings">⚙️  PENGATURAN KAMERA</button>
           <button class="menu-action" id="menuExit">🚪  KELUAR DARI WORLD</button>
@@ -343,6 +344,20 @@
         <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="profileName">Player</strong><div style="color:#b9ff70">◆ <span id="profileGems">10,000</span> GEMS</div><div class="rank-badge" id="profileRank">PLAYER</div></div></div>
         <div class="rank-panel"><strong>ACCOUNT PERMISSIONS</strong><ul class="rank-permissions" id="profilePermissions"><li>Memuat permission...</li></ul></div>
         <p>World saat ini: <strong id="profileWorld">START</strong></p>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="playerManagementModal">
+    <div class="modal">
+      <div class="modal-header"><span>PLAYER MANAGEMENT</span><button class="modal-close" data-close="playerManagementModal">✕</button></div>
+      <div class="modal-body">
+        <div class="rank-panel"><strong>SERVER-AUTHORITATIVE MANAGEMENT</strong>
+          <p>Daftar pemain, perubahan rank, dan riwayat audit hanya dapat dimuat dari server tepercaya. Perangkat lokal tidak dapat memberi atau mencabut rank.</p>
+        </div>
+        <input id="playerManagementSearch" class="inventory-search" type="search" maxlength="80" placeholder="Cari username pemain..." autocomplete="off">
+        <button class="menu-action" id="playerManagementRefresh" style="width:100%">↻ MUAT DAFTAR PEMAIN</button>
+        <p id="playerManagementStatus" class="vending-status" role="status" aria-live="polite" style="margin-top:10px">Server Player Management belum dikonfigurasi. Semua perubahan rank dinonaktifkan.</p>
+        <div id="playerManagementList" class="native-find-results" style="margin-top:10px"></div>
       </div>
     </div>
   </div>
@@ -385,6 +400,8 @@
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
+    import { PlayerManagementService } from './src/systems/PlayerManagementService.js';
+    const playerManagement = new PlayerManagementService();
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -1831,7 +1848,42 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     };
     document.getElementById('itemTrade').onclick=()=>logMsg('Trade pemain akan tersedia saat fitur multiplayer diaktifkan.');
 
+    const playerManagementButton = document.getElementById('menuPlayerManagement');
+    playerManagementButton.hidden = !hasPlayerPermission(currentPlayerRank().id, 'roles.assign');
+    document.getElementById('playerManagementRefresh').addEventListener('click', loadManagedPlayers);
+    document.getElementById('playerManagementSearch').addEventListener('keydown', event => {
+      if (event.key === 'Enter') loadManagedPlayers();
+    });
+    async function loadManagedPlayers() {
+      const status = document.getElementById('playerManagementStatus');
+      const list = document.getElementById('playerManagementList');
+      status.textContent = 'Menghubungi server Player Management...';
+      list.replaceChildren();
+      try {
+        const result = await playerManagement.listPlayers({
+          query: document.getElementById('playerManagementSearch').value,
+          limit: 50
+        });
+        result.players.forEach(player => {
+          const row = document.createElement('div');
+          row.className = 'native-find-row';
+          const title = document.createElement('strong');
+          title.textContent = String(player.displayName || player.username || player.id || 'Unknown player');
+          const detail = document.createElement('small');
+          detail.textContent = 'Rank: ' + String(player.rankLabel || player.rank || 'Player');
+          row.append(title, detail);
+          list.append(row);
+        });
+        status.textContent = result.players.length
+          ? result.players.length + ' pemain dimuat dari server tepercaya.'
+          : 'Server tidak mengembalikan pemain untuk pencarian ini.';
+      } catch (error) {
+        status.textContent = error.message + ' Rank tidak diubah dan tidak ada data lokal yang dianggap sebagai daftar server.';
+      }
+    }
+
     document.getElementById('btnBurger').onclick = () => document.getElementById('menuModal').classList.add('open');
+    playerManagementButton.onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('playerManagementModal').classList.add('open'); };
     document.getElementById('menuProfile').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('profileModal').classList.add('open'); };
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
     document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('cameraModal').classList.add('open'); };
