@@ -454,3 +454,8 @@ The game boot path now creates an `ItemRegistry` instance and registers successf
 Entries without frame metadata retain the previous behavior: optional `region` crop, then AssetStore, then standalone `SPRITES` fallback. Dirt autotile extraction continues to receive the original decoded dirt texture. Native numeric IDs are registered only when they match the catalog's already-loaded `numericId`; otherwise the runtime registry leaves the native ID unset.
 
 This integration is dormant for the current manifest because its existing entries are individual textures and do not yet define atlas frame grids. That is intentional: no frame grid or `m_frameX/Y` interpretation has been guessed. Add frame metadata only after its source format is confirmed.
+
+
+## Expanded ItemInfo metadata projection (2026-12-24)
+
+Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieInfo`. The projection now preserves declared scalar fields, fixed arrays, grow/drop metadata, animation/effect strings, collision/HP/layer/rarity and Android extension fields. Integer bounds follow declared C++ primitive types; float fields must be finite. Verified numeric-ID matches enrich the existing catalog item with frozen `nativeInfo`, native rarity and non-empty native description. Unknown IDs remain unmapped. This is a validated metadata projection, not a binary ABI serializer or a source of guessed gameplay behavior.

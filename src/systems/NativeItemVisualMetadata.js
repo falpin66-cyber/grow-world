@@ -1,79 +1,24 @@
-/**
- * Verified subset of the public C++ ItemInfo layout used by the renderer.
- * This is a metadata projection, not a byte-for-byte ABI mirror.
- * Numeric database IDs are uint32; PlayerItems inventory IDs are a separate
- * signed-short field and must not be conflated.
- */
-export const CPP_ITEM_ID_MAX = 0xFFFFFFFF;
-export const CPP_ITEM_FRAME_MAX = 0xFF;
-export const CPP_ITEM_LAYER_MIN = -128;
-export const CPP_ITEM_LAYER_MAX = 127;
-export const CPP_ITEM_FLAGS_MIN = -32768;
-export const CPP_ITEM_FLAGS_MAX = 32767;
-export const CPP_ITEM_SERVER_FLAGS_MAX = 0xFFFF;
-
-function int(value, min, max, field) {
-  const n = Number(value);
-  if (!Number.isInteger(n) || n < min || n > max) {
-    throw new RangeError(field + ' di luar rentang field ItemInfo C++.');
-  }
-  return n;
+export const CPP_ITEM_ID_MAX=0xFFFFFFFF, CPP_ITEM_FRAME_MAX=0xFF, CPP_ITEM_LAYER_MIN=-128, CPP_ITEM_LAYER_MAX=127, CPP_ITEM_FLAGS_MIN=-32768, CPP_ITEM_FLAGS_MAX=32767, CPP_ITEM_SERVER_FLAGS_MAX=0xFFFF;
+const I32_MIN=-2147483648,I32_MAX=2147483647;
+function int(v,min,max,k){const n=Number(v);if(!Number.isInteger(n)||n<min||n>max)throw new RangeError(k+' di luar rentang field ItemInfo C++.');return n;}
+function finite(v,k){const n=Number(v);if(!Number.isFinite(n))throw new TypeError(k+' harus angka finite.');return n;}
+function str(v){return v==null?'':String(v);}
+function vec(v,k){v??={};if(typeof v!=='object'||Array.isArray(v))throw new TypeError(k+' harus object.');return Object.freeze({x:finite(v.x??0,k+'.x'),y:finite(v.y??0,k+'.y')});}
+export function normalizeNativeItemVisualMetadata(raw={}){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new TypeError('ItemInfo harus berupa object.');
+ const effects=raw.m_itemEffects??[],pets=raw.m_petName??[],goodies=raw.m_goodieInfo??[],client=raw.m_clientData??[],grow=raw.m_growInfo??{};
+ if(!Array.isArray(effects)||effects.length>8||!Array.isArray(pets)||pets.length>4||!Array.isArray(goodies)||goodies.length>2||!Array.isArray(client)||client.length>15)throw new TypeError('Panjang array ItemInfo melebihi ukuran C++.');
+ if(!grow||typeof grow!=='object'||Array.isArray(grow))throw new TypeError('m_growInfo harus object.');
+ const seeds=grow.m_seed??[];if(!Array.isArray(seeds)||seeds.length>2)throw new TypeError('m_growInfo.m_seed maksimal 2 elemen.');
+ const goodie=goodies.map((g,i)=>{if(!g||typeof g!=='object'||Array.isArray(g))throw new TypeError('m_goodieInfo['+i+'] harus object.');return Object.freeze({m_minCount:int(g.m_minCount??0,0,255,'m_minCount'),m_maxCount:int(g.m_maxCount??0,0,255,'m_maxCount'),m_itemID:int(g.m_itemID??0,0,65535,'m_itemID'),m_chance:finite(g.m_chance??0,'m_chance'),m_flags:int(g.m_flags??0,0,255,'m_flags')});});
+ const gi=Object.freeze({m_seedBaseImageFrame:int(grow.m_seedBaseImageFrame??0,0,255,'seedBase'),m_seedOverlayImageFrame:int(grow.m_seedOverlayImageFrame??0,0,255,'seedOverlay'),m_treeBaseImageFrame:int(grow.m_treeBaseImageFrame??0,0,255,'treeBase'),m_treeOverlayImageFrame:int(grow.m_treeOverlayImageFrame??0,0,255,'treeOverlay'),m_baseColor:int(grow.m_baseColor??0,0,CPP_ITEM_ID_MAX,'baseColor'),m_overlayColor:int(grow.m_overlayColor??0,0,CPP_ITEM_ID_MAX,'overlayColor'),m_seed:Object.freeze([0,1].map(i=>int(seeds[i]??0,0,65535,'seed['+i+']'))),m_secondsRequiredToBloom:int(grow.m_secondsRequiredToBloom??0,0,CPP_ITEM_ID_MAX,'secondsRequiredToBloom'),m_maxFruit:int(grow.m_maxFruit??0,I32_MIN,I32_MAX,'maxFruit'),m_growMultiplier:int(grow.m_growMultiplier??0,0,255,'growMultiplier'),m_BountifulSeed:int(grow.m_BountifulSeed??0,0,65535,'BountifulSeed'),m_BountifulChance:finite(grow.m_BountifulChance??0,'BountifulChance')});
+ const out={m_itemID:int(raw.m_itemID??0,0,CPP_ITEM_ID_MAX,'m_itemID'),m_type:int(raw.m_type??0,-32768,32767,'m_type'),m_material:int(raw.m_material??0,I32_MIN,I32_MAX,'m_material'),m_element:int(raw.m_element??0,I32_MIN,I32_MAX,'m_element'),m_displayName:str(raw.m_displayName),m_checksumOfFile:int(raw.m_checksumOfFile??0,0,CPP_ITEM_ID_MAX,'checksum'),m_fileName:str(raw.m_fileName),m_visualEffect:int(raw.m_visualEffect??0,I32_MIN,I32_MAX,'visualEffect'),m_cook:int(raw.m_cook??0,I32_MIN,I32_MAX,'cook'),m_frameX:int(raw.m_frameX??0,0,255,'frameX'),m_frameY:int(raw.m_frameY??0,0,255,'frameY'),m_imageStorage:int(raw.m_imageStorage??0,0,CPP_ITEM_ID_MAX,'imageStorage'),m_layer:int(raw.m_layer??0,-128,127,'layer'),m_collisionType:int(raw.m_collisionType??0,I32_MIN,I32_MAX,'collisionType'),m_hp:int(raw.m_hp??0,-128,127,'hp'),m_flags:int(raw.m_flags??0,-32768,32767,'flags'),m_flags2:int(raw.m_flags2??0,I32_MIN,I32_MAX,'flags2'),m_clientData:Object.freeze(Array.from({length:15},(_,i)=>int(client[i]??0,I32_MIN,I32_MAX,'clientData['+i+']'))),m_serverFlags:int(raw.m_serverFlags??0,0,65535,'serverFlags'),m_secondsToHeal:int(raw.m_secondsToHeal??0,I32_MIN,I32_MAX,'secondsToHeal'),m_bodyPart:int(raw.m_bodyPart??0,0,CPP_ITEM_ID_MAX,'bodyPart'),m_growInfo:gi,m_rarity:int(raw.m_rarity??0,-32768,32767,'rarity'),m_maxCanHold:int(raw.m_maxCanHold??0,0,255,'maxCanHold'),m_extraString:str(raw.m_extraString),m_extraStringChecksum:int(raw.m_extraStringChecksum??0,I32_MIN,I32_MAX,'extraStringChecksum'),m_effectTimeMS:int(raw.m_effectTimeMS??0,I32_MIN,I32_MAX,'effectTimeMS'),m_description:str(raw.m_description),m_playmodID:int(raw.m_playmodID??0,0,CPP_ITEM_ID_MAX,'playmodID'),m_minimum_protocol:int(raw.m_minimum_protocol??0,0,CPP_ITEM_ID_MAX,'minimum_protocol'),m_recycleValue:int(raw.m_recycleValue??0,I32_MIN,I32_MAX,'recycleValue'),m_petName:Object.freeze(Array.from({length:4},(_,i)=>str(pets[i]))),m_goodieInfo:Object.freeze([0,1].map(i=>goodie[i]??Object.freeze({m_minCount:0,m_maxCount:0,m_itemID:0,m_chance:0,m_flags:0}))),m_antiHackChecksum:int(raw.m_antiHackChecksum??0,0,CPP_ITEM_ID_MAX,'antiHackChecksum'),m_itemEffects:Object.freeze(Array.from({length:8},(_,i)=>str(effects[i]))),m_numEffects:int(raw.m_numEffects??effects.length,0,8,'numEffects'),m_renderFx:int(raw.m_renderFx??0,I32_MIN,I32_MAX,'renderFx'),m_animFrames:str(raw.m_animFrames),m_animFrames2:str(raw.m_animFrames2),m_secondaryTexture:str(raw.m_secondaryTexture),m_layer2Coords:vec(raw.m_layer2Coords,'layer2Coords'),AutoBreakerActionEnabled:Boolean(raw.AutoBreakerActionEnabled??false),m_lightsourceRange:int(raw.m_lightsourceRange??0,I32_MIN,I32_MAX,'lightsourceRange'),m_pveTechParticle:Boolean(raw.m_pveTechParticle??false),m_pveParticleID:int(raw.m_pveParticleID??0,I32_MIN,I32_MAX,'pveParticleID'),m_pveParticleColorR:int(raw.m_pveParticleColorR??0,I32_MIN,I32_MAX,'pveParticleColorR'),m_pveParticleColorG:int(raw.m_pveParticleColorG??0,I32_MIN,I32_MAX,'pveParticleColorG'),m_pveParticleColorB:int(raw.m_pveParticleColorB??0,I32_MIN,I32_MAX,'pveParticleColorB'),m_pveParticleSpeedX:int(raw.m_pveParticleSpeedX??0,I32_MIN,I32_MAX,'pveParticleSpeedX'),m_pveParticleSpeedY:int(raw.m_pveParticleSpeedY??0,I32_MIN,I32_MAX,'pveParticleSpeedY'),m_pveParticleSoundOn:Boolean(raw.m_pveParticleSoundOn??false),m_pveParticlePosOffsetX:int(raw.m_pveParticlePosOffsetX??0,I32_MIN,I32_MAX,'pveParticlePosOffsetX'),m_pveParticlePosOffsetY:int(raw.m_pveParticlePosOffsetY??0,I32_MIN,I32_MAX,'pveParticlePosOffsetY'),m_TileRange:int(raw.m_TileRange??0,I32_MIN,I32_MAX,'TileRange'),m_PileSize:int(raw.m_PileSize??0,I32_MIN,I32_MAX,'PileSize'),m_extraSlots:Object.freeze(Array.from({length:9},(_,i)=>int(raw.m_extraSlots?.[i]??0,I32_MIN,I32_MAX,'extraSlots['+i+']'))),m_CustomizedPunchInfoStr:str(raw.m_CustomizedPunchInfoStr)};
+ return Object.freeze(out);
 }
-function finite(value, field) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) throw new TypeError(field + ' harus angka finite.');
-  return n;
-}
-function string(value) {
-  return value == null ? '' : String(value);
-}
-
-/** Normalize the verified ItemInfo fields relevant to catalog/render linkage. */
-export function normalizeNativeItemVisualMetadata(raw = {}) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new TypeError('ItemInfo harus berupa object.');
-  }
-  const coords = raw.m_layer2Coords ?? {};
-  if (typeof coords !== 'object' || Array.isArray(coords)) {
-    throw new TypeError('m_layer2Coords harus berupa object.');
-  }
-  return Object.freeze({
-    m_itemID: int(raw.m_itemID ?? 0, 0, CPP_ITEM_ID_MAX, 'm_itemID'),
-    m_displayName: string(raw.m_displayName),
-    m_checksumOfFile: int(raw.m_checksumOfFile ?? 0, 0, CPP_ITEM_ID_MAX, 'm_checksumOfFile'),
-    m_fileName: string(raw.m_fileName),
-    m_frameX: int(raw.m_frameX ?? 0, 0, CPP_ITEM_FRAME_MAX, 'm_frameX'),
-    m_frameY: int(raw.m_frameY ?? 0, 0, CPP_ITEM_FRAME_MAX, 'm_frameY'),
-    m_imageStorage: int(raw.m_imageStorage ?? 0, 0, CPP_ITEM_ID_MAX, 'm_imageStorage'),
-    m_layer: int(raw.m_layer ?? 0, CPP_ITEM_LAYER_MIN, CPP_ITEM_LAYER_MAX, 'm_layer'),
-    m_collisionType: int(raw.m_collisionType ?? 0, -2147483648, 2147483647, 'm_collisionType'),
-    m_hp: int(raw.m_hp ?? 0, -128, 127, 'm_hp'),
-    m_flags: int(raw.m_flags ?? 0, CPP_ITEM_FLAGS_MIN, CPP_ITEM_FLAGS_MAX, 'm_flags'),
-    m_flags2: int(raw.m_flags2 ?? 0, -2147483648, 2147483647, 'm_flags2'),
-    m_serverFlags: int(raw.m_serverFlags ?? 0, 0, CPP_ITEM_SERVER_FLAGS_MAX, 'm_serverFlags'),
-    m_rarity: int(raw.m_rarity ?? 0, CPP_ITEM_FLAGS_MIN, CPP_ITEM_FLAGS_MAX, 'm_rarity'),
-    m_maxCanHold: int(raw.m_maxCanHold ?? 0, 0, CPP_ITEM_FRAME_MAX, 'm_maxCanHold'),
-    m_description: string(raw.m_description),
-    m_secondaryTexture: string(raw.m_secondaryTexture),
-    m_layer2Coords: Object.freeze({
-      x: finite(coords.x ?? 0, 'm_layer2Coords.x'),
-      y: finite(coords.y ?? 0, 'm_layer2Coords.y')
-    })
-  });
-}
-
-/**
- * Join a native ItemInfo record to an existing local catalog item by the
- * catalog's verified numericId. Never creates a catalog entry or guesses IDs.
- */
-export function resolveNativeItemInfoForCatalog(catalog, raw) {
-  if (!catalog || typeof catalog.get !== 'function') {
-    throw new TypeError('ItemCatalog tidak valid.');
-  }
-  const info = normalizeNativeItemVisualMetadata(raw);
-  const item = catalog.get(info.m_itemID);
-  if (!item) {
-    return Object.freeze({ status: 'unmapped_numeric_id', numericId: info.m_itemID, item: null, nativeInfo: info });
-  }
-  return Object.freeze({ status: 'matched', numericId: info.m_itemID, item, nativeInfo: info });
+export function resolveNativeItemInfoForCatalog(catalog,raw){
+ if(!catalog||typeof catalog.get!=='function'||typeof catalog.register!=='function')throw new TypeError('ItemCatalog tidak valid.');
+ const info=normalizeNativeItemVisualMetadata(raw),item=catalog.get(info.m_itemID);
+ if(!item)return Object.freeze({status:'unmapped_numeric_id',numericId:info.m_itemID,item:null,nativeInfo:info});
+ const enriched=catalog.register({...item,rarity:info.m_rarity,description:info.m_description||item.description,nativeInfo:info},{replace:true});
+ return Object.freeze({status:'matched',numericId:info.m_itemID,item:enriched,nativeInfo:info});
 }

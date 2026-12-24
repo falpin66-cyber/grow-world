@@ -34,6 +34,7 @@ export function normalizeItemDefinition(raw = {}) {
     breakable: raw.breakable !== false, placeable: raw.placeable !== false,
     rarity: Number.isFinite(Number(raw.rarity)) ? Math.max(0, Number(raw.rarity)) : 0,
     price, source: String(raw.source ?? 'local'),
+    nativeInfo: raw.nativeInfo && typeof raw.nativeInfo === 'object' && !Array.isArray(raw.nativeInfo) ? Object.freeze({ ...raw.nativeInfo }) : null,
     properties: raw.properties && typeof raw.properties === 'object' && !Array.isArray(raw.properties)
       ? { ...raw.properties } : {}
   });
