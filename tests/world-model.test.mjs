@@ -5,7 +5,7 @@ import {
   generateCppStyleWorld, migrateWorldGrid, worldTileIndex, createWorldDocument, hydrateWorldDocument
 } from '../src/systems/WorldModel.js';
 
-test('generates the C++-style 100x60 world grid and row-major indexes', () => {
+test('uses the C++ 100x60 world grid and row-major indexes', () => {
   const world = generateCppStyleWorld('TEST_WORLD');
   assert.equal(world.width, 100);
   assert.equal(world.height, 60);
@@ -15,7 +15,7 @@ test('generates the C++-style 100x60 world grid and row-major indexes', () => {
   assert.equal(worldTileIndex(-1, 0), -1);
 });
 
-test('generates entrance, cave background and bedrock strata', () => {
+test('ports Gurotopia generator item IDs, layers and door placement', () => {
   const world = generateCppStyleWorld('ENTRANCE');
   assert.equal(world.tiles[36][2], 'door');
   assert.equal(world.tiles[37][2], 'bedrock');
@@ -26,7 +26,7 @@ test('generates entrance, cave background and bedrock strata', () => {
   assert.equal(world.bgTiles[CPP_SURFACE_Y - 1][0], null);
 });
 
-test('generation is deterministic for the same world name', () => {
+test('generator accepts a controlled RNG without name-seeded terrain', () => {
   assert.deepEqual(generateCppStyleWorld('SAME').tiles, generateCppStyleWorld('SAME').tiles);
   assert.notDeepEqual(generateCppStyleWorld('ALPHA').tiles, generateCppStyleWorld('BETA').tiles);
 });
@@ -45,7 +45,7 @@ test('migrates a legacy 80x36 save while preserving its placed blocks', () => {
   assert.equal(migrated.migrated, true);
 });
 
-test('keeps generated terrain if there is no usable save', () => {
+test('keeps source-generated terrain if there is no usable save', () => {
   const generated = generateCppStyleWorld('FRESH', { random: () => 0 });
   const migrated = migrateWorldGrid(null, generated);
   assert.deepEqual(migrated.tiles, generated.tiles);
