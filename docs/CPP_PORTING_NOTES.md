@@ -560,3 +560,22 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - World Select shows the current session rank beside the player name.
 - In-game menu/profile displays the normalized rank and its permission list from `PlayerRankSystem.js`.
 - No client-side rank editor or self-promotion command is exposed. The local prototype stores users in browser storage and is not secure; rank assignment must move to trusted server-side account administration before public multiplayer.
+
+
+## Player Management service boundary
+
+- `src/systems/PlayerManagementService.js` defines a transport-injected boundary for
+  player listing, player lookup, rank assignment/revocation, and rank history.
+- The service has no Local Storage fallback. If a trusted server adapter is not
+  configured, every operation fails closed instead of pretending that a rank
+  change succeeded.
+- Rank changes are sent to the server and the server response is returned
+  unchanged. The client does not decide whether an actor may grant a rank.
+- The server must authenticate the actor, check `roles.assign`, enforce the
+  rank hierarchy (including Owner/Co-Owner rules), validate target accounts,
+  perform the mutation transactionally, and write an immutable audit record.
+  It must also enforce rate limits and return explicit forbidden/validation
+  errors. Client-side rank badges and permission checks are presentation only.
+- The list/history methods validate response shapes and normalize pagination.
+  These methods are a client integration contract, not a deployed backend;
+  no live Player Management server is configured yet.
