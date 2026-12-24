@@ -1838,7 +1838,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const equippedNow=wearable&&equipped[equipSlot]===id;
       action.textContent=wearable?(equippedNow?'LEPAS ITEM':'PAKAI ITEM'):(hotbarIds.includes(id)?'PILIH SLOT ITEM':'PASANG KE HOTBAR');
       action.addEventListener('click',()=>{
-        if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
+        if(wearable){equipped[equipSlot]=equippedNow?null:id;resetPunchChain();logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
         else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);persistPlayerQuickbar();setInventoryDrawerOpen(false);}
         else {nativeToolSelectState = assignNativeQuickSlot(syncNativeInventoryState(), id, selectedSlot);hotbarIds[selectedSlot]=id;syncNativeInventoryState();persistPlayerQuickbar();logMsg('Hotbar diisi: '+meta.name);}
         renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);renderProfileAvatar();openInventory();
