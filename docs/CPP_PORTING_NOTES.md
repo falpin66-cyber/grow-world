@@ -513,3 +513,9 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - Vending Machine prototype stores stock, per-item World Lock price, and seller earnings by world tile. Tap opens buy view. Owner configuration uses the Wrench; the machine requires a World-Locked world.
 - Machine state is included in world save. This is a local single-player prototype; multiplayer transactions must move to a server-authoritative backend.
 - Vending Machine native ID 2978 is listed in the public World Planner item record. No proprietary texture is bundled; current renderer fallback is used until a permitted texture is registered.
+
+
+### Block finder allowlist
+
+- The native finder uses an explicit allowlist of action types treated as world tiles. Known enum values such as Fist, Wrench, Gems, Achievement, Profile, Seed, Clothes, and Ticket are not treated as blocks.
+- Unrecognized or not-yet-audited action types remain excluded from block search. This prevents a complete enum table from being mistaken for a complete placeable-item classification.

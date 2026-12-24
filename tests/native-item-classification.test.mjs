@@ -18,6 +18,9 @@ test("classifies common item families without relying on display names",()=>{
   assert.equal(resolveNativeItemClassification({actionType:3,collisionType:1}).category,"lock");
   assert.equal(resolveNativeItemClassification({actionType:19,collisionType:0}).category,"seed");
   assert.equal(resolveNativeItemClassification({actionType:20,collisionType:0}).category,"clothing");
+  assert.equal(resolveNativeItemClassification({actionType:62,collisionType:0}).isTileLike,true);
+  assert.equal(resolveNativeItemClassification({actionType:40,collisionType:0}).isTileLike,false);
+  assert.equal(resolveNativeItemClassification({actionType:64,collisionType:0}).isTileLike,true);
 });
 
 test("preserves unknown action and collision values without guessing",()=>{
@@ -27,6 +30,7 @@ test("preserves unknown action and collision values without guessing",()=>{
   assert.equal(result.actionTypeName,null);
   assert.equal(result.collisionTypeKnown,false);
   assert.equal(result.collisionTypeName,null);
+  assert.equal(resolveNativeItemClassification({actionType:30,collisionType:0}).isTileLike,false);
 });
 
 test("keeps foreground flag separate from the action type layer",()=>{
