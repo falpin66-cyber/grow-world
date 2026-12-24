@@ -16,7 +16,7 @@ test('uses the C++ 100x60 world grid and row-major indexes', () => {
 });
 
 test('ports Gurotopia generator item IDs, layers and door placement', () => {
-  const world = generateCppStyleWorld('ENTRANCE');
+  const world = generateCppStyleWorld('ENTRANCE', { random: () => 0 });
   assert.equal(world.tiles[36][2], 'door');
   assert.equal(world.tiles[37][2], 'bedrock');
   assert.equal(world.tiles[36][1], null);
@@ -27,12 +27,15 @@ test('ports Gurotopia generator item IDs, layers and door placement', () => {
 });
 
 test('generator accepts a controlled RNG without name-seeded terrain', () => {
-  assert.deepEqual(generateCppStyleWorld('SAME').tiles, generateCppStyleWorld('SAME').tiles);
-  assert.notDeepEqual(generateCppStyleWorld('ALPHA').tiles, generateCppStyleWorld('BETA').tiles);
+  const a = generateCppStyleWorld('ALPHA', { random: () => 0 });
+  const b = generateCppStyleWorld('BETA', { random: () => 0 });
+  assert.deepEqual(a.tiles, b.tiles);
+  assert.equal(a.tiles[36][2], 'door');
+  assert.equal(a.generator, 'gurotopia.generate_world');
 });
 
 test('migrates a legacy 80x36 save while preserving its placed blocks', () => {
-  const generated = generateCppStyleWorld('MIGRATION');
+  const generated = generateCppStyleWorld('MIGRATION', { random: () => 0 });
   const oldTiles = Array.from({ length: 36 }, () => Array(80).fill(null));
   const oldBg = Array.from({ length: 36 }, () => Array(80).fill(null));
   oldTiles[10][12] = 'brick';
