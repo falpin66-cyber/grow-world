@@ -501,8 +501,101 @@
       dirtStatus: 'PENDING',
       dirtSize: '0 x 0',
       dirtError: 'none',
-      replacedDirt: false
+      replacedDirt: false,
+      assetStore: 'PENDING', assetStoreItems: 0, assetStoreSheets: 0, assetStoreError: 'none'
     };
+
+    const ASSET_CONFIG = {
+      manifestUrl: './assets/items.json', atlasDir: './assets/textures/', itemPngDir: './assets/items/',
+      tileSize: 32, mode: 'auto', preferAssetStoreForAutoTiles: false, idOverrides: {}
+    };
+    let uiRefreshTimer = null;
+    function scheduleUiRefresh() {
+      if (uiRefreshTimer) return;
+      uiRefreshTimer = requestAnimationFrame(() => {
+        uiRefreshTimer = null; renderHotbar();
+        if (document.getElementById('inventoryDrawer')?.classList.contains('open')) openInventory();
+        if (document.getElementById('shopModal')?.classList.contains('open')) openShop();
+      });
+    }
+    const AssetStore = (() => {
+      const metaById=new Map(), idByName=new Map(), imgCache=new Map(), pendingLoad=new Map(), brokenUrls=new Set();
+      let ready=false, onAssetLoaded=()=>{};
+      function normalizeItem(raw,key) {
+        const id=Number(raw.id??raw.item_id??key);
+        return {id,name:String(raw.name??`Item #${id}`),texture:raw.texture??raw.texture_file??raw.sheet??null,
+          tx:Number(raw.tx??raw.texture_x??raw.x??0),ty:Number(raw.ty??raw.texture_y??raw.y??0),
+          w:Number(raw.w??raw.width??0)||0,h:Number(raw.h??raw.height??0)||0,
+          src:raw.src??raw.icon??raw.png??raw.file??null,spreadType:Number(raw.spread_type??raw.spreadType??0)};
+      }
+      function resolveId(item) {
+        if(typeof item==='number'&&Number.isFinite(item))return item;
+        if(typeof item==='string') {
+          if(ASSET_CONFIG.idOverrides[item]!==undefined)return Number(ASSET_CONFIG.idOverrides[item]);
+          const key=item.toLowerCase();if(idByName.has(key))return idByName.get(key);
+          const local=ITEMS[item]?.name;if(local&&idByName.has(local.toLowerCase()))return idByName.get(local.toLowerCase());
+          if(/^\d+$/.test(item))return Number(item);
+        }
+        return -1;
+      }
+      function atlasUrl(name) {
+        if(!name)return null;
+        if(/^(https?:|\.\/|\/|data:)/.test(name))return name;
+        return ASSET_CONFIG.atlasDir+name.replace(/\.rttex$/i,'.png');
+      }
+      function singleUrl(meta,id) {
+        if(meta?.src){if(/^(https?:|\.\/|\/|data:)/.test(meta.src))return meta.src;return ASSET_CONFIG.itemPngDir+meta.src;}
+        return `${ASSET_CONFIG.itemPngDir}${id}.png`;
+      }
+      function loadImage(url) {
+        if(!url)return Promise.resolve(null);
+        if(imgCache.has(url))return Promise.resolve(imgCache.get(url));
+        if(brokenUrls.has(url))return Promise.resolve(null);
+        if(pendingLoad.has(url))return pendingLoad.get(url);
+        const p=new Promise(resolve=>{
+          const img=new Image();img.decoding='async';
+          img.onload=()=>{imgCache.set(url,img);pendingLoad.delete(url);DIAG.assetStoreSheets=imgCache.size;onAssetLoaded(url);resolve(img);};
+          img.onerror=()=>{brokenUrls.add(url);pendingLoad.delete(url);resolve(null);};img.src=url;
+        });
+        pendingLoad.set(url,p);return p;
+      }
+      async function init(options={}) {
+        if(options.onAssetLoaded)onAssetLoaded=options.onAssetLoaded;
+        metaById.clear();idByName.clear();DIAG.assetStore='LOADING...';DIAG.assetStoreError='none';
+        try {
+          const res=await fetch(ASSET_CONFIG.manifestUrl+'?v='+Date.now());if(!res.ok)throw new Error(`HTTP ${res.status}`);
+          const data=await res.json();
+          const list=Array.isArray(data)?data:Array.isArray(data.items)?data.items:Object.entries(data).map(([k,v])=>({...v,id:v.id??k}));
+          for(const entry of list){if(!entry||typeof entry!=='object')continue;const meta=normalizeItem(entry,entry.id);
+            if(!Number.isFinite(meta.id)||meta.id<=0)continue;metaById.set(meta.id,meta);
+            const name=meta.name.toLowerCase();if(!idByName.has(name)||meta.id<idByName.get(name))idByName.set(name,meta.id);}
+          const preload=new Set();if(ASSET_CONFIG.mode!=='single')for(const meta of metaById.values()){
+            if(meta.texture&&preload.size<4)preload.add(atlasUrl(meta.texture));}
+          await Promise.all([...preload].map(loadImage));
+          ready=true;DIAG.assetStore='LOADED OK';DIAG.assetStoreItems=metaById.size;DIAG.assetStoreSheets=imgCache.size;return true;
+        } catch(err){ready=false;DIAG.assetStore='FALLBACK / MISSING';DIAG.assetStoreItems=0;DIAG.assetStoreError=err.message;return false;}
+      }
+      function drawItem(target,item,dx,dy,dw,dh=dw,opts={}) {
+        if(!ready)return false;const id=resolveId(item);if(id<=0)return false;const meta=metaById.get(id),ts=ASSET_CONFIG.tileSize;
+        if(ASSET_CONFIG.mode!=='single'&&meta?.texture) {
+          const url=atlasUrl(meta.texture),img=imgCache.get(url);
+          if(img?.complete&&img.naturalWidth>0){const sw=meta.w||ts,sh=meta.h||ts,sx=(meta.tx+(opts.colOffset||0))*ts,sy=(meta.ty+(opts.rowOffset||0))*ts;
+            if(sx>=0&&sy>=0&&sx+sw<=img.naturalWidth&&sy+sh<=img.naturalHeight){target.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);return true;}}
+          else loadImage(url);
+        }
+        if(ASSET_CONFIG.mode!=='atlas'){const url=singleUrl(meta,id),img=imgCache.get(url);
+          if(img?.complete&&img.naturalWidth>0){target.drawImage(img,dx,dy,dw,dh);return true;}loadImage(url);}
+        return false;
+      }
+      function clearCache(){imgCache.clear();brokenUrls.clear();pendingLoad.clear();}
+      return {init,drawItem,resolveId,clearCache,getMeta:item=>metaById.get(resolveId(item))??null,isReady:()=>ready};
+    })();
+    function drawItemSprite(target,id,dx,dy,dw,dh=dw,opts={}) {
+      if(!target||!id)return false;const smooth=target.imageSmoothingEnabled;target.imageSmoothingEnabled=false;
+      if(AssetStore.drawItem(target,id,dx,dy,dw,dh,opts)){target.imageSmoothingEnabled=smooth;return true;}
+      if(SPRITES[id]){target.drawImage(SPRITES[id],dx,dy,dw,dh);target.imageSmoothingEnabled=smooth;return true;}
+      target.imageSmoothingEnabled=smooth;return false;
+    }
 
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
@@ -830,6 +923,9 @@ Raw dirt.rttex: ${DIAG.dirtSize}
 Seamless core used: ${dirtPack?.usedSourceTexture ? 'YES (cleaned)' : 'FALLBACK'}
 Replaced procedural sprite: ${DIAG.replacedDirt ? 'YES' : 'NO'}
 Error: ${DIAG.dirtError}
+AssetStore: ${DIAG.assetStore}
+AssetStore items: ${DIAG.assetStoreItems} (Images loaded: ${DIAG.assetStoreSheets})
+AssetStore error: ${DIAG.assetStoreError}
 ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n- ') : ''}`;
 
       drawPreviewCanvas('diagCanvasDirtTop', SPRITES.dirt_grass || SPRITES.dirt);
@@ -857,7 +953,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         c.width = 32; c.height = 32;
         const g = c.getContext('2d');
         g.imageSmoothingEnabled = false;
-        if (SPRITES[id]) g.drawImage(SPRITES[id], 0, 0, 32, 32);
+        drawItemSprite(g, id, 0, 0, 32, 32);
         slot.appendChild(c);
 
         if (id !== 'fist' && id !== 'wrench') {
@@ -888,7 +984,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         c.width = 32; c.height = 32;
         const g = c.getContext('2d');
         g.imageSmoothingEnabled = false;
-        if (SPRITES[id]) g.drawImage(SPRITES[id], 0, 0, 32, 32);
+        drawItemSprite(g, id, 0, 0, 32, 32);
 
         const nm = document.createElement('div');
         nm.className = 'name';
@@ -931,7 +1027,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         c.width = 32; c.height = 32;
         const g = c.getContext('2d');
         g.imageSmoothingEnabled = false;
-        if (SPRITES[s.id]) g.drawImage(SPRITES[s.id], 0, 0, 32, 32);
+        drawItemSprite(g, s.id, 0, 0, 32, 32);
 
         const nm = document.createElement('div');
         nm.className = 'name';
@@ -1090,9 +1186,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       updateDiagnosticsUI();
     };
     document.getElementById('btnReloadAssets').onclick = async () => {
-      logMsg('Reloading AutoTile & texture-registry.json...');
-      await loadAutoTileModule();
-      await loadAllFromRegistry();
+      logMsg('Reloading AutoTile, texture-registry.json & AssetStore...');
+      await loadAutoTileModule(); await loadAllFromRegistry();
+      AssetStore.clearCache(); await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
+      scheduleUiRefresh(); updateDiagnosticsUI();
     };
 
     const drawer=document.getElementById('inventoryDrawer');
@@ -1407,29 +1504,27 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const ex=Math.min(WORLD_W-1,Math.ceil((camX+viewW)/T)+1);
       const sy=Math.max(0,Math.floor(camY/T)-1);
       const ey=Math.min(WORLD_H-1,Math.ceil((camY+viewH)/T)+1);
+      ctx.imageSmoothingEnabled=false;
       for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
-        const bgId=bgTiles[y][x];if(!bgId)continue;
-        if(bgId==='cave_bg'&&autoTileMod&&caveVariants)autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
-        else if(SPRITES[bgId])ctx.drawImage(SPRITES[bgId],x*T,y*T,T,T);
+        const id=bgTiles[y][x];if(!id)continue;
+        if(id==='cave_bg'&&autoTileMod&&caveVariants&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)
+          autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
+        else drawItemSprite(ctx,id,x*T,y*T,T,T);
       }
       for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
         const id=tiles[y][x];if(!id)continue;
         if(id==='dirt'){
-          if(autoTileMod&&dirtPack)autoTileMod.drawAutoDirt(ctx,tiles,x,y,T,dirtPack,WORLD_W,WORLD_H);
-          else if(SPRITES.dirt_grass&&(y===0||!tiles[y-1][x]||tiles[y-1][x]==='door'))ctx.drawImage(SPRITES.dirt_grass,x*T,y*T,T,T);
-          else if(SPRITES.dirt)ctx.drawImage(SPRITES.dirt,x*T,y*T,T,T);
-        }else if(id==='door'&&SPRITES.door){
-          const doorW=T*1.34,doorH=T*1.55;
-          ctx.drawImage(SPRITES.door,x*T+(T-doorW)/2,y*T+T-doorH,doorW,doorH);
-        }else if(SPRITES[id])ctx.drawImage(SPRITES[id],x*T,y*T,T,T);
+          if(autoTileMod&&dirtPack&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)autoTileMod.drawAutoDirt(ctx,tiles,x,y,T,dirtPack,WORLD_W,WORLD_H);
+          else if(!AssetStore.drawItem(ctx,'dirt',x*T,y*T,T,T)){
+            if(SPRITES.dirt_grass&&(y===0||!tiles[y-1][x]||tiles[y-1][x]==='door'))ctx.drawImage(SPRITES.dirt_grass,x*T,y*T,T,T);
+            else if(SPRITES.dirt)ctx.drawImage(SPRITES.dirt,x*T,y*T,T,T);
+          }
+        }else if(id==='door'){
+          const dw=T*1.34,dh=T*1.55;drawItemSprite(ctx,'door',x*T+(T-dw)/2,y*T+T-dh,dw,dh);
+        }else drawItemSprite(ctx,id,x*T,y*T,T,T);
       }
-      // Extend the bedrock visually to the bottom edge of the viewport.
-      const bedrockY=(WORLD_H-3)*T;
-      if(SPRITES.bedrock){
-        const bottomWorld=camY+viewH;
-        for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)
-          ctx.drawImage(SPRITES.bedrock,x*T,y*T,T,T);
-      }
+      const bottomWorld=camY+viewH;
+      for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)drawItemSprite(ctx,'bedrock',x*T,y*T,T,T);
       const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
       const jumping=anim.state==='jump'||anim.state==='land';
       const actionState=anim.state==='break'||anim.state==='place'||anim.state==='place2';
@@ -1456,12 +1551,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         }
       }
       ctx.save();ctx.translate(footX,footY);ctx.scale(player.facing||1,1);
-      if(equipped.back&&SPRITES[equipped.back])ctx.drawImage(SPRITES[equipped.back],-13,-player.h+6,26,24);
-      if(equipped.hair&&SPRITES[equipped.hair])ctx.drawImage(SPRITES[equipped.hair],-11,-player.h-4,22,12);
-      if(equipped.shirt&&SPRITES[equipped.shirt])ctx.drawImage(SPRITES[equipped.shirt],-10,-player.h+12,20,12);
-      if(equipped.pants&&SPRITES[equipped.pants])ctx.drawImage(SPRITES[equipped.pants],-8,-player.h+22,16,8);
-      if(equipped.shoes&&SPRITES[equipped.shoes])ctx.drawImage(SPRITES[equipped.shoes],-9,-player.h+27,18,5);
-      if(equipped.hand&&SPRITES[equipped.hand])ctx.drawImage(SPRITES[equipped.hand],5,-player.h+15,16,16);
+      if(equipped.back)drawItemSprite(ctx,equipped.back,-13,-player.h+6,26,24);
+      if(equipped.hair)drawItemSprite(ctx,equipped.hair,-11,-player.h-4,22,12);
+      if(equipped.shirt)drawItemSprite(ctx,equipped.shirt,-10,-player.h+12,20,12);
+      if(equipped.pants)drawItemSprite(ctx,equipped.pants,-8,-player.h+22,16,8);
+      if(equipped.shoes)drawItemSprite(ctx,equipped.shoes,-9,-player.h+27,18,5);
+      if(equipped.hand)drawItemSprite(ctx,equipped.hand,5,-player.h+15,16,16);
       ctx.restore();
       // Soft pixel-dust puffs in world space, fading after each punch.
       const particleNow=performance.now();
@@ -1519,6 +1614,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     await loadAutoTileModule();
     renderHotbar();
     await loadAllFromRegistry();
+    await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
+    renderHotbar(); updateDiagnosticsUI();
     loop();
   </script>
 </body>
