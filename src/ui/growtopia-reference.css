@@ -601,7 +601,7 @@ body.hide-game-ui #diagPanel { display:none !important; }
 /* Player profile: avatar, rank and honest local-session state. */
 #profileModal .profile-card-expanded { align-items:center; gap:13px; padding:13px; }
 #profileModal .profile-avatar { overflow:hidden; width:72px; height:72px; flex:0 0 72px; }
-#profileModal .profile-avatar img { display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
+#profileModal .profile-avatar canvas { display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
 #profileModal .profile-identity { min-width:0; display:grid; gap:4px; }
 #profileModal .profile-identity strong { overflow-wrap:anywhere; font-size:15px; }
 #profileModal .profile-gems { color:#b9ff70; font-size:12px; font-weight:900; }
