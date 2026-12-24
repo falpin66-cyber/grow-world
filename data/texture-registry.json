@@ -8,7 +8,8 @@
       "key": "dirt",
       "localItemId": "dirt",
       "texture": "./assets/items/tiles/dirt.rttex",
-      "flipY": true
+      "flipY": true,
+      "nativeItemId": 2
     },
     {
       "key": "world_lock",

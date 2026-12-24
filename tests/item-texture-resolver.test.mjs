@@ -48,3 +48,25 @@ test('reports missing texture separately from unknown item', () => {
   assert.equal(getItemTextureStatus(catalog, 'grass').status, 'missing_texture');
   assert.equal(getItemTextureStatus(catalog, 'not_here').status, 'unknown_item');
 });
+
+test('validates optional native numeric ID against catalog without remapping', () => {
+  const catalog = createItemCatalog([{ id: 'dirt', numericId: 2 }]);
+  const ok = resolveItemTextureRegistry(catalog, { items: [
+    { key: 'dirt', localItemId: 'dirt', nativeItemId: 2, texture: './assets/dirt.rttex' }
+  ]});
+  assert.equal(ok.resolved, 1);
+  assert.equal(catalog.get('dirt').numericId, 2);
+  const mismatch = resolveItemTextureRegistry(catalog, { items: [
+    { key: 'wrong', localItemId: 'dirt', nativeItemId: 3, texture: './assets/wrong.rttex' }
+  ]});
+  assert.equal(mismatch.resolved, 0);
+  assert.equal(mismatch.unresolved[0].reason, 'native_item_id_mismatch');
+  assert.equal(catalog.get('dirt').numericId, 2);
+});
+
+test('rejects invalid native item IDs in texture registry', () => {
+  const catalog = createItemCatalog([{ id: 'dirt', numericId: 2 }]);
+  assert.throws(() => resolveItemTextureRegistry(catalog, { items: [
+    { key: 'dirt', localItemId: 'dirt', nativeItemId: -1, texture: './assets/dirt.rttex' }
+  ]}), /unsigned 32-bit/);
+});

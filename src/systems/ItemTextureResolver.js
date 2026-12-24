@@ -46,9 +46,24 @@ export function resolveItemTextureRegistry(catalog, registry) {
     seenItems.add(localId);
 
     const existing = catalog.get(localId);
+    const nativeItemId = entry.nativeItemId == null || entry.nativeItemId === '' ? null : Number(entry.nativeItemId);
+    if (nativeItemId !== null && (!Number.isInteger(nativeItemId) || nativeItemId < 0 || nativeItemId > 0xFFFFFFFF)) {
+      throw new RangeError('nativeItemId harus integer unsigned 32-bit.');
+    }
     if (!existing) {
       unresolved.push({ key, localItemId: localId, texture, reason: 'item_not_in_catalog' });
       continue;
+    }
+
+    if (nativeItemId !== null) {
+      if (existing.numericId == null) {
+        unresolved.push({ key, localItemId: localId, nativeItemId, reason: 'catalog_numeric_id_missing' });
+        continue;
+      }
+      if (Number(existing.numericId) !== nativeItemId) {
+        unresolved.push({ key, localItemId: localId, nativeItemId, catalogNumericId: existing.numericId, reason: 'native_item_id_mismatch' });
+        continue;
+      }
     }
 
     catalog.register({
@@ -65,6 +80,7 @@ export function resolveItemTextureRegistry(catalog, registry) {
       key,
       localItemId: localId,
       texture,
+      nativeItemId,
       flipY: entry.flipY !== false
     });
   }

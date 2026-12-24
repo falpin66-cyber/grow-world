@@ -329,6 +329,27 @@ function decodePixelsToRGBA(pixelBytes, mipWidth, mipHeight, format, usesAlpha, 
 }
 
 /**
+ * Parse and validate RTTEX header + first mip without browser APIs.
+ * Texture header (100 bytes) followed by first mip header (24 bytes).
+ */
+export function parseRTTEXHeader(input) {
+  const bytes = toUint8Array(input);
+  if (readMagic(bytes, 0, 6) !== 'RTTXTR') throw new Error('Magic RTTEX tidak valid.');
+  if (bytes.byteLength < 124) throw new Error('Header RTTEX terlalu pendek (' + bytes.byteLength + ' byte, minimal 124 byte).');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const texHeight=view.getInt32(8,true), texWidth=view.getInt32(12,true);
+  const format=view.getUint32(16,true), originalHeight=view.getInt32(20,true), originalWidth=view.getInt32(24,true);
+  const usesAlpha=bytes[28]!==0, alreadyCompressed=bytes[29]!==0, mipmapCount=view.getInt32(32,true);
+  const mipHeight=view.getInt32(100,true)||texHeight, mipWidth=view.getInt32(104,true)||texWidth;
+  const dataSize=view.getUint32(108,true), mipLevel=view.getInt32(112,true);
+  if (mipWidth<=0||mipHeight<=0||mipWidth>8192||mipHeight>8192) throw new Error('Dimensi RTTEX tidak valid: '+mipWidth+' x '+mipHeight);
+  if (texWidth<=0||texHeight<=0||texWidth>8192||texHeight>8192) throw new Error('Dimensi tekstur RTTEX tidak valid: '+texWidth+' x '+texHeight);
+  if (mipmapCount<0||mipLevel<0) throw new Error('Metadata mipmap RTTEX tidak valid.');
+  if (dataSize>bytes.byteLength-124) throw new Error('Ukuran payload RTTEX melewati batas file: header '+dataSize+' byte, tersedia '+(bytes.byteLength-124)+' byte.');
+  return Object.freeze({texHeight,texWidth,format,originalHeight,originalWidth,usesAlpha,alreadyCompressed,mipmapCount,mipHeight,mipWidth,dataSize,mipLevel,headerBytes:124,availablePayloadBytes:bytes.byteLength-124});
+}
+
+/**
  * Decode binary ArrayBuffer / Uint8Array (.rttex / RTPACK / fallback PNG/WebP/JPG)
  * menjadi objek berisi HTMLCanvasElement dan metadata header RTTEX.
  */
@@ -365,37 +386,10 @@ export async function decodeRTTEX(buffer, options = {}) {
     throw new Error(`Format file bukan RTTXTR/RTPACK valid (magic: "${magic || 'unknown'}").`);
   }
 
-  if (bytes.byteLength < 124) {
-    throw new Error(`Header RTTXTR terlalu pendek (${bytes.byteLength} byte, minimal 124 byte).`);
-  }
-
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-
-  // Proton SDK rttex_header (100 bytes)
-  const texHeight = view.getInt32(8, true);
-  const texWidth = view.getInt32(12, true);
-  const format = view.getUint32(16, true);
-  const originalHeight = view.getInt32(20, true);
-  const originalWidth = view.getInt32(24, true);
-  const usesAlpha = bytes[28] !== 0;
-  const alreadyCompressed = bytes[29] !== 0;
-  const mipmapCount = view.getInt32(32, true);
-
-  // Proton SDK rttex_mip_header level 0 (24 bytes, offset 100..123)
-  const mipHeight = view.getInt32(100, true) || texHeight;
-  const mipWidth = view.getInt32(104, true) || texWidth;
-  const dataSize = view.getUint32(108, true);
-  const mipLevel = view.getInt32(112, true);
-
-  if (mipWidth <= 0 || mipHeight <= 0 || mipWidth > 8192 || mipHeight > 8192) {
-    throw new Error(`Dimensi RTTEX tidak valid: ${mipWidth} x ${mipHeight}`);
-  }
-
-  const pixelEnd =
-    dataSize > 0 && 124 + dataSize <= bytes.byteLength
-      ? 124 + dataSize
-      : bytes.byteLength;
-  const pixelBytes = bytes.subarray(124, pixelEnd);
+  const header = parseRTTEXHeader(bytes);
+  const { texHeight, texWidth, format, originalHeight, originalWidth, usesAlpha,
+    alreadyCompressed, mipmapCount, mipHeight, mipWidth, dataSize, mipLevel } = header;
+  const pixelBytes = bytes.subarray(124, 124 + (dataSize || header.availablePayloadBytes));
 
   if (alreadyCompressed) {
     const compressedCanvas = decodeCompressedMipToCanvas(
