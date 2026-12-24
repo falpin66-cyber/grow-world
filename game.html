@@ -1129,10 +1129,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const catalog = ITEM_CATALOG.get(id) || {};
       const local = ITEMS[id] || {};
       const meta = { ...catalog, ...local, id, name: local.name || catalog.name || id };
-      const category = catalog.category || (local.category ? 'clothing' : (local.type === 'block' ? 'block' : 'other'));
-      const filter = ['clothing','accessory'].includes(category) ? 'wear'
+      const slotCategory = local.category || null;
+      const category = slotCategory ? 'clothing' : (catalog.category || (local.type === 'bg' ? 'background' : (local.type || 'other')));
+      const filter = (slotCategory || ['clothing','accessory'].includes(category)) ? 'wear'
         : (['block','background','door'].includes(category) ? 'block' : (category === 'lock' ? 'lock' : 'other'));
-      return { ...meta, category, filter };
+      return { ...meta, category, slotCategory, filter };
     }
 
     function renderInventoryDetail(id) {
@@ -1153,11 +1154,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const texture=document.createElement('div');texture.className='detail-meta';texture.textContent='Tekstur: '+(meta.texture?'Terdaftar':'Sprite bawaan / fallback');
       const description=document.createElement('p');description.className='detail-description';description.textContent=meta.description||meta.properties?.description||'Belum ada deskripsi untuk item ini.';
       const action=document.createElement('button');action.className='detail-select';action.type='button';
-      const wearable=['clothing','accessory'].includes(meta.category);
-      const equippedNow=wearable&&equipped[meta.category]===id;
+      const wearable=!!meta.slotCategory||['clothing','accessory'].includes(meta.category);
+      const equipSlot=meta.slotCategory||meta.category;
+      const equippedNow=wearable&&equipped[equipSlot]===id;
       action.textContent=wearable?(equippedNow?'LEPAS ITEM':'PAKAI ITEM'):(hotbarIds.includes(id)?'PILIH SLOT ITEM':'PASANG KE HOTBAR');
       action.addEventListener('click',()=>{
-        if(wearable){equipped[meta.category]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
+        if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
         else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
         else {hotbarIds[selectedSlot]=id;logMsg('Hotbar diisi: '+meta.name);}
         renderHotbar();renderInventoryDetail(id);openInventory();
@@ -1175,7 +1177,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(search&&!meta.name.toLowerCase().includes(search)&&!id.includes(search))return;
         const card=document.createElement('button');card.type='button';
         const isSelected=selectedInventoryItem===id;
-        const isEquipped=['clothing','accessory'].includes(meta.category)&&equipped[meta.category]===id;
+        const equipSlot=meta.slotCategory||(['clothing','accessory'].includes(meta.category)?meta.category:null);
+        const isEquipped=!!equipSlot&&equipped[equipSlot]===id;
         card.className='item-card'+(isSelected||isEquipped?' selected':'');
         const icon=document.createElement('canvas');icon.width=32;icon.height=32;
         const g=icon.getContext('2d');g.imageSmoothingEnabled=false;drawItemSprite(g,id,0,0,32,32);
