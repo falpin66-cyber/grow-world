@@ -449,6 +449,7 @@
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
     import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
     import { resolveNativeTreeSpriteLayers } from './src/renderer/NativeTreeVisual.js';
+    import { validateNativeTreeFrameMap } from './src/renderer/NativeTreeFrameMap.js';
     import { updateNativeEventRegistry, getVisibleNativeEventButtons } from './src/systems/NativeEventRegistry.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
@@ -984,26 +985,9 @@
         }
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
-        if (data?.format !== 'grow-world-native-tree-frame-map' ||
-            data?.version !== 1 || !data.items || typeof data.items !== 'object' ||
-            Array.isArray(data.items)) throw new TypeError('Format frame map tidak valid.');
+        const validation = validateNativeTreeFrameMap(data);
+        if (!validation.valid) throw new TypeError('Frame map ditolak: ' + validation.reason);
         const entries = Object.entries(data.items);
-        for (const [id, mapping] of entries) {
-          if (!/^\\d+$/.test(id) || !mapping || typeof mapping !== 'object' ||
-              typeof mapping.texture !== 'string' || !mapping.texture.trim()) {
-            throw new TypeError('Entri frame map tidak valid untuk item ' + id + '.');
-          }
-          for (const key of ['seedBase','seedOverlay','treeBase','treeOverlay']) {
-            const frame = mapping[key], destination = frame?.destination;
-            if (!frame || !['frame','x','y','w','h'].every(k => Number.isFinite(Number(frame[k]))) ||
-                Number(frame.frame)<0 || Number(frame.x)<0 || Number(frame.y)<0 ||
-                Number(frame.w)<=0 || Number(frame.h)<=0 ||
-                !destination || !['x','y','w','h'].every(k => Number.isFinite(Number(destination[k]))) ||
-                Number(destination.w)<=0 || Number(destination.h)<=0) {
-              throw new TypeError('Layer ' + key + ' tidak valid pada item ' + id + '.');
-            }
-          }
-        }
         window.GROW_WORLD_NATIVE_TREE_FRAME_MAP = data;
         status.loaded = true; status.itemCount = entries.length;
         DIAG.nativeTreeFrameMap = 'LOADED ' + entries.length + ' ITEMS';
