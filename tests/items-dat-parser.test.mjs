@@ -41,6 +41,10 @@ test("creates catalog definitions for every parsed item without guessing categor
   assert.equal(definition.properties.tile,true);
   assert.equal(definition.properties.collisionType,1);
   assert.equal(definition.nativeInfo.name,"Test Block");
+  const [newDefinition]=toNativeCatalogDefinitions(parsed);
+  assert.equal(newDefinition.category,"tool");
+  assert.equal(newDefinition.placeable,false);
+  assert.equal(newDefinition.breakable,false);
 });
 
 test("rejects unsupported versions and truncated data",()=>{

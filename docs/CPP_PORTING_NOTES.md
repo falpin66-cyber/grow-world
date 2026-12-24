@@ -495,3 +495,11 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - The item diagnostics browser now shows action-type name, broad category, collision name, HP, material, render type, and texture path.
 - Material and render-type numeric values are preserved but not translated into gameplay or rendering behavior yet.
 - References: `blancos13/Sensum.Framework` `ItemType.cs` and `TileCollisionType.cs`; `StileDevs/GrowServer` `constants.ts` provides a second enum reference. These are server/reader references, not the complete proprietary client implementation.
+
+
+### Safe placeable/breakable defaults for imported records
+
+- New native catalog entries derive `placeable` only from a recognized tile-like Action Type family (block/background/door/lock).
+- Non-tile families such as tools, seeds, clothing, consumables, and unknown Action Types are not automatically placeable.
+- New tile-like entries with the native `modFlag` bit are marked non-breakable in the local prototype. Existing local definitions keep their explicit values.
+- The import bridge no longer silently sets every unknown native record to breakable/placeable. This is a conservative prototype gate, not a complete port of all client/server permission and break rules.

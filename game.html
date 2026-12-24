@@ -604,8 +604,9 @@
           const current=ITEMS[item.id]||{};
           ITEMS[item.id]={
             ...current,name:item.name,type:item.type,description:item.description,
-            category:current.category||null,breakable:current.breakable??true,
-            placeable:current.placeable??true
+            category:current.category||item.category||null,
+            breakable:current.breakable??item.breakable,
+            placeable:current.placeable??item.placeable
           };
         }
         status.textContent='Berhasil membaca '+parsed.itemCount.toLocaleString('id-ID')+
