@@ -541,3 +541,14 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - Asset Diagnostics now displays group counts, searchable texture groups, item membership, unresolved records, and duplicate IDs.
 - Texture coordinates are shown as raw items.dat metadata only. The manifest does not infer atlas grids, frame dimensions, sprite rectangles, file URLs, or rendering behavior.
 - Added regression tests for exact filename/hash grouping, filename/hash collisions, unresolved metadata, duplicate IDs, search, and the absence of inferred atlas fields.
+
+
+## Player ranks and permissions (GROW WORLD project layer)
+
+- Added `src/systems/PlayerRankSystem.js` with the project-defined ladder: Player, Helper, Moderator, Super Moderator, Administrator, Developer, Super Developer, Co-Owner, Owner.
+- This is a GROW WORLD account/permission design, not a verbatim rank list recovered from the original C++ client. The audited C++ references establish checks such as Super Admin, Admin Level, and world ownership; custom GTPS implementations use different rank names and ladders.
+- Moderation, item-grant, and development permissions are separate. A Developer can manage content/assets but does not automatically receive player-ban or item-grant permissions.
+- Rank assignment is bounded: ordinary rank managers can only assign lower ranks; Co-Owner cannot assign Co-Owner or Owner; only Owner can assign Owner.
+- The New Get command now checks the explicit `newget.manage` permission. Administrator, Co-Owner, and Owner have it by default. Developer does not receive it merely because the title contains “Developer”.
+- The existing local session is still browser-controlled. This permission module improves consistency but is not a security boundary: production multiplayer must load rank/permission claims from a trusted server and validate every privileged action server-side.
+- The legacy `isAdmin` boolean remains a local compatibility fallback for the prototype only; it must be removed when trusted account authentication is introduced.
