@@ -2029,7 +2029,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         resetPunchChain();
         punchTimer=0.20;
         playPunchSound();
-        logMsg('Tidak ada blok di jangkauan 2 tile di depan karakter.');
+        logMsg('Tidak ada blok dalam jangkauan punch '+reach.horizontal+' tile di depan karakter.');
         return;
       }
       const px=Math.floor((player.x+player.w*0.5)/T);
