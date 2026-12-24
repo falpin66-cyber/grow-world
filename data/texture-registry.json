@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Registry RTTEX untuk GROWBLOX / grow-world. Cukup edit file ini untuk menambah atau mengganti texture tanpa menyentuh index_2.html.",
+    "description": "Registry hanya memuat file RTTEX lokal yang benar-benar tersedia di repository. Tambahkan entry baru setelah file aset terkait diunggah.",
     "version": "1.0.0"
   },
   "items": [
@@ -8,109 +8,6 @@
       "key": "dirt",
       "localItemId": "dirt",
       "texture": "./assets/items/tiles/dirt.rttex",
-      "flipY": true
-    },
-    {
-      "key": "rock",
-      "localItemId": "rock",
-      "texture": "./assets/items/tiles/rock.rttex",
-      "flipY": true
-    },
-    {
-      "key": "lava",
-      "localItemId": "lava",
-      "texture": "./assets/items/tiles/lava.rttex",
-      "flipY": true
-    },
-    {
-      "key": "bedrock",
-      "localItemId": "bedrock",
-      "texture": "./assets/items/tiles/bedrock.rttex",
-      "flipY": true
-    },
-    {
-      "key": "wood",
-      "localItemId": "wood",
-      "texture": "./assets/items/tiles/wood.rttex",
-      "flipY": true
-    },
-    {
-      "key": "brick",
-      "localItemId": "brick",
-      "texture": "./assets/items/tiles/brick.rttex",
-      "flipY": true
-    },
-    {
-      "key": "grass",
-      "localItemId": "grass",
-      "texture": "./assets/items/tiles/grass.rttex",
-      "flipY": true
-    },
-    {
-      "key": "world_lock",
-      "localItemId": "world_lock",
-      "texture": "./assets/items/locks/world_lock.rttex",
-      "flipY": true
-    },
-    {
-      "key": "diamond_lock",
-      "localItemId": "diamond_lock",
-      "texture": "./assets/items/locks/diamond_lock.rttex",
-      "flipY": true
-    },
-    {
-      "key": "blue_gem_lock",
-      "localItemId": "blue_gem_lock",
-      "texture": "./assets/items/locks/blue_gem_lock.rttex",
-      "flipY": true
-    },
-    {
-      "key": "pickaxe",
-      "localItemId": "pickaxe",
-      "category": "hand",
-      "texture": "./assets/items/player/hand/pickaxe.rttex",
-      "flipY": true
-    },
-    {
-      "key": "hand_example",
-      "localItemId": "id_item_hand_kamu",
-      "category": "hand",
-      "texture": "./assets/items/player/hand/nama_file.rttex",
-      "flipY": true
-    },
-    {
-      "key": "shirt_example",
-      "localItemId": "id_baju_kamu",
-      "category": "shirt",
-      "texture": "./assets/items/player/shirt/nama_file.rttex",
-      "flipY": true
-    },
-    {
-      "key": "pants_example",
-      "localItemId": "id_celana_kamu",
-      "category": "pants",
-      "texture": "./assets/items/player/pants/nama_file.rttex",
-      "flipY": true
-    },
-    {
-      "key": "hair_example",
-      "localItemId": "id_rambut_kamu",
-      "category": "hair",
-      "texture": "./assets/items/player/hair/nama_file.rttex",
-      "flipY": true
-    },
-    {
-      "key": "shoes_example",
-      "localItemId": "id_sepatu_kamu",
-      "category": "shoes",
-      "texture": "./assets/items/player/shoes/nama_file.rttex",
-      "flipY": true
-    },
-    {
-      "key": "back_example",
-      "localItemId": "id_sayap_kamu",
-      "category": "back",
-      "texture": "./assets/items/player/back/nama_file.rttex",
       "flipY": true
     }
   ]
