@@ -425,6 +425,7 @@
 
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
+    import { createWorldSaveEnvelope, validateWorldSaveEnvelope } from './src/systems/WorldPersistence.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
     import { parseItemsDat, toNativeCatalogDefinitions } from './src/systems/ItemsDatParser.js';
     import { buildNativeTextureManifest, searchNativeTextureManifest } from './src/systems/NativeTextureManifest.js';
@@ -1115,10 +1116,11 @@
           accessOffers: worldLockState?.offers ?? [],
           tileLocks: Object.values(tileLockStates)
         });
-        localStorage.setItem(worldSaveKey(), JSON.stringify({
-          schemaVersion: 2, worldDocument, worldLockedBy, worldLockState,
+        const envelope = createWorldSaveEnvelope({
+          worldName: currentWorld, worldDocument, worldLockedBy, worldLockState,
           tileLockStates, vendingMachines, blockDamage: Array.from(blockDamage.entries())
-        }));
+        });
+        localStorage.setItem(worldSaveKey(), JSON.stringify(envelope));
       } catch(err) { console.warn('World save gagal:', err); }
     }
     function hasFg(tx,ty){return !!tiles[ty]?.[tx];}
@@ -1156,8 +1158,9 @@
       // Restore v2 flat C++-style saves or migrate legacy 2D saves.
       let restored = false;
       try {
-        const saved = JSON.parse(localStorage.getItem(worldSaveKey()) || 'null');
-        vendingMachines = saved?.vendingMachines && typeof saved.vendingMachines === 'object' ? saved.vendingMachines : {};
+        const rawSave = JSON.parse(localStorage.getItem(worldSaveKey()) || 'null');
+        const saved = validateWorldSaveEnvelope(rawSave, currentWorld);
+        vendingMachines = saved?.vendingMachines ?? {};
         if (saved?.worldDocument) {
           const hydrated = hydrateWorldDocument(saved.worldDocument);
           const migrated = migrateWorldGrid(hydrated, generated);
