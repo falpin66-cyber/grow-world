@@ -58,7 +58,11 @@ test('rank history is fetched from server and validates response shape', async (
 
 test('invalid IDs and malformed server responses are rejected', async () => {
   const service = new PlayerManagementService({
-    transport: { async listPlayers() { return { players: 'not-an-array' }; } }
+    transport: {
+      async getPlayer() { return null; },
+      async assignRank() { return null; },
+      async listPlayers() { return { players: 'not-an-array' }; }
+    }
   });
   await assert.rejects(service.getPlayer(''), TypeError);
   await assert.rejects(service.assignRank({ playerId: 'p1', rankId: '' }), TypeError);
