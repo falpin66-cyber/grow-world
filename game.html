@@ -1256,7 +1256,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           cnt.textContent = inventory[id] || 0;
           slot.appendChild(cnt);
         }
-        slot.onclick = () => { selectedSlot = idx; renderHotbar(); };
+        slot.onclick = () => { nativeToolSelectState = selectNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, idx); selectedSlot = idx; renderHotbar(); };
         hb.appendChild(slot);
       });
     }
