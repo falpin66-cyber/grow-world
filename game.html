@@ -1693,7 +1693,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const ty=Math.floor(worldY/T);
       if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
-      const activeId = hotbarIds[selectedSlot];
+      const activeId = hotbarIds[selectedSlot] || 'fist';
       const activeMeta = ITEM_CATALOG.get(activeId) || ITEMS[activeId] || {};
       if (activeId !== 'wrench' && worldLockState && !canEnterWorld(worldLockState,actorLockProfile())) {
         logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);
