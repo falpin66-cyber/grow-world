@@ -1126,15 +1126,21 @@
       return {init,drawItem,drawRegion,resolveId,clearCache,getMeta:item=>metaById.get(resolveId(item))??null,isReady:()=>ready};
     })();
     function drawItemSprite(target,id,dx,dy,dw,dh=dw,opts={}) {
-      if(!target||!id)return false;const smooth=target.imageSmoothingEnabled;target.imageSmoothingEnabled=false;
-      const registered=ITEM_RENDER_REGISTRY.get(id);
-      const registeredImage=RAW_SPRITES[id]||SPRITES[id];
-      if(registered?.frame&&registeredImage&&drawRegisteredItemSprite(target,registered,registeredImage,dx,dy,dw,dh)){
-        target.imageSmoothingEnabled=smooth;return true;
+      if(!target||!id)return false;
+      const smooth=target.imageSmoothingEnabled;
+      target.imageSmoothingEnabled=false;
+      try {
+        const registered=ITEM_RENDER_REGISTRY.get(id);
+        const registeredImage=RAW_SPRITES[id]||SPRITES[id];
+        if(registered?.frame&&registeredImage&&drawRegisteredItemSprite(target,registered,registeredImage,dx,dy,dw,dh))return true;
+        if(AssetStore.drawItem(target,id,dx,dy,dw,dh,opts))return true;
+        if(SPRITES[id]){target.drawImage(SPRITES[id],dx,dy,dw,dh);return true;}
+        return false;
+      } finally {
+        // A failed texture draw must never leak pixel-art smoothing state into
+        // unrelated HUD, text, or character rendering on the same context.
+        target.imageSmoothingEnabled=smooth;
       }
-      if(AssetStore.drawItem(target,id,dx,dy,dw,dh,opts)){target.imageSmoothingEnabled=smooth;return true;}
-      if(SPRITES[id]){target.drawImage(SPRITES[id],dx,dy,dw,dh);target.imageSmoothingEnabled=smooth;return true;}
-      target.imageSmoothingEnabled=smooth;return false;
     }
 
     // Gold pixel-art World Lock fallback. The RTTEX registry replaces this
