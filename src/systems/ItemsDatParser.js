@@ -93,7 +93,7 @@ function readItem(reader, version) {
   if(version>=19) reader.skip(9);
   if(version>=21) reader.skip(2);
   if(version>=22) item.description=reader.string();
-  if(version>=23) reader.skip(4); // recipe fields not decoded by this parser
+  if(version>=23) item.splice=[reader.u16(),reader.u16()]; // C++ ItemInfo::splice[2] (seed IDs), v23+
   if(version>=24) reader.skip(1);
   return item;
 }
@@ -149,6 +149,7 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
       source:existing?.source ?? "items.dat",
       nativeInfo:item,
       properties:{
+        spliceSeedIds:item.splice ? [...item.splice] : null,
         ...(existing?.properties ?? {}),
         actionType:item.actionType,
         material:item.material,
