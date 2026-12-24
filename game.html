@@ -264,8 +264,10 @@
   </div>
 
   <script type="module">
-    import { createWorldLockState, canEnterWorld } from './src/systems/WorldLock.js';
+    import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
+    import { createItemCatalog } from './src/systems/ItemCatalog.js';
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
+    import { openTileLockDialog } from './src/ui/lock/TileLockDialog.js';
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -282,6 +284,7 @@
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let worldLockState = null;
+    let tileLockStates = {};
     let selectedSlot = 0;
     let punchTimer = 0;
     let punchHit = null;
@@ -476,18 +479,49 @@
       bedrock: { name: 'Bedrock', type: 'block', breakable: false },
       door: { name: 'White Door', type: 'block', breakable: false },
       world_lock: { name: 'World Lock', type: 'lock', breakable: true, price: 1000 },
+      small_lock: { name: 'Small Lock', type: 'lock', breakable: true, price: 500 },
       diamond_lock: { name: 'Diamond Lock', type: 'lock', breakable: true, price: 100000 },
       blue_gem_lock: { name: 'Blue Gem Lock', type: 'lock', breakable: true, price: 1000000 },
       pickaxe: { name: 'Pickaxe', type: 'hand', category: 'hand', price: 250 }
     };
 
+    const ITEM_CATALOG = createItemCatalog(Object.entries(ITEMS).map(([id, meta]) => ({
+      id, name: meta.name, category: meta.type === 'bg' ? 'background' : (meta.type || 'other'),
+      type: meta.type, breakable: meta.breakable !== false, placeable: meta.type !== 'tool'
+    })));
+    async function syncTextureRegistryToCatalog() {
+      try {
+        const response = await fetch('./data/texture-registry.json?v=' + Date.now());
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const registry = await response.json();
+        for (const entry of (registry.items || [])) {
+          const id = entry.localItemId || entry.key;
+          if (!id) continue;
+          const existing = ITEM_CATALOG.get(id);
+          ITEM_CATALOG.register({
+            ...(existing || { id, name: id }), id,
+            category: existing?.category || 'other', type: existing?.type || 'other',
+            texture: entry.texture, textureKey: entry.key || id,
+            breakable: existing?.breakable ?? true,
+            placeable: existing?.placeable ?? true
+          }, { replace: true });
+        }
+        return true;
+      } catch (error) {
+        console.warn('Texture registry tidak dapat disinkronkan ke katalog item:', error);
+        return false;
+      }
+    }
+    syncTextureRegistryToCatalog();
+
     const inventory = {
-      fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2
+      fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2, small_lock: 1
     };
     const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg'];
 
     const SHOP_ITEMS = [
       { id: 'world_lock', price: 1000, qty: 1 },
+      { id: 'small_lock', price: 500, qty: 1 },
       { id: 'dirt', price: 50, qty: 20 },
       { id: 'cave_bg', price: 50, qty: 20 },
       { id: 'grass', price: 100, qty: 15 },
@@ -646,11 +680,23 @@
     const BLOCK_HITS_TO_BREAK = 4;
     function worldSaveKey(name=currentWorld){return 'grow-world-world-state-v1:'+String(name||'START').toUpperCase();}
     function saveWorldState(){
-      try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,worldLockState,blockDamage:Array.from(blockDamage.entries())}));}
+      try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,worldLockState,tileLockStates,blockDamage:Array.from(blockDamage.entries())}));}
       catch(err){console.warn('World save gagal:',err);}
     }
     function hasFg(tx,ty){return !!tiles[ty]?.[tx];}
     function hasBg(tx,ty){return !!bgTiles[ty]?.[tx];}
+    function tileLockKey(x,y){return x+':'+y;}
+    function actorLockProfile(){return {id:playerName,level:playerSession.level??1,role:playerSession.role,isAdmin:playerSession.isAdmin,canBuild:playerSession.canBuild===true};}
+    function getTileLockAt(tx,ty){
+      for(const lock of Object.values(tileLockStates)){
+        if(Math.abs(tx-lock.x)<=2&&Math.abs(ty-lock.y)<=2)return lock;
+      }
+      return null;
+    }
+    function canEditTile(tx,ty,layer='foreground',isEmpty=false){
+      const lock=getTileLockAt(tx,ty);
+      return !lock||canBuildInTileLock(lock,actorLockProfile(),{layer,isEmpty});
+    }
 
     function logMsg(msg) {
       document.getElementById('consoleLog').textContent = msg;
@@ -660,6 +706,7 @@
       currentWorld = (name || 'START').toUpperCase().slice(0, 18);
       worldLockedBy = currentWorld === 'LOCKED' ? 'Admin_Bot' : null;
       worldLockState = worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null;
+      tileLockStates = {};
       const doorX = Math.floor(WORLD_W / 2);
 
       tiles = Array.from({ length: WORLD_H }, (_, y) =>
@@ -694,6 +741,7 @@
             ? createWorldLockState(saved.worldLockState)
             : (worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null);
           worldLockedBy=worldLockState?.ownerId??null;
+          tileLockStates = saved.tileLockStates && typeof saved.tileLockStates === 'object' ? saved.tileLockStates : {};
           blockDamage.clear();
           for(const entry of(saved.blockDamage||[]))if(Array.isArray(entry)&&entry.length===2)blockDamage.set(entry[0],entry[1]);
         }
@@ -1374,7 +1422,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const horizontalDistance=tx>rightTx?tx-rightTx:tx<leftTx?leftTx-tx:0;
         if(horizontalDistance<1||horizontalDistance>2){logMsg('Jangkauan punch maksimal 2 blok ke depan.');return false;}
       }else if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
-      if(worldLockState && !canEnterWorld(worldLockState,{id:playerName,level:playerSession.level??1,role:playerSession.role,isAdmin:playerSession.isAdmin})){logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);return false;}
+      if(worldLockState && !canEnterWorld(worldLockState,actorLockProfile())){logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);return false;}
+      const activeTileLock=getTileLockAt(tx,ty);
+      if(activeTileLock&&!canBuildInTileLock(activeTileLock,actorLockProfile(),{layer:curFg?'foreground':'background',isEmpty:false})){
+        logMsg('Area ini dilindungi Tile Lock.');return false;
+      }
       if(punchCooldown>0&&!sameSwing)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
       if(!hasFg(tx,ty)&&!hasBg(tx,ty)){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
@@ -1399,6 +1451,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         tiles[ty][tx]=null;
         inventory[curFg]=(inventory[curFg]||0)+1;
         if(curFg==='world_lock'){worldLockedBy=null;worldLockState=null;}
+        if(curFg==='small_lock')delete tileLockStates[tileLockKey(tx,ty)];
       }else{
         bgTiles[ty][tx]=null;
         inventory[curBg]=(inventory[curBg]||0)+1;
@@ -1425,7 +1478,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       const activeId = hotbarIds[selectedSlot];
       const activeMeta = ITEMS[activeId] || {};
-      if (worldLockState && !canEnterWorld(worldLockState,{id:playerName,level:playerSession.level??1,role:playerSession.role,isAdmin:playerSession.isAdmin})) {
+      if (activeId !== 'wrench' && worldLockState && !canEnterWorld(worldLockState,actorLockProfile())) {
         logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);
         return;
       }
@@ -1435,7 +1488,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         breakTileAt(tx,ty);
       } else if (activeId === 'wrench') {
         const targetId=tiles[ty][tx]||bgTiles[ty][tx];
-        if(targetId==='world_lock'&&worldLockState){
+        const tileLock=tileLockStates[tileLockKey(tx,ty)];
+        if(targetId==='small_lock'&&tileLock){
+          try{
+            openTileLockDialog({lock:tileLock,actor:actorLockProfile(),onSave:updated=>{
+              tileLockStates[tileLockKey(tx,ty)]=updated;saveWorldState();logMsg('Pengaturan Tile Lock berhasil disimpan.');
+            }});
+          }catch(error){logMsg(error.message);}
+        }else if(targetId==='world_lock'&&worldLockState){
           try{
             openWorldLockDialog({
               lock:worldLockState,
@@ -1455,6 +1515,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       } else if (activeMeta.type === 'bg') {
         resetPunchChain();
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
+        if(!canEditTile(tx,ty,'background',!bgTiles[ty][tx])){logMsg('Area ini dilindungi Tile Lock.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (bgTiles[ty][tx]) return;
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
@@ -1466,6 +1527,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       } else {
         resetPunchChain();
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
+        if(!canEditTile(tx,ty,'foreground',!tiles[ty][tx])){logMsg('Area ini dilindungi Tile Lock.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (tiles[ty][tx]) return;
         if (activeId === 'world_lock' && worldLockState) { logMsg('World ini sudah memiliki World Lock.'); return; }
@@ -1474,6 +1536,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         saveWorldState();
         anim.placeTimer=0.24;anim.placeKind='block';
         inventory[activeId]--;
+        if (activeId === 'small_lock') {
+          tileLockStates[tileLockKey(tx,ty)] = createTileLockState({ownerId:playerName,itemId:'small_lock',x:tx,y:ty});
+          saveWorldState();
+          logMsg('Tile Lock dipasang. Area 5×5 sekarang dilindungi. Gunakan Wrench untuk mengatur.');
+        }
         if (activeId === 'world_lock') {
           worldLockedBy = playerName;
           worldLockState = createWorldLockState({ownerId:playerName,worldName:currentWorld});
