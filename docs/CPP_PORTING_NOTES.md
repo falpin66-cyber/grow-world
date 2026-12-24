@@ -579,3 +579,13 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - The list/history methods validate response shapes and normalize pagination.
   These methods are a client integration contract, not a deployed backend;
   no live Player Management server is configured yet.
+
+## Player Management interface (2026-12-24)
+
+- Added a staff-facing Player Management entry for sessions whose project rank advertises `roles.assign`. This visibility check is only a UI convenience; it is not authorization.
+- The panel delegates player listing to `PlayerManagementService`. It does not read a fabricated player list from localStorage and does not offer local rank edits.
+- The service has no configured trusted transport in this browser prototype. Requests therefore fail closed with a clear server-not-configured message.
+- The service boundary supports server-backed player listing, player lookup, rank assignment/revocation, and rank history. The server must authenticate the actor, enforce rank hierarchy and permissions, validate target IDs/ranks, and write immutable audit records.
+- No rank grant/revoke controls are enabled until a trusted server adapter and server-side authorization/audit implementation exist. A client-side permission check is never sufficient.
+- Local prototype accounts and their stored `role` field remain user-editable browser data. They must not be used as proof of staff identity.
+- This is an interface foundation, not a completed online staff-management backend.
