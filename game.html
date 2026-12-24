@@ -608,7 +608,34 @@
     </div>
   </div>
 
-  <script type="module">
+  <script>
+  // Capture module-graph failures before the game module executes. The static
+  // console label otherwise remains visible and hides the actual startup error.
+  (() => {
+    const panel = () => document.getElementById('consoleLog');
+    const show = (message) => {
+      const el = panel();
+      if (el) {
+        el.textContent = 'Engine startup error: ' + String(message).slice(0, 240);
+        el.style.background = 'rgba(120, 18, 18, .92)';
+        el.style.color = '#fff';
+        el.style.whiteSpace = 'normal';
+      }
+    };
+    window.addEventListener('error', (event) => {
+      if (event.message || event.filename) {
+        show((event.message || 'Resource/module load failed') +
+          (event.filename ? ' • ' + event.filename.split('/').slice(-2).join('/') : '') +
+          (event.lineno ? ':' + event.lineno : ''));
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event.reason;
+      show(reason?.stack || reason?.message || reason || 'Unhandled startup rejection');
+    });
+  })();
+</script>
+<script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createWorldSaveEnvelope, validateWorldSaveEnvelope } from './src/systems/WorldPersistence.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
