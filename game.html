@@ -1118,8 +1118,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       Object.keys(inventory).forEach((id) => {
         const qty = inventory[id];
         if (!qty) return;
-        const meta = ITEMS[id] || { name: id };
-        const category = meta.category ? 'wear' : (meta.type === 'block' ? 'block' : 'other');
+        const catalogMeta = ITEM_CATALOG.get(id) || {};
+        const localMeta = ITEMS[id] || {};
+        const meta = { ...catalogMeta, ...localMeta, name: localMeta.name || catalogMeta.name || id, category: localMeta.category };
+        const category = meta.category ? 'wear' : (meta.type === 'block' || catalogMeta.category === 'block' ? 'block' : 'other');
         if (inventoryFilter !== 'all' && inventoryFilter !== category) return;
         const card = document.createElement('div');
         const isEquipped = meta.category && equipped[meta.category] === id;
@@ -1164,7 +1166,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const grid = document.getElementById('shopGrid');
       grid.innerHTML = '';
       SHOP_ITEMS.forEach((s) => {
-        const meta = ITEMS[s.id] || { name: s.id };
+        const catalogMeta = ITEM_CATALOG.get(s.id) || {};
+        const meta = { ...catalogMeta, ...(ITEMS[s.id] || {}), name: ITEMS[s.id]?.name || catalogMeta.name || s.id };
         const card = document.createElement('div');
         card.className = 'item-card';
 
