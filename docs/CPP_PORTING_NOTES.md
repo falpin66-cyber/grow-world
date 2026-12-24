@@ -464,3 +464,13 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 ### Runtime catalog ingestion
 
 `game.html::loadItemDatabase()` now recognizes an optional `nativeInfo` object on a local item definition. It passes the record through the validated ItemInfo projection only when `nativeInfo.m_itemID` exactly equals that same definition's already verified `numericId`, and confirms the returned local item ID before adopting the enriched record. This prevents a native record for one item from being attached to a different local item. The current `data/items.json` does not yet include full native records, so this hook is ready but does not fabricate data.
+
+
+## Full native item database ingestion
+
+- Added `src/systems/ItemsDatParser.js`, an independent JavaScript reader for the documented `items.dat` binary layout versions 22–24.
+- The parser reads the sequential item table and preserves native numeric IDs, raw action/material/collision/render values, block health, texture coordinates, rarity, flags, seed/tree fields, secondary texture, and description where available.
+- `toNativeCatalogDefinitions()` exposes every parsed record as a catalog definition while leaving category as `other` and preserving raw enums. This is intentional: unknown action/collision values are not silently reinterpreted as gameplay behavior.
+- The project does not bundle `items.dat` or proprietary texture assets. Load only a copy the developer is authorized to use. The parser fails closed for versions outside 22–24 until their layouts are audited.
+- Parser reference: CLOEI/gtitem-r (MIT parser project). Its repository contains a sample database; the sample database itself is not copied into GROW WORLD. The parser's v24 field sequence is independently represented in the JS module.
+- This is database ingestion groundwork, not yet proof that every native block is rendered or has correct collision/gameplay. A following integration stage must classify item types and connect verified texture assets and behavior mappings.
