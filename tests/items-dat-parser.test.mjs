@@ -17,7 +17,7 @@ function makeV24Fixture() {
   str("file");u32(456);u32(0);str("");str("");str("");str("");
   u8(1);u8(2);u8(3);u8(4);u32(0);u32(0);u32(0);u32(60);
   u16(0);u16(0);str("");str("");str("");push(...Array(80).fill(0));
-  str("punch");push(...Array(13+4+4+25).fill(0));str("");str("");push(...Array(4+4+9+2).fill(0));str("Fixture description");push(...Array(5).fill(0));
+  str("punch");push(...Array(13+4+4+25).fill(0));str("");str("");push(...Array(4+4+9+2).fill(0));str("Fixture description");u16(12);u16(34);u8(0);
   return new Uint8Array(chunks);
 }
 
@@ -30,6 +30,7 @@ test("parses a v24 item and preserves native numeric fields",()=>{
   assert.equal(parsed.items[0].blockHealth,4);
   assert.equal(parsed.items[0].flags.flippable,true);
   assert.equal(parsed.items[0].description,"Fixture description");
+  assert.deepEqual(parsed.items[0].splice,[12,34]);
 });
 
 test("creates catalog definitions for every parsed item without guessing category",()=>{
@@ -40,6 +41,7 @@ test("creates catalog definitions for every parsed item without guessing categor
   assert.equal(definition.category,"block");
   assert.equal(definition.properties.tile,true);
   assert.equal(definition.properties.collisionType,1);
+  assert.deepEqual(definition.properties.spliceSeedIds,[12,34]);
   assert.equal(definition.nativeInfo.name,"Test Block");
   const [newDefinition]=toNativeCatalogDefinitions(parsed);
   assert.equal(newDefinition.category,"tool");
