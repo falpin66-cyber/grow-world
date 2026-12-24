@@ -89,6 +89,16 @@
     .inventory-tabs { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px; }
     .inventory-tabs button,.menu-action { border:2px solid #c7a36b; background:#65482d; color:#fff1c8; padding:7px 10px; border-radius:3px; font-weight:800; font-size:11px; }
     .inventory-tabs button.active { background:#a87838; border-color:#ffe39a; }
+    .inventory-search{box-sizing:border-box;width:100%;margin:0 0 9px;padding:10px 12px;border:2px solid #8e704d;background:#211912;color:#fff0c8;border-radius:3px;outline:none;font-size:13px}
+    .inventory-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,150px);gap:9px;align-items:start}
+    .inventory-layout .grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));min-width:0}
+    .inventory-detail{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:145px;padding:9px;background:#211912;border:2px solid #8e704d;color:#fff0c8;text-align:center;overflow-wrap:anywhere}
+    .inventory-detail canvas{width:64px;height:64px;image-rendering:pixelated;background:#38291f;border:1px solid #a17b4d}
+    .detail-title{font-size:12px;color:#ffe39a}.detail-meta{font-size:10px;color:#d4c0a0}.detail-description,.detail-empty{font-size:10px;line-height:1.35;color:#e5d4b8;margin:2px 0}
+    .detail-select{width:100%;padding:7px 4px;background:#805b32;border:2px solid #e4c27e;color:#fff4d2;font-size:9px;font-weight:900}
+    .inventory-empty{grid-column:1/-1;padding:16px;text-align:center;color:#e0cba7;font-size:12px}
+    .item-card{min-width:0;width:100%;box-sizing:border-box;color:inherit;font:inherit}
+    @media(max-width:520px){.inventory-layout{grid-template-columns:minmax(0,1fr) 112px;gap:6px}.inventory-layout .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-detail{padding:6px}.detail-meta{font-size:9px}}
     .menu-list { display:grid; gap:8px; }
     .menu-action { text-align:left; font-size:13px; padding:12px; }
     .profile-card { display:flex; align-items:center; gap:12px; padding:10px; background:#211912; border:2px solid #9c794c; margin-bottom:10px; }
@@ -189,8 +199,9 @@
     <div class="drawer-grip" id="drawerGrip">INVENTORY • GESER UNTUK MEMBUKA</div>
     <div class="drawer-content">
       <div class="drawer-actions"><button class="drop" id="itemDrop">DROP</button><button class="trash" id="itemTrash">TRASH</button><button class="trade" id="itemTrade">TRADE</button></div>
-      <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="other">OTHER</button></div>
-      <div class="grid" id="invGrid"></div>
+      <input id="invSearch" class="inventory-search" type="search" placeholder="Cari nama atau ID item..." autocomplete="off" />
+      <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="lock">LOCKS</button><button data-filter="other">OTHER</button></div>
+      <div class="inventory-layout"><div class="grid" id="invGrid"></div><aside class="inventory-detail" id="invDetail"><div class="detail-empty">Pilih item untuk melihat informasi.</div></aside></div>
     </div>
   </section>
 
@@ -319,6 +330,8 @@
     let cameraZoom = 1;
     let cameraX = 0, cameraY = 0;
     let inventoryFilter = 'all';
+    let inventorySearch = '';
+    let selectedInventoryItem = null;
 
     const SPRITES = {};
     const RAW_SPRITES = {};
@@ -1112,53 +1125,69 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       });
     }
 
-    function openInventory() {
-      const grid = document.getElementById('invGrid');
-      grid.innerHTML = '';
-      Object.keys(inventory).forEach((id) => {
-        const qty = inventory[id];
-        if (!qty) return;
-        const catalogMeta = ITEM_CATALOG.get(id) || {};
-        const localMeta = ITEMS[id] || {};
-        const meta = { ...catalogMeta, ...localMeta, name: localMeta.name || catalogMeta.name || id, category: localMeta.category };
-        const category = meta.category ? 'wear' : (meta.type === 'block' || catalogMeta.category === 'block' ? 'block' : 'other');
-        if (inventoryFilter !== 'all' && inventoryFilter !== category) return;
-        const card = document.createElement('div');
-        const isEquipped = meta.category && equipped[meta.category] === id;
-        card.className = 'item-card' + (isEquipped ? ' selected' : '');
+    function inventoryMetaFor(id) {
+      const catalog = ITEM_CATALOG.get(id) || {};
+      const local = ITEMS[id] || {};
+      const meta = { ...catalog, ...local, id, name: local.name || catalog.name || id };
+      const category = catalog.category || (local.category ? 'clothing' : (local.type === 'block' ? 'block' : 'other'));
+      const filter = ['clothing','accessory'].includes(category) ? 'wear'
+        : (['block','background','door'].includes(category) ? 'block' : (category === 'lock' ? 'lock' : 'other'));
+      return { ...meta, category, filter };
+    }
 
-        const c = document.createElement('canvas');
-        c.width = 32; c.height = 32;
-        const g = c.getContext('2d');
-        g.imageSmoothingEnabled = false;
-        drawItemSprite(g, id, 0, 0, 32, 32);
-
-        const nm = document.createElement('div');
-        nm.className = 'name';
-        nm.textContent = meta.name;
-
-        const sub = document.createElement('div');
-        sub.className = 'sub';
-        sub.textContent = meta.category ? (isEquipped ? 'EQUIPPED' : 'Wear') : `x${qty}`;
-
-        card.append(c, nm, sub);
-        card.onclick = () => {
-          if (meta.category) {
-            equipped[meta.category] = isEquipped ? null : id;
-            logMsg(isEquipped ? `Unequipped ${meta.name}` : `Equipped ${meta.name}`);
-            openInventory();
-          } else if (!hotbarIds.includes(id)) {
-            hotbarIds[selectedSlot] = id;
-            renderHotbar();
-            logMsg(`Selected ${meta.name}`);
-          } else {
-            selectedSlot = hotbarIds.indexOf(id);
-            renderHotbar();
-            setInventoryDrawerOpen(false);
-          }
-        };
-        grid.appendChild(card);
+    function renderInventoryDetail(id) {
+      const detail = document.getElementById('invDetail');
+      detail.replaceChildren();
+      if (!id || !inventory[id]) {
+        detail.append(Object.assign(document.createElement('div'),{className:'detail-empty',textContent:'Pilih item untuk melihat informasi.'}));
+        return;
+      }
+      const meta = inventoryMetaFor(id);
+      const preview = document.createElement('canvas'); preview.width=64; preview.height=64;
+      const pctx=preview.getContext('2d');pctx.imageSmoothingEnabled=false;drawItemSprite(pctx,id,0,0,64,64);
+      const title=document.createElement('strong');title.className='detail-title';title.textContent=meta.name;
+      const idLine=document.createElement('div');idLine.className='detail-meta';idLine.textContent='ID: '+id;
+      const category=document.createElement('div');category.className='detail-meta';category.textContent='Kategori: '+meta.category;
+      const amount=document.createElement('div');amount.className='detail-meta';amount.textContent='Jumlah: '+inventory[id];
+      const rarity=document.createElement('div');rarity.className='detail-meta';rarity.textContent='Rarity: '+(meta.rarity??0);
+      const texture=document.createElement('div');texture.className='detail-meta';texture.textContent='Tekstur: '+(meta.texture?'Terdaftar':'Sprite bawaan / fallback');
+      const description=document.createElement('p');description.className='detail-description';description.textContent=meta.description||meta.properties?.description||'Belum ada deskripsi untuk item ini.';
+      const action=document.createElement('button');action.className='detail-select';action.type='button';
+      const wearable=['clothing','accessory'].includes(meta.category);
+      const equippedNow=wearable&&equipped[meta.category]===id;
+      action.textContent=wearable?(equippedNow?'LEPAS ITEM':'PAKAI ITEM'):(hotbarIds.includes(id)?'PILIH SLOT ITEM':'PASANG KE HOTBAR');
+      action.addEventListener('click',()=>{
+        if(wearable){equipped[meta.category]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
+        else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
+        else {hotbarIds[selectedSlot]=id;logMsg('Hotbar diisi: '+meta.name);}
+        renderHotbar();renderInventoryDetail(id);openInventory();
       });
+      detail.append(preview,title,idLine,category,amount,rarity,texture,description,action);
+    }
+
+    function openInventory() {
+      const grid=document.getElementById('invGrid');grid.innerHTML='';
+      const search=inventorySearch.toLowerCase();let shown=0;
+      Object.keys(inventory).forEach(id=>{
+        const qty=inventory[id];if(!qty)return;
+        const meta=inventoryMetaFor(id);
+        if(inventoryFilter!=='all'&&inventoryFilter!==meta.filter)return;
+        if(search&&!meta.name.toLowerCase().includes(search)&&!id.includes(search))return;
+        const card=document.createElement('button');card.type='button';
+        const isSelected=selectedInventoryItem===id;
+        const isEquipped=['clothing','accessory'].includes(meta.category)&&equipped[meta.category]===id;
+        card.className='item-card'+(isSelected||isEquipped?' selected':'');
+        const icon=document.createElement('canvas');icon.width=32;icon.height=32;
+        const g=icon.getContext('2d');g.imageSmoothingEnabled=false;drawItemSprite(g,id,0,0,32,32);
+        const name=document.createElement('div');name.className='name';name.textContent=meta.name;
+        const sub=document.createElement('div');sub.className='sub';sub.textContent='x'+qty;
+        card.append(icon,name,sub);
+        card.addEventListener('click',()=>{selectedInventoryItem=id;renderInventoryDetail(id);openInventory();});
+        grid.appendChild(card);shown++;
+      });
+      if(!shown){const empty=document.createElement('div');empty.className='inventory-empty';empty.textContent=search?'Item tidak ditemukan.':'Tidak ada item pada kategori ini.';grid.append(empty);}
+      if(selectedInventoryItem&&!inventory[selectedInventoryItem])selectedInventoryItem=null;
+      renderInventoryDetail(selectedInventoryItem);
       setInventoryDrawerOpen(true);
     }
 
@@ -1371,6 +1400,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
     document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('cameraModal').classList.add('open'); };
     document.getElementById('menuExit').onclick = () => { location.href = './world-select-v2.html'; };
+    document.getElementById('invSearch').addEventListener('input',event=>{inventorySearch=event.target.value.trim();openInventory();});
     document.querySelectorAll('#invTabs button').forEach(button => button.addEventListener('click', () => {
       inventoryFilter = button.dataset.filter;
       document.querySelectorAll('#invTabs button').forEach(b => b.classList.toggle('active', b === button));
