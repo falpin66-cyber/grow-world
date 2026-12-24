@@ -159,6 +159,16 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
         textureX:item.textureX,
         textureY:item.textureY,
         flags:item.flags,
+        // Native growInfo fields used by the client tree/seed renderer.
+        nativeGrowVisual:Object.freeze({
+          seedBaseSprite:item.seedBaseSprite,
+          seedOverlaySprite:item.seedOverlaySprite,
+          treeBaseSprite:item.treeBaseSprite,
+          treeOverlaySprite:item.treeOverlaySprite,
+          baseColor:item.baseColor,
+          overlayColor:item.overlayColor,
+          growTimeSeconds:item.growTime
+        }),
         nativeClassification
       }
     };
