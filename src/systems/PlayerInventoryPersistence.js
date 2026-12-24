@@ -22,7 +22,7 @@ export function normalizePlayerInventory(raw, fallback = {}) {
     if (!Number.isSafeInteger(count) || count < 0 || count > MAX_STACK) continue;
     if (count > 0) result[id] = count;
   }
-  if (Object.keys(result).length) return result;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) return result;
   const seed = fallback && typeof fallback === 'object' && !Array.isArray(fallback) ? fallback : {};
   for (const [id, value] of Object.entries(seed)) {
     const count = Number(value);
