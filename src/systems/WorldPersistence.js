@@ -1,4 +1,4 @@
-import { createTileLockState } from './WorldLock.js';
+import { createTileLockState, createWorldLockState } from './WorldLock.js';
 import { createVendingMachineState } from './VendingMachine.js';
 
 const WORLD_NAME_PATTERN = /^[A-Z0-9_]{1,18}$/;
@@ -56,7 +56,7 @@ export function createWorldSaveEnvelope(input = {}) {
   if (!isRecord(input.worldDocument) || normalizeWorldName(input.worldDocument.name) !== worldName) {
     throw new TypeError('Dokumen save tidak cocok dengan world aktif.');
   }
-  const lockState = input.worldLockState ? createTileLockState === undefined ? null : input.worldLockState : null;
+  const lockState = input.worldLockState ? createWorldLockState(input.worldLockState) : null;
   const tileLockStates = normalizeLockMap(input.tileLockStates);
   const vendingMachines = normalizeVendingMap(input.vendingMachines);
   const blockDamage = normalizeBlockDamage(input.blockDamage);
@@ -89,6 +89,7 @@ export function validateWorldSaveEnvelope(raw, expectedWorldName) {
   const blockDamage = normalizeBlockDamage(raw.blockDamage);
   return {
     ...raw,
+    worldLockState: raw.worldLockState ? createWorldLockState(raw.worldLockState) : null,
     schemaVersion: raw.schemaVersion ?? 1,
     worldName: expected,
     tileLockStates,
