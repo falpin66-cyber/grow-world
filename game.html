@@ -277,6 +277,7 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
+    import { resolveItemTextureRegistry } from './src/systems/ItemTextureResolver.js';
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
     import { openTileLockDialog } from './src/ui/lock/TileLockDialog.js';
 
@@ -502,25 +503,20 @@
       id, name: meta.name, category: meta.type === 'bg' ? 'background' : (meta.type || 'other'),
       type: meta.type, breakable: meta.breakable !== false, placeable: meta.type !== 'tool'
     })));
+    let ITEM_TEXTURE_REPORT = null;
     async function syncTextureRegistryToCatalog() {
       try {
         const response = await fetch('./data/texture-registry.json?v=' + Date.now());
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const registry = await response.json();
-        for (const entry of (registry.items || [])) {
-          const id = entry.localItemId || entry.key;
-          if (!id) continue;
-          const existing = ITEM_CATALOG.get(id);
-          ITEM_CATALOG.register({
-            ...(existing || { id, name: id }), id,
-            category: existing?.category || 'other', type: existing?.type || 'other',
-            texture: entry.texture, textureKey: entry.key || id,
-            breakable: existing?.breakable ?? true,
-            placeable: existing?.placeable ?? true
-          }, { replace: true });
+        ITEM_TEXTURE_REPORT = resolveItemTextureRegistry(ITEM_CATALOG, registry);
+        if (ITEM_TEXTURE_REPORT.unresolved.length || ITEM_TEXTURE_REPORT.duplicates.length) {
+          console.warn('Texture registry memiliki entri yang belum tersambung:', ITEM_TEXTURE_REPORT);
         }
-        return true;
+        console.info('Item texture registry:', ITEM_TEXTURE_REPORT.resolved + '/' + ITEM_TEXTURE_REPORT.total, 'resolved');
+        return ITEM_TEXTURE_REPORT.resolved;
       } catch (error) {
+        ITEM_TEXTURE_REPORT = { total: 0, resolved: 0, unresolved: [], duplicates: [], error: error.message };
         console.warn('Texture registry tidak dapat disinkronkan ke katalog item:', error);
         return false;
       }
