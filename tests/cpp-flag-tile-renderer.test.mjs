@@ -30,6 +30,8 @@ test('resolves only complete square frames inside an explicit eight-column sheet
   assert.equal(getCppFlagSheetFrameRect(sheet, 32), null);
   assert.equal(getCppFlagSheetFrameRect({ width: 250, height: 128 }, 0), null);
   assert.equal(getCppFlagSheetFrameRect({ width: 256, height: 100 }, 0), null);
+  assert.equal(getCppFlagSheetFrameRect(sheet, -1), null);
+  assert.equal(getCppFlagSheetFrameRect(sheet, 1.5), null);
 });
 
 test('draws a validated frame and restores canvas state', () => {
@@ -42,4 +44,5 @@ test('draws a validated frame and restores canvas state', () => {
   assert.equal(drawCppFlagSheetFrame(ctx, { width: 256, height: 128 }, 9, 1, 2, 32, 32), true);
   assert.deepEqual(calls, ['save', [{ width: 256, height: 128 }, 32, 32, 32, 32, 1, 2, 32, 32], 'restore']);
   assert.equal(drawCppFlagSheetFrame(ctx, { width: 256, height: 128 }, 40, 1, 2, 32, 32), false);
+  assert.equal(drawCppFlagSheetFrame(ctx, { width: 256, height: 128 }, -1, 1, 2, 32, 32), false);
 });
