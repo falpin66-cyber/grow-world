@@ -336,6 +336,7 @@
           <button class="menu-action" id="menuRespawn">↻  RESPAWN</button>
           <button class="menu-action" id="menuSettings">⚙️  OPTIONS</button>
           <button class="menu-action" id="menuStore">🛒  STORE</button>
+          <button class="menu-action" id="menuSupport">❔  SUPPORT</button>
           <button class="menu-action" id="menuHideUI">◉  HIDE UI</button>
           <button class="menu-action" id="menuProfile">👤  PLAYER PROFILE</button>
           <button class="menu-action" id="menuInventory">🎒  INVENTORY</button>
@@ -370,6 +371,19 @@
       </div>
     </div>
   </div>
+  <div class="modal-backdrop" id="supportModal">
+    <div class="modal">
+      <div class="modal-header"><span>SUPPORT</span><button class="modal-close" data-close="supportModal">✕</button></div>
+      <div class="modal-body support-body">
+        <h3>GROW WORLD HELP</h3>
+        <p>Butuh bantuan? Periksa koneksi, muat ulang world, lalu coba kembali. Jika menemukan bug, salin ringkasan diagnostik dan sertakan saat melaporkan masalah melalui kanal proyek.</p>
+        <div class="support-info"><strong>Build</strong><span>Browser / Local prototype</span><strong>World</strong><span id="supportWorldName">START</span><strong>Graphics</strong><span id="supportGraphics">HIGH</span></div>
+        <button class="menu-action" id="copySupportInfo" type="button">COPY DIAGNOSTIC INFO</button>
+        <p id="supportCopyStatus" class="options-note" role="status" aria-live="polite">Data diagnostik hanya disalin setelah tombol ditekan.</p>
+        <a class="support-project-link" href="https://github.com/falpin66-cyber/grow-world/issues" target="_blank" rel="noopener noreferrer">OPEN PROJECT ISSUE TRACKER ↗</a>
+      </div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="optionsModal">
     <div class="modal">
       <div class="modal-header"><span>OPTIONS</span><button class="modal-close" data-close="optionsModal">✕</button></div>
@@ -378,6 +392,8 @@
         <label class="option-row"><span>Remember camera zoom</span><input id="rememberZoomOption" type="checkbox"></label>
         <label class="option-row"><span>Show touch control labels</span><input id="touchLabelsOption" type="checkbox" checked></label>
         <label class="option-row"><span>Compact HUD</span><input id="compactHudOption" type="checkbox" checked></label>
+        <div class="option-row option-range"><label for="sfxVolumeOption">Sound effects volume <strong id="sfxVolumeValue">100%</strong></label><input id="sfxVolumeOption" type="range" min="0" max="1" step="0.05" value="1"></div>
+        <div class="option-row option-range"><label for="graphicsQualityOption">Graphics detail</label><select id="graphicsQualityOption"><option value="high">High</option><option value="low">Low</option></select></div>
         <div class="option-row option-range"><label for="zoomRange">Camera zoom</label><input id="zoomRange" type="range" min="0.75" max="1.5" step="0.05" value="1"><strong id="zoomValue">100%</strong></div>
         <button class="menu-action" id="zoomReset" type="button">RESET ZOOM</button>
         <p class="options-note">Pengaturan disimpan pada perangkat ini. Fitur audio dan akun online belum diaktifkan pada build lokal.</p>
@@ -458,6 +474,8 @@
     const punchChain = { key: '', targets: [], step: 0 };
     const breakParticles = [];
     let punchAudio = null;
+    let sfxVolume = 1;
+    let graphicsQuality = 'high';
     function playPunchSound(){
       try {
         const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -467,13 +485,13 @@
         const t=punchAudio.currentTime;
         const osc=punchAudio.createOscillator(), gain=punchAudio.createGain();
         osc.type='triangle';osc.frequency.setValueAtTime(145,t);osc.frequency.exponentialRampToValueAtTime(72,t+0.075);
-        gain.gain.setValueAtTime(0.0001,t);gain.gain.exponentialRampToValueAtTime(0.12,t+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,t+0.095);
+        gain.gain.setValueAtTime(0.0001,t);gain.gain.exponentialRampToValueAtTime(0.12*sfxVolume,t+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,t+0.095);
         osc.connect(gain);gain.connect(punchAudio.destination);osc.start(t);osc.stop(t+0.1);
       } catch(_) {}
     }
     function spawnBreakPuff(tx,ty,large=false){
       const cx=(tx+.5)*T,cy=(ty+.5)*T,now=performance.now();
-      const count=large?18:9;
+      const count=(large?18:9)*(graphicsQuality==='low'?0.45:1);
       for(let i=0;i<count;i++){
         const a=Math.random()*Math.PI*2,spd=(large?22:14)+Math.random()*34;
         breakParticles.push({x:cx+(Math.random()-.5)*8,y:cy+(Math.random()-.5)*8,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-12,size:2+Math.random()*5,born:now,life:large?620:430});
@@ -2002,6 +2020,31 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
     document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('optionsModal').classList.add('open'); };
     document.getElementById('menuStore').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openShop(); };
+    document.getElementById('menuSupport').onclick = () => {
+      document.getElementById('menuModal').classList.remove('open');
+      document.getElementById('supportWorldName').textContent = currentWorld;
+      document.getElementById('supportGraphics').textContent = graphicsQuality.toUpperCase();
+      document.getElementById('supportModal').classList.add('open');
+    };
+    document.getElementById('copySupportInfo').addEventListener('click', async () => {
+      const report = [
+        'GROW WORLD SUPPORT REPORT',
+        'World: ' + currentWorld,
+        'Player: ' + playerName,
+        'Graphics: ' + graphicsQuality,
+        'Camera zoom: ' + cameraZoom,
+        'Viewport: ' + window.innerWidth + 'x' + window.innerHeight,
+        'User agent: ' + navigator.userAgent,
+        'Time: ' + new Date().toISOString()
+      ].join('\\n');
+      const status = document.getElementById('supportCopyStatus');
+      try {
+        await navigator.clipboard.writeText(report);
+        status.textContent = 'Diagnostic info copied. Periksa kembali sebelum membagikannya.';
+      } catch (_) {
+        status.textContent = 'Clipboard tidak tersedia pada browser ini. Salin informasi secara manual dari layar.';
+      }
+    });
     const hideUiButton = document.getElementById('menuHideUI');
     const showUiButton = document.getElementById('showUIBtn');
     function setGameUiHidden(hidden) {
@@ -2023,7 +2066,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       player.x = 5 * T; player.y = (SURFACE_Y - 2) * T; player.vx = 0; player.vy = 0;
       document.getElementById('menuModal').classList.remove('open'); logMsg('Respawned at the world entrance.');
     };
-    const optionDefaults = { rememberZoom:false, touchLabels:true, compactHud:true };
+    const optionDefaults = { rememberZoom:false, touchLabels:true, compactHud:true, sfxVolume:1, graphicsQuality:'high' };
     let localOptions = { ...optionDefaults };
     try { localOptions = { ...optionDefaults, ...JSON.parse(localStorage.getItem('grow-world-options') || '{}') }; } catch {}
     const optionControls = {
@@ -2031,6 +2074,30 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       touchLabels: document.getElementById('touchLabelsOption'),
       compactHud: document.getElementById('compactHudOption')
     };
+    sfxVolume = Math.max(0, Math.min(1, Number(localOptions.sfxVolume ?? 1)));
+    graphicsQuality = localOptions.graphicsQuality === 'low' ? 'low' : 'high';
+    const sfxControl = document.getElementById('sfxVolumeOption');
+    const sfxValue = document.getElementById('sfxVolumeValue');
+    const graphicsControl = document.getElementById('graphicsQualityOption');
+    sfxControl.value = String(sfxVolume);
+    sfxValue.textContent = Math.round(sfxVolume*100)+'%';
+    graphicsControl.value = graphicsQuality;
+    function persistGameplayOptions() {
+      try { localStorage.setItem('grow-world-options', JSON.stringify(localOptions)); } catch {}
+      document.getElementById('supportGraphics').textContent = graphicsQuality.toUpperCase();
+    }
+    sfxControl.addEventListener('input', () => {
+      sfxVolume = Number(sfxControl.value);
+      localOptions.sfxVolume = sfxVolume;
+      sfxValue.textContent = Math.round(sfxVolume*100)+'%';
+      persistGameplayOptions();
+    });
+    graphicsControl.addEventListener('change', () => {
+      graphicsQuality = graphicsControl.value === 'low' ? 'low' : 'high';
+      localOptions.graphicsQuality = graphicsQuality;
+      persistGameplayOptions();
+      logMsg('Graphics detail: '+graphicsQuality.toUpperCase());
+    });
     if (localOptions.rememberZoom) {
       const savedZoom = Number(localStorage.getItem('grow-world-camera-zoom'));
       if (Number.isFinite(savedZoom) && savedZoom >= 0.75 && savedZoom <= 1.5) {
