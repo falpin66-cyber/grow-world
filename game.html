@@ -375,6 +375,7 @@
     import { buildNativeFindResults, getNativeFindFacets } from './src/systems/NativeFindIndex.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
+    import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -1842,7 +1843,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (bar.style.display === 'flex') document.getElementById('chatInput').focus();
     };
 
-    function isAdminSession(){return playerSession.isAdmin===true||['admin','developer'].includes(String(playerSession.role||'').toLowerCase());}
+    function currentPlayerRank(){return getPlayerRank(playerSession.role||'player');}
+    function isAdminSession(){return hasPlayerPermission(currentPlayerRank().id,'newget.manage',{isAdmin:playerSession.isAdmin===true});}
     async function reloadNewGetConfig(){try{const r=await fetch('./new-get/config.json?v='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);NEW_GET_CONFIG=normalizeNewGetConfig(await r.json());return true;}catch(e){console.warn('New Get config memakai default:',e);return false;}}
     reloadNewGetConfig();
     function fillFindFilter(id,values,label){
@@ -1891,7 +1893,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(args[0].toLowerCase()==='reload'){logMsg(await reloadNewGetConfig()?'New Get config berhasil dimuat dari GitHub.':'Config gagal dimuat; memakai default.');return;}
       if(args[0].toLowerCase()!=='add'){logMsg('Gunakan /newget add <nativeItemId> <amount> atau /newget reload.');return;}
       if(!NEW_GET_CONFIG.enabled||!NEW_GET_CONFIG.allowGrantCommand){logMsg('New Get command sedang dinonaktifkan di config.');return;}
-      if(NEW_GET_CONFIG.adminOnly&&!isAdminSession()){logMsg('Perintah New Get hanya untuk admin/developer.');return;}
+      if(NEW_GET_CONFIG.adminOnly&&!isAdminSession()){logMsg('Perintah New Get membutuhkan rank Administrator atau Co-Owner/Owner.');return;}
       const nativeId=Number(args[1]),amount=Number(args[2]??1);
       if(!Number.isSafeInteger(nativeId)||nativeId<0||!Number.isSafeInteger(amount)||amount<1||amount>NEW_GET_CONFIG.maxGrantAmount){logMsg('Format: /newget add <nativeItemId> <amount>. Maksimum '+NEW_GET_CONFIG.maxGrantAmount+'.');return;}
       const meta=ITEM_CATALOG.get(nativeId)||ITEM_CATALOG.get('native_'+nativeId);
