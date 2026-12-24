@@ -249,3 +249,27 @@ These findings are now concrete native references for the GROW WORLD HUD
 hierarchy. They still do not provide the vanilla control art, exact default
 coordinates, touch hitboxes, or full layout rules. Any implementation claiming
 pixel parity must wait for a verified vanilla capture/layout reference.
+
+
+### GROW WORLD HUD hierarchy implementation
+
+The current web HUD now exposes the verified Android-client entity hierarchy
+without replacing its existing control appearance or pointer behavior:
+
+- `#GameMenu` mirrors the native `GameMenu` root.
+- `#TouchControlsBG` mirrors the native touch-control parent.
+- Existing left/right movement buttons carry `TouchLeft` and `TouchRight`
+  native-reference data names.
+- Existing punch and jump buttons carry `PunchButton` and `JumpButton`
+  native-reference data names.
+- Existing `#hotbar` is annotated as `ItemsParent`.
+- Hotbar slots receive `Tool0`, `Tool1`, etc. IDs and matching
+  `data-cpp-entity` names when rendered.
+- The two new hierarchy wrappers use `display: contents`, preserving the
+  previous fixed-position layout and existing JavaScript selectors/listeners.
+
+This is a structural mapping of verified client entity names, not a claim of
+pixel-perfect vanilla HUD parity. The exact vanilla sprites, sizes, coordinates,
+and hitboxes are still unavailable from the reverse-engineered hook source.
+The current visual styling remains unchanged pending a verified reference
+capture or legitimate client UI asset set.
