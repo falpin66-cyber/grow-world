@@ -124,6 +124,11 @@
     .drawer-grip { height:26px; display:flex; align-items:center; justify-content:center; gap:9px; color:#ffe8b5; font-size:11px; font-weight:900; cursor:grab; touch-action:none; }
     .drawer-grip:before { content:""; width:42px;height:5px;border-radius:8px;background:#d9bd8b;box-shadow:0 2px #382719; }
     .drawer-content { overflow:auto; max-height:calc(72vh - 48px); padding:4px 2px; }
+    .tool-select-menu { display:flex; gap:6px; overflow-x:auto; padding:4px 1px 8px; margin-bottom:5px; }
+    .tool-select-slot { flex:1 0 58px; min-width:58px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 3px; background:#302319; border:2px solid #8e704d; color:#fff0c8; border-radius:3px; }
+    .tool-select-slot.active { border-color:#ffe39a; background:#72502d; box-shadow:inset 0 0 0 1px #d5ad54; }
+    .tool-select-slot canvas { width:30px; height:30px; image-rendering:pixelated; }
+    .tool-select-slot small { font-size:8px; font-weight:900; }
     .drawer-actions { display:flex; gap:6px; margin:4px 0 9px; }
     .drawer-actions button { flex:1; min-height:34px; border:2px solid #d5b078; border-radius:4px; background:#4a3424; color:#fff0c8; font-weight:900; font-size:11px; }
     .drawer-actions .drop { background:#41602f; } .drawer-actions .trash { background:#733b32; } .drawer-actions .trade { background:#315879; }
@@ -204,6 +209,7 @@
   <section class="inventory-drawer" id="inventoryDrawer" aria-label="Inventory drawer">
     <div class="drawer-grip" id="drawerGrip">INVENTORY • GESER UNTUK MEMBUKA</div>
     <div class="drawer-content">
+      <div id="ToolSelectMenu" class="tool-select-menu" data-cpp-entity="ToolSelectMenu" aria-label="Pilih slot quick tool"></div>
       <div class="drawer-actions"><button class="drop" id="itemDrop">DROP</button><button class="trash" id="itemTrash">TRASH</button><button class="trade" id="itemTrade">TRADE</button></div>
       <input id="invSearch" class="inventory-search" type="search" placeholder="Cari nama atau ID item..." autocomplete="off" />
       <div class="inventory-tabs" id="invTabs"><button class="active" data-filter="all">ALL</button><button data-filter="block">BLOCKS</button><button data-filter="wear">WEAR</button><button data-filter="lock">LOCKS</button><button data-filter="other">OTHER</button></div>
@@ -283,6 +289,7 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
+    import { createNativeInventoryState, nativeToolEntityName, selectNativeQuickSlot, assignNativeQuickSlot } from './src/systems/NativeInventoryModel.js';
     import { resolveItemTextureRegistry } from './src/systems/ItemTextureResolver.js';
     import { CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, generateCppStyleWorld, migrateWorldGrid, createWorldDocument, hydrateWorldDocument } from './src/systems/WorldModel.js';
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
@@ -576,6 +583,9 @@
       fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2, small_lock: 1
     };
     const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg'];
+    // Native InventoryMenuCreate reference: ToolSelectMenu owns Tool0..ToolN.
+    // This selector is separate from the in-world ItemsParent quick-item bar.
+    let nativeToolSelectState = createNativeInventoryState(4, inventory);
 
     const SHOP_ITEMS = [
       { id: 'world_lock', price: 1000, qty: 1 },
@@ -1192,6 +1202,39 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       document.getElementById('hudName').textContent = playerName;
     }
 
+    function renderNativeToolSelectMenu() {
+      const menu = document.getElementById('ToolSelectMenu');
+      if (!menu) return;
+      menu.replaceChildren();
+      nativeToolSelectState.quickSlots = [...hotbarIds];
+      nativeToolSelectState.selectedSlot = selectedSlot;
+      for (let index = 0; index < nativeToolSelectState.slotCount; index++) {
+        const tool = document.createElement('button');
+        tool.type = 'button';
+        tool.id = nativeToolEntityName(index);
+        tool.dataset.cppEntity = nativeToolEntityName(index);
+        tool.className = 'tool-select-slot' + (index === selectedSlot ? ' active' : '');
+        tool.setAttribute('aria-label', 'Pilih slot ' + (index + 1));
+        const icon = document.createElement('canvas');
+        icon.width = 32; icon.height = 32;
+        const iconContext = icon.getContext('2d');
+        iconContext.imageSmoothingEnabled = false;
+        const itemId = hotbarIds[index];
+        if (itemId) drawItemSprite(iconContext, itemId, 0, 0, 32, 32);
+        const label = document.createElement('small');
+        label.textContent = 'SLOT ' + (index + 1);
+        tool.append(icon, label);
+        tool.addEventListener('click', () => {
+          nativeToolSelectState = selectNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, index);
+          selectedSlot = nativeToolSelectState.selectedSlot;
+          renderNativeToolSelectMenu();
+          renderHotbar();
+          renderInventoryDetail(selectedInventoryItem);
+        });
+        menu.appendChild(tool);
+      }
+    }
+
     function renderHotbar() {
       const hb = document.getElementById('hotbar');
       hb.innerHTML = '';
@@ -1254,8 +1297,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       action.addEventListener('click',()=>{
         if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
         else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
-        else {hotbarIds[selectedSlot]=id;logMsg('Hotbar diisi: '+meta.name);}
-        renderHotbar();renderInventoryDetail(id);openInventory();
+        else {nativeToolSelectState = assignNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, id, selectedSlot);hotbarIds[selectedSlot]=id;logMsg('Hotbar diisi: '+meta.name);}
+        renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);openInventory();
       });
       detail.append(preview,title,idLine,category,amount,rarity,texture,description,action);
     }
