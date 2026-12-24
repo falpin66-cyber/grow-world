@@ -504,6 +504,9 @@
       dirtSize: '0 x 0',
       dirtError: 'none',
       replacedDirt: false,
+      worldLockStatus: 'PENDING',
+      worldLockStats: 'not checked',
+      worldLockError: 'none',
       assetStore: 'PENDING', assetStoreItems: 0, assetStoreSheets: 0, assetStoreError: 'none'
     };
 
@@ -830,9 +833,33 @@
       return null;
     }
 
+    function inspectTextureCanvas(canvas) {
+      const width = canvas?.width || 0, height = canvas?.height || 0;
+      if (!width || !height) throw new Error('Canvas RTTEX memiliki dimensi kosong.');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('Canvas 2D tidak tersedia untuk validasi tekstur.');
+      const data = ctx.getImageData(0, 0, width, height).data;
+      let visible = 0, nonDark = 0, goldLike = 0;
+      const colors = new Set();
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3], r = data[i], g = data[i + 1], b = data[i + 2];
+        if (a > 12) {
+          visible++;
+          if (r + g + b > 72) nonDark++;
+          if (r > 110 && g > 65 && r > g * 1.12 && g > b * 1.25) goldLike++;
+          colors.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+        }
+      }
+      return {
+        width, height, total: width * height, visible, nonDark, goldLike, colors: colors.size,
+        summary: `${width}x${height}; visible=${visible}; non-dark=${nonDark}; gold-like=${goldLike}; colors=${colors.size}`
+      };
+    }
+
     async function loadAllFromRegistry() {
       DIAG.total = 0; DIAG.loaded = 0; DIAG.failed = [];
       DIAG.dirtStatus = 'CHECKING...'; DIAG.dirtError = 'none'; DIAG.replacedDirt = false;
+      DIAG.worldLockStatus = 'CHECKING...'; DIAG.worldLockStats = 'not checked'; DIAG.worldLockError = 'none';
 
       try {
         const res = await fetch('./data/texture-registry.json?v=' + Date.now());
@@ -887,6 +914,20 @@
             const c = normalizeToCanvas(result, entry.region);
             if (!c) throw new Error('Hasil decode kosong / format tidak dikenali');
 
+            if (entry.localItemId === 'world_lock') {
+              const stats = inspectTextureCanvas(c);
+              DIAG.worldLockStats = stats.summary + (result.containerInfo
+                ? `; RTPACK ${result.containerInfo.actualDecompressedSize}/${result.containerInfo.decompressedSize} bytes; format=${result.format}; mip=${result.mipWidth}x${result.mipHeight}; compressed=${!!result.compressed}`
+                : `; format=${result.format ?? 'image'}`);
+              if (stats.visible < 4) throw new Error('Tekstur World Lock kosong/transparan (kurang dari 4 piksel terlihat).');
+              if (stats.nonDark < Math.max(4, Math.floor(stats.visible * 0.02))) {
+                throw new Error('Tekstur World Lock terdeteksi hampir seluruhnya hitam/gelap; sprite fallback emas dipertahankan.');
+              }
+              if (stats.colors < 2) throw new Error('Tekstur World Lock tidak memiliki variasi warna yang cukup.');
+              DIAG.worldLockStatus = 'RTTEX VALID';
+              DIAG.worldLockError = 'none';
+            }
+
             RAW_SPRITES[entry.localItemId] = c;
             if (entry.localItemId !== 'dirt') {
               SPRITES[entry.localItemId] = c;
@@ -906,6 +947,10 @@
             }
           } catch (e) {
             DIAG.failed.push(`${entry.localItemId}: ${e.message}`);
+            if (entry.localItemId === 'world_lock') {
+              DIAG.worldLockStatus = 'FALLBACK / FAILED';
+              DIAG.worldLockError = e.message;
+            }
             if (entry.localItemId === 'dirt') {
               DIAG.dirtStatus = 'FALLBACK / FAILED';
               DIAG.dirtSize = `${SPRITES.dirt.width} x ${SPRITES.dirt.height}`;
@@ -953,6 +998,9 @@ Error: ${DIAG.dirtError}
 AssetStore: ${DIAG.assetStore}
 AssetStore items: ${DIAG.assetStoreItems} (Images loaded: ${DIAG.assetStoreSheets})
 AssetStore error: ${DIAG.assetStoreError}
+World Lock RTTEX: ${DIAG.worldLockStatus}
+World Lock pixels: ${DIAG.worldLockStats}
+World Lock error: ${DIAG.worldLockError}
 ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n- ') : ''}`;
 
       drawPreviewCanvas('diagCanvasDirtTop', SPRITES.dirt_grass || SPRITES.dirt);
