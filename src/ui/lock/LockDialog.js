@@ -1,6 +1,7 @@
 import {
   updateWorldLockSettings,
   offerLockAccess,
+  acceptLockAccess,
   revokeLockAccess
 } from '../../systems/WorldLock.js';
 
@@ -99,6 +100,10 @@ export function openWorldLockDialog({ lock, actor, onSave = () => {} }) {
   body.append(accessForm);
   const accessList = element('div', 'gw-lock-access-list');
   body.append(accessList);
+  const acceptOffer = element('button', 'gw-lock-btn', 'ACCEPT ACCESS OFFER');
+  acceptOffer.type = 'button';
+  acceptOffer.hidden = !draft.offers.includes(String(actor?.id ?? '').trim());
+  body.append(acceptOffer);
   body.append(element('p', 'gw-lock-hint', 'Akses diberikan melalui tawaran. Pemain harus menerima tawaran sebelum dapat membangun di area terkunci.'));
 
   const foot = element('footer', 'gw-lock-foot');
@@ -133,6 +138,14 @@ export function openWorldLockDialog({ lock, actor, onSave = () => {} }) {
       accessList.append(element('p', 'gw-lock-hint', 'Pending offers: ' + draft.offers.join(', ')));
     }
   }
+
+  acceptOffer.addEventListener('click', () => {
+    try {
+      draft = acceptLockAccess(draft, actor);
+      onSave(draft);
+      closeDialog();
+    } catch (error) { window.alert(error.message); }
+  });
 
   grantButton.addEventListener('click', () => {
     const target = accessInput.value.trim();
