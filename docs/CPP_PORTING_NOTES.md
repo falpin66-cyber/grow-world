@@ -334,3 +334,13 @@ No proprietary client code or assets were copied. This section records behavior 
 - This is a pipeline-structure alignment only. It does not claim that the browser autotile rules, sprite atlas, tile draw order in every native mode, or visual output are identical to the proprietary client.
 - Water/fire remain unimplemented as a separate surface pass until authoritative tile-property data and animation frame/timing references are available.
 - Smart-edge selection remains blocked on the actual algorithm or verified visual cases; the hook declaration alone is insufficient to recreate it.
+
+## Native tile-property flags and renderer preparation (2026-12-24)
+
+- Further inspection of `gtModLoader/osgt-qol-android/src/game/struct/world/world.hpp` confirms that each native `Tile` stores separate foreground ID, background ID, a flags field, tile coordinates, map index, and visual data.
+- The same header defines `TILE_PROPERTY_WATER = 2 << 9` (1024) and `TILE_PROPERTY_FIRE = 2 << 11` (4096). These are tile properties, not item IDs and not separate foreground/background blocks.
+- `WorldModel.js` now defines the verified water and fire bit masks and stores a `tileFlags` grid alongside the two item layers.
+- Compact world records now append `tileFlags` as a ninth field while retaining the existing foreground/background, four state bytes, and two hit counters. Hydration still accepts legacy eight-field records and defaults their flags to zero.
+- Grid migration carries tile flags forward when present; generated worlds initialize flags to zero.
+- Regression tests now cover water/fire flag round-tripping and the legacy record shape. The tests were updated but have not yet been executed in a Node runtime during this session.
+- This establishes the data foundation for a later water/fire surface pass. It does not yet draw animated water or fire; frame assets, animation timing, and exact native rendering behavior remain unverified.
