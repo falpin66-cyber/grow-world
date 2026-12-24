@@ -105,3 +105,13 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - The resolver preserves item metadata and records the registry's `flipY` value in item properties. The existing RTTEX loader and render path remain unchanged.
 - `tests/item-texture-resolver.test.mjs` contains Node.js regression tests for mapping, unknown IDs, duplicates, unsafe paths, and missing textures.
 - Registry resolution means a path is registered, not that the file has been fetched or visually decoded. Asset existence and device-specific RTTEX decoding still need runtime checks.
+
+## C++-style world layout (JavaScript reimplementation)
+
+- `src/systems/WorldModel.js` introduces a 100×60 row-major world grid, matching the broad dimensions and foreground/background split used by the audited C++ world model.
+- New worlds use a cave-background layer from row 37, a main entrance at row 36, sparse rock in the upper underground, a lava band deeper down, and bedrock from row 54.
+- Generation is deterministic per world name so a fresh world has a stable layout before the first save.
+- Existing 80×36 local saves are migrated into the expanded grid. Placed blocks and background tiles are retained; the old artificial bottom-bedrock shelf is not copied into the middle of the larger map.
+- `game.html` now uses the model's dimensions and spawn point. The current canvas renderer, item sprites, lock logic, and punch rules remain in place while the world foundation is being replaced in stages.
+- `tests/world-model.test.mjs` covers dimensions/indexing, entrance and strata, deterministic generation, and legacy-save migration.
+- This is an independent JavaScript implementation of the world structure and broad terrain layout; it does not transplant GPL server implementation code or claim network/server parity.
