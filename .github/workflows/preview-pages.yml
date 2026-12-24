@@ -11,13 +11,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: grow-world-pages
+  group: grow-world-preview
   cancel-in-progress: true
 
 jobs:
   preview:
     environment:
-      name: github-pages
+      name: grow-world-preview
       url: ${{ steps.deployment.outputs.page_url }}preview/
     runs-on: ubuntu-latest
     steps:
@@ -36,9 +36,7 @@ jobs:
       - name: Assemble site and isolated preview
         run: |
           mkdir -p public/preview
-          if [ -d published ]; then
-            cp -a published/. public/
-          fi
+          cp -a published/. public/
           cp -a development/. public/preview/
           rm -rf public/preview/.git public/preview/.github
           touch public/.nojekyll public/preview/.nojekyll
