@@ -9,7 +9,7 @@ const VALID_CATEGORIES = new Set([
 ]);
 
 function normalizeId(value) {
-  return String(value ?? '').trim().toLowerCase().replace(/\\s+/g, '_');
+  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, '_');
 }
 
 export function normalizeItemDefinition(raw = {}) {
