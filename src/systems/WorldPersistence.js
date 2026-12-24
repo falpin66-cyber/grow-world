@@ -1,5 +1,6 @@
 import { createTileLockState, createWorldLockState } from './WorldLock.js';
 import { createVendingMachineState } from './VendingMachine.js';
+import { normalizeDroppedItems } from './DroppedItems.js';
 
 const WORLD_NAME_PATTERN = /^[A-Z0-9_]{1,18}$/;
 
@@ -60,6 +61,7 @@ export function createWorldSaveEnvelope(input = {}) {
   const tileLockStates = normalizeLockMap(input.tileLockStates);
   const vendingMachines = normalizeVendingMap(input.vendingMachines);
   const blockDamage = normalizeBlockDamage(input.blockDamage);
+  const droppedItems = normalizeDroppedItems(input.droppedItems);
   return {
     schemaVersion: 2,
     worldName,
@@ -68,6 +70,7 @@ export function createWorldSaveEnvelope(input = {}) {
     worldLockState: lockState,
     tileLockStates,
     vendingMachines,
+    droppedItems,
     blockDamage
   };
 }
@@ -87,6 +90,7 @@ export function validateWorldSaveEnvelope(raw, expectedWorldName) {
   const tileLockStates = normalizeLockMap(raw.tileLockStates);
   const vendingMachines = normalizeVendingMap(raw.vendingMachines);
   const blockDamage = normalizeBlockDamage(raw.blockDamage);
+  const droppedItems = normalizeDroppedItems(raw.droppedItems);
   return {
     ...raw,
     worldLockState: raw.worldLockState ? createWorldLockState(raw.worldLockState) : null,
@@ -94,6 +98,7 @@ export function validateWorldSaveEnvelope(raw, expectedWorldName) {
     worldName: expected,
     tileLockStates,
     vendingMachines,
+    droppedItems,
     blockDamage
   };
 }
