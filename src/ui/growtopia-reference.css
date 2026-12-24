@@ -299,3 +299,91 @@ body.inventory-open::before {
 @media(prefers-reduced-motion:reduce) {
   .inventory-drawer { transition:none !important; }
 }
+
+/* Main in-world menu and profile panels */
+#menuModal .modal { width:min(360px,92vw); }
+#menuModal .modal-body { padding:12px; }
+#menuModal .profile-card {
+  display:flex; align-items:center; gap:10px;
+  padding:9px; margin-bottom:10px;
+  border:2px solid #7d9dad; border-radius:4px;
+  background:linear-gradient(#f2f8fb,#c6d9e3);
+  color:#263846;
+}
+#menuModal .profile-avatar {
+  width:46px; height:46px; flex:0 0 46px;
+  display:grid; place-items:center;
+  border:2px solid #eff8fc; border-radius:4px;
+  background:linear-gradient(#78b5d5,#376e91);
+  box-shadow:0 2px 0 #476778;
+}
+#menuModal .profile-card strong { color:#245778; }
+.menu-list { display:grid; grid-template-columns:1fr; gap:6px; }
+#menuModal .menu-action {
+  min-height:42px; width:100%;
+  display:flex; align-items:center; gap:9px;
+  padding:8px 11px; text-align:left;
+  font-weight:800; letter-spacing:.15px;
+}
+.menu-action:active,.inventory-tabs button:active,
+.drawer-actions button:active,.vending-panel button:active {
+  transform:translateY(1px); filter:brightness(1.12);
+}
+#profileModal .profile-card {
+  display:flex; align-items:center; gap:12px;
+  padding:12px; margin-bottom:10px;
+  background:linear-gradient(#eff7fb,#c5d9e4);
+}
+#profileModal .profile-avatar {
+  width:58px; height:58px; flex:0 0 58px;
+  display:grid; place-items:center;
+  border:2px solid #f5fbff; border-radius:4px;
+  background:linear-gradient(#78b5d5,#376e91);
+}
+#profileModal .rank-panel { margin-top:10px; padding:10px; }
+#profileModal .rank-permissions { color:#334e5e; }
+
+/* Growtopia-like compact chat input dock */
+#chatBar {
+  position:fixed !important;
+  z-index:30;
+  left:50% !important;
+  bottom:52px !important;
+  transform:translateX(-50%);
+  width:min(460px,calc(100vw - 120px)) !important;
+  min-height:38px;
+  display:flex; align-items:center; gap:5px;
+  padding:4px !important;
+  background:rgba(31,72,94,.94) !important;
+  border:2px solid #c5e5ee !important;
+  border-radius:4px !important;
+  box-shadow:0 2px 0 #24495b;
+}
+#chatBar input {
+  flex:1; min-width:0; height:30px;
+  padding:5px 8px;
+  background:#f4f9fc !important;
+  color:#243b49 !important;
+  border:1px solid #7998a9 !important;
+  border-radius:3px !important;
+  text-shadow:none;
+}
+#chatBar input::placeholder { color:#607b8b !important; }
+#chatBar button {
+  min-width:54px; height:30px;
+  padding:3px 8px;
+  font-weight:800;
+}
+@media(max-width:600px) {
+  #menuModal .modal { width:min(340px,92vw); }
+  #chatBar {
+    bottom:54px !important;
+    left:9px !important; right:105px !important;
+    transform:none;
+    width:auto !important;
+  }
+}
+@media(max-width:380px) {
+  #chatBar { left:7px !important; right:94px !important; }
+  #chatBar button { min-width:46px; padding-inline:5px; }
+}
