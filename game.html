@@ -2464,7 +2464,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         return;
       }
 
-      const treeAtTarget = worldTrees.find(tree => tree.x === tx && tree.y === ty);
+      const treeAtTarget = worldTrees.find(tree => tree.x === tx && ty <= tree.y && ty >= tree.y - 4);
       if (activeMeta.nativeCategory === 'seed' || activeMeta.category === 'seed') {
         if (!canReachTile(tx,ty)) { logMsg('Jangkauan tanam maksimal 3 blok.'); return; }
         if (!canEditTile(tx,ty,'foreground',true)) { logMsg('Area ini dilindungi Tile Lock.'); return; }
@@ -2483,7 +2483,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           logMsg('Seed ditanam. Waktu tumbuh: '+Math.ceil(growTimeSeconds/60)+' menit.');
         } catch(error) { logMsg(error.message); }
       } else if (activeId === 'fist' && treeAtTarget) {
-        const result = harvestTree(worldTrees,tx,ty);
+        if(!canEditTile(treeAtTarget.x,treeAtTarget.y,'foreground',false)){logMsg('Pohon berada di area Tile Lock.');return;}
+        const result = harvestTree(worldTrees,treeAtTarget.x,treeAtTarget.y);
         if (result.reason === 'not_ready') {
           const stage = getTreeGrowthStage(treeAtTarget);
           const remaining = Math.max(0,Math.ceil((treeAtTarget.plantedAt+treeAtTarget.growTimeMs-Date.now())/1000));
@@ -2547,6 +2548,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(!canEditTile(tx,ty,'foreground',!tiles[ty][tx])){logMsg('Area ini dilindungi Tile Lock.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (tiles[ty][tx]) return;
+        if (worldTrees.some(tree => tree.x===tx && ty<=tree.y && ty>=tree.y-4)) { logMsg('Tidak bisa memasang block di dalam pohon.'); return; }
         if (activeId === 'world_lock' && worldLockState) { logMsg('World ini sudah memiliki World Lock.'); return; }
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         tiles[ty][tx] = activeId;
