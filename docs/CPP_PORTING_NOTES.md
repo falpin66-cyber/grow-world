@@ -106,7 +106,41 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - `tests/item-texture-resolver.test.mjs` contains Node.js regression tests for mapping, unknown IDs, duplicates, unsafe paths, and missing textures.
 - Registry resolution means a path is registered, not that the file has been fetched or visually decoded. Asset existence and device-specific RTTEX decoding still need runtime checks.
 
-## C++-style world layout (JavaScript reimplementation)
+## Source-audited C++ porting status
+
+### Verified world generator
+
+- The Gurotopia source defines a 100×60 row-major block array using `cord(x,y) = y*100+x` in `include/database/world.hpp`.
+- `include/database/world.cpp::generate_world` is now the direct behavior reference for the starter generator: main-door column is selected with `RandomRange(2,56)`; cave background item 14 starts at row 37; rock item 10 is randomized in rows 38–49; lava item 4 is randomized in rows 50–53; dirt item 2 fills remaining underground cells; bedrock item 8 starts at row 54; main door item 6 is at row 36 with bedrock below it.
+- `WorldModel.js` now ports those exact strata and item IDs. The random source is injectable for tests; it is no longer seeded from the world name, because the source uses `RandomRange`.
+- Verified numeric IDs have been added to `data/items.json` only for the six IDs directly evidenced by the generator source. Other item IDs remain unset.
+
+### Character movement: source gap
+
+- Gurotopia's `include/gamePacket/movement.cpp` validates incoming client coordinates against 100×60 world bounds, stores the supplied position, and reads the MOVE_LEFT flag. It does not implement client-side acceleration, gravity, jump impulse, collision resolution, or animation.
+- `include/database/peer.hpp` documents the packet position and speed/gravity fields and defines MOVE_LEFT, MOVE_RIGHT, and JUMP flags. These declarations are not a complete movement simulation.
+- GrowtopiaServer's `TankPacketData` exposes position, velocity, gravity, speed, and jump-related packet fields, but the inspected repository does not provide a complete client physics implementation.
+- Therefore the current browser movement is not claimed to be a C++ port. Do not replace its physics until a real client-side reference implementation or captured behavior specification is available.
+
+### World UI: source gap
+
+- The audited repositories are server implementations. Their dialog builders and dialog-return handlers describe server-side dialog contents/actions, not the original client layout, textures, animation, or screen composition.
+- Genta RTTEX Loader is a desktop texture-inspection utility using SDL/OpenGL/ImGui; it is not the game's world HUD or inventory client.
+- Do not invent a replacement HUD and label it as C++ parity. UI porting must be based on actual client UI source/assets or verified screenshots/layout references.
+
+### Block structure and texture metadata
+
+- Gurotopia `block` stores foreground/background IDs, four state bytes, and two hit counters (foreground/background). The JavaScript world document uses the same conceptual fields.
+- Gurotopia's `items.cpp` reads an external `items.dat`; the C++ repository does not bundle a complete item database. Item IDs not explicitly verified from source data remain unset.
+- World object collections in the C++ model include objects, doors, random blocks, signs, trees, tile locks, spawn, weather, and world lock metadata.
+
+### Source references inspected
+
+- Gurotopia `include/database/world.hpp`, `include/database/world.cpp`, `include/database/peer.hpp`, `include/gamePacket/movement.cpp`, `include/database/items.hpp`, and `include/database/items.cpp`.
+- GrowtopiaServer `src/Packet/GameUpdatePacket.hpp`, `src/Player/Player.hpp`, `src/Manager/Item/ItemInfo.hpp`, and `src/World/World.hpp`.
+- Genta RTTEX Loader `core/texture/texture.h`.
+
+
 
 - `src/systems/WorldModel.js` introduces a 100×60 row-major world grid, matching the broad dimensions and foreground/background split used by the audited C++ world model. It also converts layers into a compact 6,000-entry flat block table; each record stores foreground/background IDs, four state bytes, and separate foreground/background hit counters. The v2 local save stores this flat document and hydrates it back into renderer layers, while continuing to read and migrate older 2D saves. World metadata includes collections for doors, signs, trees, drops, locks, access, and weather.
 - New worlds use a cave-background layer from row 37, a main entrance at row 36, sparse rock in the upper underground, a lava band deeper down, and bedrock from row 54.
