@@ -17,7 +17,10 @@ test('generates the C++-style 100x60 world grid and row-major indexes', () => {
 
 test('generates entrance, cave background and bedrock strata', () => {
   const world = generateCppStyleWorld('ENTRANCE');
-  assert.equal(world.tiles[world.spawn.y + 1][world.spawn.x], 'door');
+  assert.equal(world.tiles[36][2], 'door');
+  assert.equal(world.tiles[37][2], 'bedrock');
+  assert.equal(world.tiles[36][1], null);
+  assert.equal(world.tiles[37][0], 'dirt');
   assert.equal(world.tiles[CPP_BEDROCK_Y][0], 'bedrock');
   assert.equal(world.bgTiles[CPP_SURFACE_Y][0], 'cave_bg');
   assert.equal(world.bgTiles[CPP_SURFACE_Y - 1][0], null);
@@ -43,7 +46,7 @@ test('migrates a legacy 80x36 save while preserving its placed blocks', () => {
 });
 
 test('keeps generated terrain if there is no usable save', () => {
-  const generated = generateCppStyleWorld('FRESH');
+  const generated = generateCppStyleWorld('FRESH', { random: () => 0 });
   const migrated = migrateWorldGrid(null, generated);
   assert.deepEqual(migrated.tiles, generated.tiles);
   assert.equal(migrated.migrated, false);
@@ -51,7 +54,7 @@ test('keeps generated terrain if there is no usable save', () => {
 
 
 test('builds a flat C++-style block table with independent state and hit fields', () => {
-  const world = generateCppStyleWorld('DOCUMENT');
+  const world = generateCppStyleWorld('DOCUMENT', { random: () => 0 });
   const document = createWorldDocument(world, {
     name: 'DOCUMENT',
     ownerId: 'player',
@@ -67,14 +70,14 @@ test('builds a flat C++-style block table with independent state and hit fields'
 });
 
 test('rejects inconsistent world layer dimensions when building a document', () => {
-  const world = generateCppStyleWorld('INVALID');
+  const world = generateCppStyleWorld('INVALID', { random: () => 0 });
   world.tiles[0] = [];
   assert.throws(() => createWorldDocument(world), /Ukuran baris world tidak konsisten/);
 });
 
 
 test('round-trips compact block records and world collections', () => {
-  const world = generateCppStyleWorld('ROUND_TRIP');
+  const world = generateCppStyleWorld('ROUND_TRIP', { random: () => 0 });
   const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }] });
   const hydrated = hydrateWorldDocument(document);
   assert.deepEqual(hydrated.tiles, world.tiles);
@@ -85,7 +88,7 @@ test('round-trips compact block records and world collections', () => {
 });
 
 test('rejects malformed compact block records', () => {
-  const world = generateCppStyleWorld('BAD_RECORD');
+  const world = generateCppStyleWorld('BAD_RECORD', { random: () => 0 });
   const document = createWorldDocument(world);
   document.blocks[0] = [null, null];
   assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 nilai/);
