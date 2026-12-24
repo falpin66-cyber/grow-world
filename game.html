@@ -201,6 +201,189 @@
       .touch-controls.move-controls { gap:6px !important; }
       .action-controls { gap:6px; }
     }
+  
+    /* Growtopia-classic interface pass: blue beveled panels, compact HUD, native-like touch layout. */
+    :root {
+      --gt-panel-top:#83c8df;
+      --gt-panel-mid:#4387a8;
+      --gt-panel-low:#24546f;
+      --gt-panel-deep:#15384f;
+      --gt-border:#b9e9f4;
+      --gt-border-dark:#173f59;
+      --gt-text:#f5fbff;
+      --gt-gold:#ffe36d;
+    }
+    html,body { background:#62c5e7; font-family:Tahoma,Arial,sans-serif; }
+    .hud-top { top:5px!important;left:5px!important;right:5px!important;align-items:flex-start!important;gap:4px!important; }
+    .hud-left,.hud-right { gap:4px!important; }
+    .pill,.world-title {
+      color:#f7fcff!important;background:linear-gradient(180deg,#438cae 0%,#28617f 48%,#19445f 100%)!important;
+      border:2px solid #b8e9f5!important;border-radius:4px!important;
+      box-shadow:inset 0 1px 0 #e5fbff,0 2px 0 #12354b,0 3px 5px #001b2b88!important;
+      text-shadow:1px 2px 0 #163b50;padding:5px 8px!important;font-weight:800;
+    }
+    .pill.gems { color:#fff37c!important; }
+    .pill.local { color:#d9f5ff!important; }
+    .world-title { letter-spacing:.25px!important; }
+    .icon-btn {
+      width:38px!important;height:38px!important;border-radius:4px!important;
+      border:2px solid #c8f2ff!important;background:linear-gradient(#8bd5eb,#438caf 55%,#225a78)!important;
+      color:#fff!important;text-shadow:1px 2px #24506a;font-size:19px!important;
+      box-shadow:inset 0 1px #fff,0 2px 0 #12374e!important;
+    }
+    .icon-btn.shop,.icon-btn.avatar,.icon-btn.world { background:linear-gradient(#8bd5eb,#438caf 55%,#225a78)!important;border-color:#c8f2ff!important; }
+    #consoleLog {
+      top:51px!important;left:7px!important;right:7px!important;transform:none!important;width:max-content;
+      max-width:min(86vw,520px);text-align:left!important;padding:5px 9px!important;
+      border:1px solid #b7e9f4;border-radius:3px!important;background:#17445fc9!important;
+      color:#f4fbff!important;text-shadow:1px 1px #12364a;font-size:11px!important;
+      box-shadow:0 2px 0 #12364e;
+    }
+    .hotbar-wrap {
+      bottom:42px!important;padding:4px!important;gap:3px!important;
+      border:3px solid #b8e7f3!important;border-radius:4px!important;
+      background:linear-gradient(180deg,#5ca5c2,#28617f 55%,#19445e)!important;
+      box-shadow:inset 0 1px #e6fbff,0 3px 0 #12364d,0 5px 12px #001b2b88!important;
+    }
+    .hotbar-wrap .slot {
+      width:42px!important;height:42px!important;min-width:42px!important;
+      border:2px solid #83bfd0!important;border-radius:2px!important;
+      background:linear-gradient(#24516a,#102f43)!important;
+      box-shadow:inset 0 1px 2px #071d2a!important;
+    }
+    .hotbar-wrap .slot.active {
+      border:3px solid #ffe36d!important;background:linear-gradient(#4d7b89,#244c5b)!important;
+      box-shadow:inset 0 0 0 1px #fff4a8,0 0 0 1px #a16c23!important;
+    }
+    .hotbar-wrap .slot .count {font-size:11px!important;color:#fff!important;text-shadow:1px 1px #071b28!important;}
+    .touch-controls.move-controls {left:9px!important;bottom:13px!important;gap:7px!important;}
+    .action-controls {right:9px!important;bottom:13px!important;gap:7px!important;}
+    .tbtn.move-btn,.action-controls .tbtn {
+      width:56px!important;height:56px!important;border-radius:50%!important;
+      border:2px solid #bcebf7!important;
+      background:linear-gradient(145deg,#8dd8eb,#438eae 58%,#225b79)!important;
+      color:#fff!important;text-shadow:1px 2px #17435c;
+      box-shadow:inset 0 2px 0 #e9fbff,0 3px 0 #153c54,0 4px 8px #001a2b88!important;
+    }
+    .punch-btn,.jump-btn {background:linear-gradient(145deg,#8dd8eb,#438eae 58%,#225b79)!important;border-color:#bcebf7!important;box-shadow:inset 0 2px 0 #e9fbff,0 3px 0 #153c54!important;}
+    .tbtn:active {transform:translateY(2px)!important;filter:brightness(1.12);}
+    .inventory-drawer {
+      width:min(680px,98vw)!important;max-height:64vh!important;
+      background:linear-gradient(180deg,#65b2cf 0%,#347b9b 12%,#245c7a 100%)!important;
+      border:3px solid #c3eff8!important;border-bottom:0!important;border-radius:5px 5px 0 0!important;
+      box-shadow:inset 0 1px 0 #f0fdff,0 -4px 0 #19455f,0 -8px 24px #001b2bcc!important;
+      padding:5px 7px 10px!important;
+    }
+    .drawer-grip {
+      height:27px!important;color:#fff!important;font-size:12px!important;letter-spacing:.3px;
+      text-shadow:1px 2px #17445d;border-bottom:1px solid #a8deeb;
+    }
+    .drawer-grip:before {background:#d9f5fb!important;box-shadow:0 1px #24566d!important;}
+    .drawer-content {max-height:calc(64vh - 48px)!important;padding:5px 3px!important;}
+    .tool-select-menu {background:#1b4b67;border:1px solid #a7dcea;padding:4px!important;gap:4px!important;}
+    .tool-select-slot {
+      border:2px solid #8cc9dc!important;border-radius:3px!important;
+      background:linear-gradient(#367b99,#194760)!important;color:#fff!important;
+    }
+    .tool-select-slot.active {border-color:#ffe36d!important;background:linear-gradient(#648c91,#285c70)!important;}
+    .drawer-actions {gap:4px!important;}
+    .drawer-actions button,.inventory-tabs button,.menu-action {
+      border:2px solid #c0eaf4!important;border-radius:3px!important;
+      background:linear-gradient(#75bad1,#347c9d 55%,#20536f)!important;color:#fff!important;
+      text-shadow:1px 1px #17435a;font-weight:900;
+      box-shadow:inset 0 1px #e9fbff,0 2px 0 #153c53!important;
+    }
+    .drawer-actions .drop,.drawer-actions .trash,.drawer-actions .trade {
+      background:linear-gradient(#75bad1,#347c9d 55%,#20536f)!important;
+    }
+    .inventory-search,.native-find-search,.vending-field {
+      background:#e7f7fb!important;color:#173d50!important;border:2px solid #b7e8f3!important;
+      border-radius:3px!important;box-shadow:inset 0 2px 3px #6d9dad55;
+    }
+    .inventory-tabs {gap:4px!important;margin-bottom:7px!important;}
+    .inventory-tabs button {padding:6px 9px!important;font-size:10px!important;}
+    .inventory-tabs button.active {background:linear-gradient(#ffe98a,#d6a83d)!important;color:#294354!important;border-color:#fff2ad!important;text-shadow:none!important;}
+    .inventory-layout {grid-template-columns:minmax(0,1fr) 118px!important;gap:6px!important;}
+    .inventory-layout .grid {grid-template-columns:repeat(auto-fill,minmax(54px,1fr))!important;gap:4px!important;}
+    .item-card {
+      min-height:62px!important;padding:4px!important;border:2px solid #85c2d4!important;border-radius:3px!important;
+      background:linear-gradient(#2b607b,#173d55)!important;color:#fff!important;
+      box-shadow:inset 0 1px 0 #80b8c9!important;
+    }
+    .item-card canvas {width:34px!important;height:34px!important;}
+    .item-card .name {font-size:9px!important;color:#f4fbff!important;}
+    .item-card .sub {color:#fff18a!important;}
+    .item-card.selected,.item-card:hover {border-color:#ffe36d!important;background:linear-gradient(#527e88,#285568)!important;}
+    .inventory-detail {
+      min-height:120px!important;padding:6px!important;border:2px solid #a9deeb!important;
+      background:linear-gradient(#245c78,#163f57)!important;color:#f5fbff!important;
+    }
+    .inventory-detail canvas {background:#12364b!important;border:1px solid #a7dbe8!important;}
+    .detail-title {color:#fff18b!important;}
+    .detail-meta,.detail-description,.detail-empty {color:#e1f5fa!important;}
+    .detail-select {background:linear-gradient(#ffe88a,#d7a840)!important;color:#274253!important;border:2px solid #fff1b1!important;}
+    .modal-backdrop {background:#061b2bc2!important;backdrop-filter:blur(1px);}
+    .modal {
+      max-width:500px!important;border:3px solid #c0eaf5!important;border-radius:5px!important;
+      background:linear-gradient(#4c96b5,#245c79)!important;
+      box-shadow:inset 0 1px #effcff,0 3px 0 #153d55,0 14px 32px #001522cc!important;
+    }
+    .modal-header {
+      background:linear-gradient(#8bd4e8,#438eae 55%,#245a77)!important;
+      border-bottom:2px solid #bce8f2!important;color:#fff!important;
+      text-shadow:1px 2px #17445d;padding:10px 12px!important;
+    }
+    .modal-body {background:linear-gradient(#347b9b,#245b78)!important;color:#f5fbff!important;}
+    .modal-close {
+      border:2px solid #e4faff!important;border-radius:3px!important;
+      background:linear-gradient(#e58a8a,#a73c4b)!important;color:#fff!important;
+      box-shadow:0 2px 0 #622b36;
+    }
+    .grid {gap:5px!important;}
+    .profile-card,.profile-avatar,.rank-panel,.native-db-tools,.native-item-row,.native-texture-group,.native-find-row,.vending-panel {
+      background:linear-gradient(#2c6c89,#19465f)!important;border:1px solid #a4dbea!important;color:#f5fbff!important;
+    }
+    .profile-card strong,.rank-panel strong,.native-find-row strong {color:#fff18b!important;}
+    .rank-badge {background:#17455f!important;border:1px solid #b6e6f0!important;color:#fff18b!important;}
+    .menu-list {gap:6px!important;}
+    .menu-action {text-align:center!important;font-size:13px!important;padding:10px!important;}
+    #chatBar {
+      background:linear-gradient(#7bc6dc,#347c9d 55%,#1f536f)!important;
+      border:3px solid #c0eaf5!important;border-radius:4px!important;
+      box-shadow:inset 0 1px #effcff,0 3px 0 #143d55!important;
+    }
+    #chatBar input {background:#e9f8fb!important;color:#163c50!important;border:2px solid #a8dce9!important;border-radius:2px!important;}
+    #chatBar button {background:linear-gradient(#ffe98b,#d7a83e)!important;color:#254153!important;border:2px solid #fff1b0!important;border-radius:3px!important;}
+    .native-event-button {border:2px solid #bde8f2!important;border-radius:3px!important;background:linear-gradient(#82cde1,#347d9d)!important;color:#fff!important;box-shadow:0 2px 0 #173f56!important;}
+    #btnAssetCheck {background:#28627e!important;border:2px solid #b9e7f1!important;border-radius:3px!important;}
+    #diagPanel {background:#143d55!important;border:2px solid #a8ddeb!important;border-radius:4px!important;}
+    @media(max-width:600px) {
+      .hud-top {align-items:flex-start!important;flex-wrap:nowrap!important;}
+      .hud-left {order:1!important;max-width:56vw;flex-wrap:wrap;}
+      .hud-right {order:2!important;margin-left:auto!important;flex-wrap:nowrap;}
+      .world-title {order:3!important;top:43px!important;left:50%!important;}
+      .pill {font-size:10px!important;padding:4px 6px!important;}
+      .icon-btn {width:34px!important;height:34px!important;}
+      #consoleLog {top:82px!important;max-width:72vw!important;font-size:10px!important;}
+      .hotbar-wrap {bottom:42px!important;}
+      .hotbar-wrap .slot {width:37px!important;height:37px!important;min-width:37px!important;}
+      .hotbar-wrap .slot canvas {width:28px!important;height:28px!important;}
+      .inventory-drawer {width:100%!important;max-height:64vh!important;}
+      .drawer-content {max-height:calc(64vh - 48px)!important;}
+      .inventory-layout {grid-template-columns:minmax(0,1fr) 104px!important;}
+      .inventory-layout .grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+      .inventory-detail {min-height:110px!important;}
+      .touch-controls.move-controls {left:8px!important;bottom:12px!important;}
+      .action-controls {right:8px!important;bottom:12px!important;}
+      .tbtn.move-btn,.action-controls .tbtn {width:49px!important;height:49px!important;font-size:20px!important;}
+      .action-controls .tbtn small {font-size:8px!important;}
+    }
+    @media(max-width:380px) {
+      .inventory-layout {grid-template-columns:minmax(0,1fr) 92px!important;}
+      .inventory-layout .grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+      .tbtn.move-btn,.action-controls .tbtn {width:45px!important;height:45px!important;}
+    }
+
   </style>
   <link rel="stylesheet" href="./src/ui/growtopia-reference.css" />
 </head>
