@@ -74,6 +74,10 @@
     #nativeItemsResults{max-height:190px;overflow:auto;display:grid;gap:4px}
     .native-item-row{padding:6px;background:#20384a;border:1px solid #48657b;border-radius:3px;font-size:10px}
     .native-item-row b{color:#ffe39a}.native-item-row small{display:block;color:#b8cad8;margin-top:3px}
+    #nativeTextureSearch{width:100%;padding:8px;margin:8px 0 4px;background:#091722;color:#fff;border:1px solid #66849a;border-radius:4px}
+    #nativeTextureResults{max-height:220px;overflow:auto;display:grid;gap:5px;margin-top:5px}
+    .native-texture-group{padding:7px;background:#192f40;border:1px solid #52748c;border-radius:4px;font-size:10px}
+    .native-texture-group b{color:#ffe39a}.native-texture-group small{display:block;color:#c1d5e4;margin-top:3px;line-height:1.4}
     .diag-preview { margin-top: 8px; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
     .diag-preview-box { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; }
     .diag-preview canvas { width: 42px; height: 42px; border: 1px solid #5ba4d6; background: #000; image-rendering: pixelated; }
@@ -289,6 +293,11 @@
       <div id="nativeItemsStatus" role="status">Belum ada database native yang diimpor.</div>
       <input id="nativeItemsSearch" type="search" placeholder="Cari nama atau ID item..." autocomplete="off" />
       <div id="nativeItemsResults" aria-live="polite"></div>
+      <strong style="margin-top:12px">NATIVE BLOCK TEXTURE MANIFEST</strong>
+      <p>Pengelompokan berdasarkan pasangan nama file + hash. Koordinat sprite tetap metadata mentah, bukan tebakan atlas.</p>
+      <div id="nativeTextureSummary" class="native-item-row">Belum ada manifest tekstur.</div>
+      <input id="nativeTextureSearch" type="search" placeholder="Cari nama tekstur, hash, nama item, atau ID..." autocomplete="off" />
+      <div id="nativeTextureResults" aria-live="polite"></div>
     </div>
     <div class="diag-preview">
       <div class="diag-preview-box">
@@ -352,6 +361,7 @@
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
     import { parseItemsDat, toNativeCatalogDefinitions } from './src/systems/ItemsDatParser.js';
+    import { buildNativeTextureManifest, searchNativeTextureManifest } from './src/systems/NativeTextureManifest.js';
     import { resolveNativeItemClassification } from './src/systems/NativeItemClassification.js';
     import { resolveNativeItemInfoForCatalog } from './src/systems/NativeItemVisualMetadata.js';
     import { createItemRegistry } from './src/renderer/ItemRegistry.js';
@@ -593,6 +603,7 @@
     })));
     const ITEM_RENDER_REGISTRY = createItemRegistry();
     let NATIVE_ITEMS_DATABASE = null;
+    let NATIVE_TEXTURE_MANIFEST = null;
     let ITEM_TEXTURE_REPORT = null;
     async function syncTextureRegistryToCatalog() {
       try {
@@ -642,6 +653,54 @@
       results.append(note);
     }
 
+    function renderNativeTextureManifest() {
+      const summary=document.getElementById('nativeTextureSummary');
+      const results=document.getElementById('nativeTextureResults');
+      const search=document.getElementById('nativeTextureSearch');
+      if(!summary||!results||!search)return;
+      results.replaceChildren();
+      if(!NATIVE_TEXTURE_MANIFEST){
+        summary.textContent='Impor items.dat untuk membangun manifest tekstur.';
+        return;
+      }
+      const manifest=NATIVE_TEXTURE_MANIFEST;
+      summary.textContent='Total item: '+manifest.totalItems.toLocaleString('id-ID')+
+        ' · Item tergabung: '+manifest.groupedItems.toLocaleString('id-ID')+
+        ' · Grup file/hash: '+manifest.groupCount.toLocaleString('id-ID')+
+        ' · Metadata belum lengkap: '+manifest.unresolvedCount.toLocaleString('id-ID')+
+        ' · ID duplikat: '+manifest.duplicateNativeIds.length+'.';
+      const found=searchNativeTextureManifest(manifest,search.value,80);
+      const fragment=document.createDocumentFragment();
+      for(const group of found.groups){
+        const row=document.createElement('div');row.className='native-texture-group';
+        const title=document.createElement('b');
+        title.textContent=group.textureFileName+' · hash '+group.textureHash;
+        const names=document.createElement('small');
+        names.textContent=group.itemCount+' item: '+group.items.slice(0,8).map(item=>'#'+item.nativeId+' '+item.name).join(', ')+
+          (group.itemCount>8?' …':'');
+        const metadata=document.createElement('small');
+        metadata.textContent='Raw textureX/Y: '+group.items.map(item=>item.textureX+'/'+item.textureY).slice(0,8).join(', ')+
+          ' · Render type: '+[...new Set(group.items.map(item=>item.renderType).filter(value=>value!==null))].join(', ');
+        row.append(title,names,metadata);fragment.append(row);
+      }
+      results.append(fragment);
+      const note=document.createElement('div');note.className='native-item-row';
+      note.textContent='Menampilkan '+Math.min(found.groups.length,80)+' dari '+found.total+' grup yang cocok.';
+      results.append(note);
+      if(manifest.unresolved.length){
+        const unresolved=document.createElement('div');unresolved.className='native-item-row';
+        unresolved.textContent='Metadata belum lengkap (belum dikelompokkan): '+
+          manifest.unresolved.slice(0,12).map(item=>'#'+item.nativeId+' '+item.name+' ['+item.reasons.join(', ')+']').join(' · ')+
+          (manifest.unresolved.length>12?' · …':'');
+        results.append(unresolved);
+      }
+      if(manifest.duplicateNativeIds.length){
+        const duplicates=document.createElement('div');duplicates.className='native-item-row';
+        duplicates.textContent='Peringatan ID duplikat: '+manifest.duplicateNativeIds.map(item=>'#'+item.nativeId+' ×'+item.count).join(', ');
+        results.append(duplicates);
+      }
+    }
+
     async function importNativeItemsFile(file) {
       const status=document.getElementById('nativeItemsStatus');
       if(!file)return;
@@ -651,6 +710,7 @@
         const definitions=toNativeCatalogDefinitions(parsed,ITEM_CATALOG.list());
         ITEM_CATALOG.registerMany(definitions,{replace:true});
         NATIVE_ITEMS_DATABASE=parsed;
+        NATIVE_TEXTURE_MANIFEST=buildNativeTextureManifest(parsed);
         for(const item of definitions){
           const current=ITEMS[item.id]||{};
           ITEMS[item.id]={
@@ -675,6 +735,7 @@
           ' byte tersisa. Kategori: '+categorySummary+
           ' · Action Type belum dikenal: '+unknownActionCount+'.';
         renderNativeItemsBrowser();
+        renderNativeTextureManifest();
         renderHotbar();renderNativeToolSelectMenu();
         logMsg('Database native dimuat: '+parsed.itemCount+' item.');
       }catch(error){
@@ -738,6 +799,7 @@
       event.target.value='';
     });
     document.getElementById('nativeItemsSearch')?.addEventListener('input',renderNativeItemsBrowser);
+    document.getElementById('nativeTextureSearch')?.addEventListener('input',renderNativeTextureManifest);
 
     async function syncAllItemMetadata() {
       await loadItemDatabase();
