@@ -445,6 +445,7 @@
     import { parseNativeFindQuery } from './src/systems/NativeFindQuery.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
+    import { loadPlayerGems, savePlayerGems, purchaseShopItem } from './src/systems/PlayerEconomy.js';
     import { loadPlayerQuickbar, savePlayerQuickbar } from './src/systems/PlayerQuickbarPersistence.js';
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
@@ -470,7 +471,7 @@
     let playerSession = {};
     try { playerSession = JSON.parse(localStorage.getItem('grow-world-prototype-session') || '{}'); } catch {}
     let playerName = playerSession.displayName || playerSession.username || 'Player';
-    let gems = 10000;
+    let gems = loadPlayerGems(localStorage, playerName, 10000);
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let worldLockState = null;
@@ -1910,8 +1911,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         card.append(icon, name, price);
         card.setAttribute('aria-label', meta.name + ', ' + s.qty + ' item, harga ' + s.price + ' Gems');
         card.addEventListener('click', () => {
-          if (gems < s.price) { logMsg('Gems tidak cukup!'); return; }
-          gems -= s.price;
+          try {
+            const purchase = purchaseShopItem(gems, s.price);
+            gems = purchase.balance;
+            savePlayerGems(localStorage, playerName, gems);
+          } catch (error) {
+            logMsg(error.message || 'Gems tidak cukup!');
+            return;
+          }
           inventory[s.id] = (inventory[s.id] || 0) + s.qty;
           persistPlayerInventory();
           updateHUD();
