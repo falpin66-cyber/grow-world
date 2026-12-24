@@ -182,11 +182,17 @@ export function revokeLockAccess(lock, actor, targetId) {
 
 export function canBuildInTileLock(lock, actor, tile = {}) {
   if (!lock || lock.kind !== 'tile') return true;
-  if (hasLockAccess(lock, actor)) return true;
-  if (lock.settings.restrictAdmins && actorCanAdmin(actor)) return false;
+
+  const actorId = asId(actor?.id);
+  if (actorId && actorId === lock.ownerId) return true;
+  if (actorCanAdmin(actor) && lock.settings.restrictAdmins) return false;
+
+  if (lock.settings.buildingOnly && actor?.canBuild !== true) return false;
+  if (lock.settings.airOnly && tile.layer !== 'background') return false;
+
+  if (actorCanAdmin(actor) || lock.access.includes(actorId)) return true;
   if (lock.settings.areaPublic) return true;
   if (lock.settings.ignoreEmptyAir && tile.isEmpty === true) return true;
-  if (lock.settings.airOnly && tile.layer !== 'background') return false;
   return false;
 }
 
