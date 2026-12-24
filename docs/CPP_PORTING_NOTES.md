@@ -115,6 +115,15 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - `WorldModel.js` ports those strata and verified item IDs. The random source is injectable for tests; it is not seeded from the world name because the C++ source uses `rand()` through `RandomRange`. The C++ helper computes modulo `(max-min)`, so its upper bound is exclusive.
 - Verified numeric IDs were added to `data/items.json` only for the six IDs directly evidenced by this generator. Other item IDs remain unset.
 
+### HUD and UI source audit
+
+- The Gurotopia repository tree contains server-side dialog construction and event handlers, but no client renderer/HUD implementation. The actual visual widgets (positions, textures, fonts, animations, scaling and touch layout) are rendered by the game client.
+- `include/tools/create_dialog.cpp` confirms the server-to-client dialog grammar: `set_default_color`, `add_label`, `add_label_with_icon`, `add_textbox`, `add_text_input`, `add_smalltext`, `add_spacer`, `set_custom_spacing`, `add_button`, `add_image_button`, `add_custom_button`, `add_custom_label`, `add_item_picker`, and `end_dialog`.
+- `include/onVariant/RequestWorldSelectMenu.cpp` sends the world-selection sections `Top Worlds`, `My Worlds`, and `Recently Visited Worlds` using `add_heading` and `add_floater`. The client owns the actual visual presentation.
+- `include/action/inventoryfavuitrigger.cpp` sends a Favorited Items dialog with an item icon, explanatory textbox, and Close action. This is a verified dialog structure, not the in-world hotbar/HUD.
+- GrowtopiaServer's `src/Utils/Wrapper/DialogBuilder.cpp` independently confirms the dialog command format and supported elements. `PlayerDialog.cpp` uses that builder to send `OnDialogRequest` variants.
+- Consequently, we can port the exact server-authored dialog definitions and field names, but we cannot claim pixel-accurate HUD parity from these server repositories alone. Do not design a substitute HUD. The in-world HUD/hotbar requires the original client source/assets or verified reference captures.
+
 ### Character movement: source gap
 
 - Gurotopia's `include/gamePacket/movement.cpp` validates incoming client coordinates against 100×60 world bounds, stores the supplied position, and reads the MOVE_LEFT flag. It does not implement client-side acceleration, gravity, jump impulse, collision resolution, or animation.
