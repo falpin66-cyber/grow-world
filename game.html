@@ -1445,7 +1445,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(!hasFg(tx,ty)&&!hasBg(tx,ty)){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
       const layer=curFg?'fg':'bg';
       const blockId=curFg||curBg;
-      const meta=ITEMS[blockId];
+      const meta=ITEM_CATALOG.get(blockId)||ITEMS[blockId];
       if(meta&&meta.breakable===false){logMsg('Blok ini tidak bisa dihancurkan!');return false;}
       const damageKey=layer+':'+tx+':'+ty;
       const hits=(blockDamage.get(damageKey)||0)+1;
@@ -1490,7 +1490,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
       const activeId = hotbarIds[selectedSlot];
-      const activeMeta = ITEMS[activeId] || {};
+      const activeMeta = ITEM_CATALOG.get(activeId) || ITEMS[activeId] || {};
       if (activeId !== 'wrench' && worldLockState && !canEnterWorld(worldLockState,actorLockProfile())) {
         logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);
         return;
