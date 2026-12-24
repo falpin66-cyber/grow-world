@@ -814,7 +814,17 @@
           worldLockedBy = saved.worldLockedBy ?? hydrated.metadata.ownerId ?? worldLockedBy;
           worldLockState = saved.worldLockState
             ? createWorldLockState(saved.worldLockState)
-            : (worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null);
+            : (worldLockedBy ? createWorldLockState({
+                ownerId: worldLockedBy, worldName: currentWorld,
+                settings: {
+                  isPublic: hydrated.metadata.isPublic,
+                  entryLevel: hydrated.metadata.minimumEntryLevel,
+                  tempo: hydrated.metadata.tempo,
+                  timerSeconds: hydrated.metadata.worldTimer
+                },
+                access: hydrated.metadata.access,
+                offers: hydrated.metadata.accessOffers
+              }) : null);
           worldLockedBy = worldLockState?.ownerId ?? null;
           tileLockStates = saved.tileLockStates && typeof saved.tileLockStates === 'object' ? saved.tileLockStates : {};
           for (const entry of (saved.blockDamage || [])) {
