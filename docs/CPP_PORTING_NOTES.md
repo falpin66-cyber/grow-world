@@ -289,7 +289,7 @@ Source: `gtModLoader/osgt-qol-android` (MIT-licensed mod source; hooks the origi
 - Removed the custom near-world-edge zoom reduction. Camera zoom now remains the selected zoom at all horizontal positions.
 - Camera view dimensions and clamping use the selected camera scale.
 - Pointer-to-world conversion now inverts the same camera origin + scale transform used for rendering, avoiding the previous edge-only zoom mismatch.
-- Camera coordinates use integer truncation for the world-space origin, matching the native coordinate type conversion behavior as closely as the current Canvas renderer allows.
+- Camera origin remains floating-point for smooth follow. Canvas uses the equivalent subtract-origin-then-scale transform; exact per-point integer truncation from native `WorldToScreen` is a remaining rasterization difference.
 - Existing smooth-follow interpolation remains because the reference repository does not expose the vanilla `WorldCamera::OnUpdate` body.
 
 ### Remaining renderer parity work
