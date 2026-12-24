@@ -20,7 +20,8 @@ function normalizeDrop(raw, index = 0) {
     itemId: raw.itemId, quantity, x, y,
     vx: Math.max(-4, Math.min(4, vx)),
     vy: Math.max(-12, Math.min(12, vy)),
-    age: Math.max(0, Math.min(86400, Number.isFinite(Number(raw.age)) ? Number(raw.age) : 0))
+    age: Math.max(0, Math.min(86400, Number.isFinite(Number(raw.age)) ? Number(raw.age) : 0)),
+    pickupDelay: Math.max(0, Math.min(300, Math.trunc(Number(raw.pickupDelay) || 0)))
   };
 }
 
@@ -52,6 +53,7 @@ export function addDroppedItem(items, input) {
 
 export function stepDroppedItems(items, { gravity = 0.35, maxY = WORLD_PIXEL_LIMIT, isSolid = () => false } = {}) {
   return normalizeDroppedItems(items).map(drop => {
+    drop.pickupDelay = Math.max(0, drop.pickupDelay - 1);
     const nextY = Math.min(maxY, drop.y + drop.vy);
     if (drop.vy >= 0 && isSolid(drop.x, nextY + 5)) {
       drop.vy = 0;
@@ -71,7 +73,7 @@ export function collectNearbyDroppedItems(items, x, y, radius = 24) {
   const remaining = [];
   const collected = [];
   for (const drop of normalizeDroppedItems(items)) {
-    if (Math.hypot(drop.x-x, drop.y-y) <= radius) collected.push(drop);
+    if (drop.pickupDelay <= 0 && Math.hypot(drop.x-x, drop.y-y) <= radius) collected.push(drop);
     else remaining.push(drop);
   }
   return { remaining, collected };
