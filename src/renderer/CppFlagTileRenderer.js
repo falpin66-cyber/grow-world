@@ -17,18 +17,36 @@ export function getCppFlagSheetFrame(visualIndex) {
   return { column: visual % CPP_FLAG_SHEET_COLUMNS, row: visual >> 3 };
 }
 
+export function getCppFlagSheetFrameRect(sheet, visualIndex) {
+  if (!sheet || !Number.isInteger(sheet.width) || !Number.isInteger(sheet.height) ||
+      sheet.width <= 0 || sheet.height <= 0 || sheet.width % CPP_FLAG_SHEET_COLUMNS !== 0) return null;
+  const frameWidth = sheet.width / CPP_FLAG_SHEET_COLUMNS;
+  // Native water/fire frames are square. Reject an incompatible sheet rather
+  // than stretching a guessed grid or silently ignoring a partial final row.
+  if (sheet.height % frameWidth !== 0) return null;
+  const frame = getCppFlagSheetFrame(visualIndex);
+  const rows = sheet.height / frameWidth;
+  if (frame.row >= rows) return null;
+  return Object.freeze({
+    ...frame,
+    x: frame.column * frameWidth,
+    y: frame.row * frameWidth,
+    width: frameWidth,
+    height: frameWidth
+  });
+}
+
 export function drawCppFlagSheetFrame(ctx, sheet, visualIndex, x, y, width, height, options = {}) {
   if (!ctx || !sheet || typeof ctx.drawImage !== 'function') return false;
-  const frame = getCppFlagSheetFrame(visualIndex);
-  const columns = CPP_FLAG_SHEET_COLUMNS;
-  const rows = Math.floor(sheet.height / (sheet.width / columns));
-  if (!Number.isFinite(sheet.width) || !Number.isFinite(sheet.height) || sheet.width <= 0 || rows <= frame.row) return false;
-  const frameWidth = sheet.width / columns;
-  const frameHeight = sheet.height / rows;
-  ctx.save();
-  if (options.alpha !== undefined) ctx.globalAlpha = options.alpha;
-  ctx.drawImage(sheet, frame.column * frameWidth, frame.row * frameHeight, frameWidth, frameHeight, x, y, width, height);
-  ctx.restore();
+  const rect = getCppFlagSheetFrameRect(sheet, visualIndex);
+  if (!rect || ![x,y,width,height].every(Number.isFinite) || width <= 0 || height <= 0) return false;
+  ctx.save?.();
+  try {
+    if (options.alpha !== undefined) ctx.globalAlpha = options.alpha;
+    ctx.drawImage(sheet, rect.x, rect.y, rect.width, rect.height, x, y, width, height);
+  } finally {
+    ctx.restore?.();
+  }
   return true;
 }
 
