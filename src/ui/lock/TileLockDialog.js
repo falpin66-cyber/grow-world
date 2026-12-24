@@ -1,6 +1,7 @@
 import {
   updateTileLockSettings,
   offerLockAccess,
+  acceptLockAccess,
   revokeLockAccess
 } from '../../systems/WorldLock.js';
 
@@ -58,6 +59,8 @@ export function openTileLockDialog({lock,actor,onSave=()=>{}}){
   const input=document.createElement('input');input.placeholder='Username pemain';input.maxLength=32;input.autocomplete='off';
   const grant=node('button','gw-tile-lock-btn','OFFER');grant.type='button';form.append(input,grant);body.append(form);
   const list=node('div','gw-tile-lock-list');body.append(list);
+  const accept=node('button','gw-tile-lock-btn','ACCEPT ACCESS OFFER');accept.type='button';
+  accept.hidden=!draft.offers.includes(String(actor?.id??'').trim());body.append(accept);
   body.append(node('p','gw-tile-lock-hint','Public Area mengizinkan pemain lain membangun di area lock. Akses tambahan diberikan melalui tawaran.'));
   const foot=node('footer','gw-tile-lock-foot');
   const cancel=node('button','gw-tile-lock-btn','CANCEL');
@@ -75,6 +78,7 @@ export function openTileLockDialog({lock,actor,onSave=()=>{}}){
     if(!draft.access.length)list.append(node('p','gw-tile-lock-hint','Belum ada akses tambahan.'));
     if(draft.offers.length)list.append(node('p','gw-tile-lock-hint','Pending offers: '+draft.offers.join(', ')));
   }
+  accept.addEventListener('click',()=>{try{draft=acceptLockAccess(draft,actor);onSave(draft);closeDialog();}catch(e){window.alert(e.message);}});
   grant.addEventListener('click',()=>{try{draft=offerLockAccess(draft,actor,input.value);input.value='';render();}catch(e){window.alert(e.message);}});
   save.addEventListener('click',()=>{try{
     draft=updateTileLockSettings(draft,actor,{
