@@ -32,14 +32,15 @@ test("does not draw native tree layers without an explicit verified frame map", 
 test("resolves tree base and overlay only when mapped frame IDs match", () => {
   const frameMap = {items:{"123":{
     texture:"tiles/trees.png",
-    treeBase:{frame:21,x:0,y:0,w:32,h:32},
-    treeOverlay:{frame:22,x:32,y:0,w:32,h:32}
+    treeBase:{frame:21,x:0,y:0,w:32,h:32,destination:{x:-0.5,y:-1,w:1,h:1}},
+    treeOverlay:{frame:22,x:32,y:0,w:32,h:32,destination:{x:-0.5,y:-1,w:1,h:1}}
   }}};
   const layers = resolveNativeTreeSpriteLayers(item, 3, frameMap);
   assert.equal(layers.role, "tree");
   assert.equal(layers.base.frame, 21);
   assert.equal(layers.overlay.frame, 22);
   assert.equal(layers.texture, "tiles/trees.png");
+  assert.deepEqual(layers.base.destination, {x:-0.5,y:-1,w:1,h:1});
   assert.equal(resolveNativeTreeSpriteLayers(item, 3, {
     items:{"123":{...frameMap.items["123"],treeBase:{...frameMap.items["123"].treeBase,frame:99}}}
   }), null);
