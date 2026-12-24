@@ -621,6 +621,26 @@
       console.warn('World Lock sprite fallback gagal:', worldLockSpriteError);
     }
 
+    // Custom lock assets: place PNG files in ./assets/locks/.
+    // If a custom image is missing or invalid, keep the procedural fallback above.
+    function loadCustomLockSprite(id, fileName) {
+      try {
+        const image = new Image();
+        image.onload = () => {
+          if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+            SPRITES[id] = image;
+          }
+        };
+        image.onerror = () => console.info(`Custom lock asset not found: assets/locks/${fileName}; using fallback.`);
+        image.src = `./assets/locks/${fileName}`;
+      } catch (error) {
+        console.warn(`Could not load custom lock asset ${fileName}:`, error);
+      }
+    }
+    loadCustomLockSprite('world_lock', 'world_lock.png');
+    loadCustomLockSprite('diamond_lock', 'diamond_lock.png');
+    loadCustomLockSprite('blue_gem_lock', 'blue_gem_lock.png');
+
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
     let bgTiles = [];
