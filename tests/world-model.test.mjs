@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, CPP_BEDROCK_Y,
-  CPP_TILE_FLAG_WATER, CPP_TILE_FLAG_FIRE,
+  CPP_TILE_FLAG_TILE_DATA, CPP_TILE_FLAG_LOCKED, CPP_TILE_FLAG_SPLICED,
+  CPP_TILE_FLAG_SEED_DROP, CPP_TILE_FLAG_IS_TREE, CPP_TILE_FLAG_FACING_LEFT,
+  CPP_TILE_FLAG_TOGGLED, CPP_TILE_FLAG_PUBLIC, CPP_TILE_FLAG_BGTOGGLE,
+  CPP_TILE_FLAG_SILENCED, CPP_TILE_FLAG_WATER, CPP_TILE_FLAG_GLUE,
+  CPP_TILE_FLAG_FIRE, CPP_TILE_FLAG_PAINT_RED, CPP_TILE_FLAG_PAINT_GREEN,
+  CPP_TILE_FLAG_PAINT_BLUE,
   generateCppStyleWorld, migrateWorldGrid, worldTileIndex, createWorldDocument, hydrateWorldDocument
 } from '../src/systems/WorldModel.js';
 
@@ -100,4 +105,15 @@ test('rejects malformed compact block records', () => {
   const document = createWorldDocument(world);
   document.blocks[0] = [null, null];
   assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 atau 9 nilai/);
+});
+
+test('exports native TileProperties bit masks from world.hpp', () => {
+  assert.deepEqual([
+    CPP_TILE_FLAG_TILE_DATA, CPP_TILE_FLAG_LOCKED, CPP_TILE_FLAG_SPLICED,
+    CPP_TILE_FLAG_SEED_DROP, CPP_TILE_FLAG_IS_TREE, CPP_TILE_FLAG_FACING_LEFT,
+    CPP_TILE_FLAG_TOGGLED, CPP_TILE_FLAG_PUBLIC, CPP_TILE_FLAG_BGTOGGLE,
+    CPP_TILE_FLAG_SILENCED, CPP_TILE_FLAG_WATER, CPP_TILE_FLAG_GLUE,
+    CPP_TILE_FLAG_FIRE, CPP_TILE_FLAG_PAINT_RED, CPP_TILE_FLAG_PAINT_GREEN,
+    CPP_TILE_FLAG_PAINT_BLUE
+  ], [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768]);
 });
