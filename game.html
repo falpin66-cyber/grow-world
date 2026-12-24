@@ -2390,13 +2390,25 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     };
     document.getElementById('vendingBuy').onclick=()=>{
       if(!activeVendingCoords)return;const{x,y}=activeVendingCoords;
-      try{const sale=purchaseVendingStock(getVendingState(x,y),{quantity:Number(document.getElementById('vendingBuyAmount').value),buyerCurrency:Number(inventory.world_lock||0)});inventory.world_lock=sale.buyerCurrency;inventory[sale.itemId]=(inventory[sale.itemId]||0)+sale.quantity;saveVendingState(x,y,sale.state);renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);document.getElementById('vendingStatus').textContent='Pembelian berhasil: '+sale.itemId+' x'+sale.quantity+' · Dibayar '+sale.total+' WL. Sisa stok '+sale.state.stockCount+'.';}
-      catch(e){document.getElementById('vendingStatus').textContent=e.message;}
+      try{
+        const sale=purchaseVendingStock(getVendingState(x,y),{quantity:Number(document.getElementById('vendingBuyAmount').value),buyerCurrency:Number(inventory.world_lock||0)});
+        const currentCount=Number(inventory[sale.itemId]||0),nextCount=currentCount+sale.quantity;
+        if(!Number.isSafeInteger(currentCount)||currentCount<0||!Number.isSafeInteger(nextCount))throw new RangeError('Batas jumlah item di inventory tercapai.');
+        inventory.world_lock=sale.buyerCurrency;inventory[sale.itemId]=nextCount;saveVendingState(x,y,sale.state);
+        renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);
+        document.getElementById('vendingStatus').textContent='Pembelian berhasil: '+sale.itemId+' x'+sale.quantity+' · Dibayar '+sale.total+' WL. Sisa stok '+sale.state.stockCount+'.';
+      }catch(e){document.getElementById('vendingStatus').textContent=e.message;}
     };
     document.getElementById('vendingCollect').onclick=()=>{
       if(!activeVendingCoords)return;const{x,y}=activeVendingCoords;
-      try{const result=collectVendingEarnings(getVendingState(x,y),playerName);inventory.world_lock=(inventory.world_lock||0)+result.amount;saveVendingState(x,y,result.state);renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);document.getElementById('vendingStatus').textContent='Collected '+result.amount+' World Locks.';}
-      catch(e){document.getElementById('vendingStatus').textContent=e.message;}
+      try{
+        const result=collectVendingEarnings(getVendingState(x,y),playerName);
+        const wallet=Number(inventory.world_lock||0),nextWallet=wallet+result.amount;
+        if(!Number.isSafeInteger(wallet)||wallet<0||!Number.isSafeInteger(nextWallet))throw new RangeError('Batas saldo World Lock tercapai.');
+        inventory.world_lock=nextWallet;saveVendingState(x,y,result.state);
+        renderHotbar();renderNativeToolSelectMenu();renderVendingMachineDialog(x,y);
+        document.getElementById('vendingStatus').textContent='Collected '+result.amount+' World Locks.';
+      }catch(e){document.getElementById('vendingStatus').textContent=e.message;}
     };
 
     // Break / Place block (Foreground dulu, lalu Background seperti Growtopia!)
