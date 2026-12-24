@@ -361,3 +361,36 @@ No proprietary client code or assets were copied. This section records behavior 
 - Hydration remains backward-compatible with the previous 8-field and 9-field records; absent flags and visual indices default to zero.
 - Migration preserves saved tile flags and visual indices where available.
 - These indices are storage only. The original client visual-selection algorithm is not included in the audited source, so no generated smart-edge values are claimed or fabricated.
+
+## Native inventory and water/fire renderer adapters
+
+- The Android C++ reference exposes `InventoryMenuCreate`, which finds a
+  `ToolSelectMenu` entity and its `Tool0` / `Tool1` children. The reference
+  uses four initial tool slots; the mod's optional expanded slots are not
+  treated as vanilla defaults.
+- The same C++ patch exposes `PlayerItemsSetQuickSlotItem`,
+  `PlayerItemsUpdateQuickSlotsWithUsedItem`,
+  `PlayerItemsRemoveFromQuickSlots`, and
+  `PlayerItemsFillBlankQuickToolSlotsWithStuff`. The JavaScript
+  `NativeInventoryModel.js` now models selection, assignment, normalization,
+  and stack depletion for this quick-slot boundary.
+- The in-world `ItemsParent` hotbar and inventory-menu `ToolSelectMenu` are
+  kept as distinct entity roles. The drawer's slot selector uses the verified
+  `ToolSelectMenu` / `ToolN` names; this is a structural/behavioral port,
+  not a claim of pixel-perfect native inventory visuals.
+- The inspected C++ source does not reveal the original full inventory window
+  layout, category tabs, search behavior, item detail panel, or proprietary
+  artwork. Existing browser search/detail UI remains a project interface,
+  while quick-slot selection is now aligned with the exposed native entity
+  hierarchy.
+- `CppFlagTileRenderer.js` implements the verified 8-column sprite-sheet
+  coordinate conversion used by `WorldRendererDrawWater`: column
+  `visual % 8`, row `visual >> 3`. It accepts supplied water/fire sheets and
+  already-selected visual indices, and is designed to run after ordinary tile
+  passes.
+- Native water/fire flag masks are `0x0400` and `0x1000`. The proprietary
+  `ChooseVisual_Flag` algorithm, original water/fire sheets, and animation
+  clock are not present in the public reference source. No substitute
+  adjacency algorithm, assets, or timing is claimed as native parity.
+- Regression tests were added for quick-slot semantics and 8-column frame
+  mapping. They still need to be executed in a Node.js test environment.
