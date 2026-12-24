@@ -1556,15 +1556,13 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function selectedItemId(){return hotbarIds[selectedSlot];}
     document.getElementById('itemDrop').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dijatuhkan.');return;}
-      if((inventory[id]||0)<=0){logMsg('Item tidak tersedia.');return;}
-      inventory[id]--; if(inventory[id]<=0){delete inventory[id];hotbarIds.splice(selectedSlot,1);selectedSlot=Math.max(0,Math.min(selectedSlot,hotbarIds.length-1));}
-      renderHotbar();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
+      if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
+      renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
     };
     document.getElementById('itemTrash').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dibuang.');return;}
-      if((inventory[id]||0)<=0){logMsg('Item tidak tersedia.');return;}
-      inventory[id]--;if(inventory[id]<=0){delete inventory[id];hotbarIds.splice(selectedSlot,1);selectedSlot=Math.max(0,Math.min(selectedSlot,hotbarIds.length-1));}
-      renderHotbar();openInventory();logMsg('Item dihapus dari inventory.');
+      if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
+      renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dihapus dari inventory.');
     };
     document.getElementById('itemTrade').onclick=()=>logMsg('Trade pemain akan tersedia saat fitur multiplayer diaktifkan.');
 
