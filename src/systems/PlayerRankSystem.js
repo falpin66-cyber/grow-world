@@ -41,7 +41,7 @@ const PERMISSIONS = Object.freeze({
 const RANK_BY_ID = new Map(PLAYER_RANKS.map(rank => [rank.id, rank]));
 
 export function normalizePlayerRank(value) {
-  const key = String(value ?? 'player').trim().toLowerCase().replace(/\\s+/g, '_');
+  const key = String(value ?? 'player').trim().toLowerCase().replace(/\s+/g, '_');
   const id = RANK_ALIASES[key] ?? key;
   return RANK_BY_ID.has(id) ? id : 'player';
 }
