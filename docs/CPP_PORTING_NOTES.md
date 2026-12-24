@@ -394,3 +394,11 @@ No proprietary client code or assets were copied. This section records behavior 
   adjacency algorithm, assets, or timing is claimed as native parity.
 - Regression tests were added for quick-slot semantics and 8-column frame
   mapping. They still need to be executed in a Node.js test environment.
+
+### Quick-slot inventory follow-up
+
+- The quick-slot model now keeps slot positions fixed when an item stack reaches zero. It clears matching slot entries rather than splicing the array and shifting the remaining tools.
+- Drop, trash, foreground placement, and background placement now share `consumeInventoryStack`, keeping item counts and the `ToolSelectMenu` / `ItemsParent` representations synchronized.
+- The JavaScript adapter now exposes named local counterparts for assigning a slot, removing matching item IDs, updating a used-item count, and filling blank slots from a caller-supplied ordered candidate list.
+- Important source limitation: the public C++ file only registers the four `PlayerItems` function entry points; it does not include their bodies or the `PlayerItems` structure definition. Therefore the exact native auto-fill priority and used-item update rules remain unknown. The fill policy is explicitly caller-controlled, and the used-item adapter only updates the provided stack count and clears the item at zero.
+- The current starter inventory and catalog remain prototype data. The C++ client hooks do not expose the complete item database or native inventory screen layout/artwork.
