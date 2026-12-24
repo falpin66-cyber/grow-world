@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, CPP_BEDROCK_Y,
-  generateCppStyleWorld, migrateWorldGrid, worldTileIndex, createWorldDocument
+  generateCppStyleWorld, migrateWorldGrid, worldTileIndex, createWorldDocument, hydrateWorldDocument
 } from '../src/systems/WorldModel.js';
 
 test('generates the C++-style 100x60 world grid and row-major indexes', () => {
@@ -59,9 +59,8 @@ test('builds a flat C++-style block table with independent state and hit fields'
     objects: [{ id: 'dirt', count: 3, x: 4, y: 5 }]
   });
   assert.equal(document.blocks.length, 100 * 60);
-  assert.equal(document.blocks[0].state.length, 4);
-  assert.equal(document.blocks[0].hits.length, 2);
-  assert.equal(document.blocks[(world.spawn.y + 1) * 100 + world.spawn.x].fg, 'door');
+  assert.equal(document.blocks[0].length, 8);
+  assert.equal(document.blocks[(world.spawn.y + 1) * 100 + world.spawn.x][0], 'door');
   assert.equal(document.access.length, 1);
   assert.equal(document.objects.length, 1);
   assert.equal(document.doors[0].label, 'EXIT');
@@ -71,4 +70,23 @@ test('rejects inconsistent world layer dimensions when building a document', () 
   const world = generateCppStyleWorld('INVALID');
   world.tiles[0] = [];
   assert.throws(() => createWorldDocument(world), /Ukuran baris world tidak konsisten/);
+});
+
+
+test('round-trips compact block records and world collections', () => {
+  const world = generateCppStyleWorld('ROUND_TRIP');
+  const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }] });
+  const hydrated = hydrateWorldDocument(document);
+  assert.deepEqual(hydrated.tiles, world.tiles);
+  assert.deepEqual(hydrated.bgTiles, world.bgTiles);
+  assert.equal(hydrated.metadata.objects[0].count, 4);
+  assert.equal(hydrated.width, 100);
+  assert.equal(hydrated.height, 60);
+});
+
+test('rejects malformed compact block records', () => {
+  const world = generateCppStyleWorld('BAD_RECORD');
+  const document = createWorldDocument(world);
+  document.blocks[0] = [null, null];
+  assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 nilai/);
 });
