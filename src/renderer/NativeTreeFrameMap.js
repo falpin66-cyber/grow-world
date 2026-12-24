@@ -10,7 +10,7 @@ export function validateNativeTreeFrameMap(data) {
   }
   const entries = Object.entries(data.items);
   for (const [id,mapping] of entries) {
-    if (!/^\\d+$/.test(id) || !mapping || typeof mapping !== 'object' ||
+    if (!/^[0-9]+$/.test(id) || !mapping || typeof mapping !== 'object' ||
         typeof mapping.texture !== 'string' || !mapping.texture.trim()) {
       return { valid:false, reason:'invalid_item:' + id, itemCount:0 };
     }
