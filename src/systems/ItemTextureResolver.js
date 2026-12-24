@@ -10,7 +10,7 @@ function normalizeKey(value) {
 function safeAssetPath(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   const path = value.trim().replace(/\\/g, '/');
-  if (/^(https?:|data:|blob:)/i.test(path) || path.split('/').includes('..')) {
+  if (/^(https?:|data:|blob:)/i.test(path) || path.startsWith('/') || /^[a-z]:\//i.test(path) || path.split('/').includes('..')) {
     throw new TypeError('Path texture harus relatif dan tidak boleh keluar dari folder aset: ' + value);
   }
   return path;
