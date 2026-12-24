@@ -2618,13 +2618,6 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
       renderFindResults();document.getElementById('findModal').classList.add('open');
     }
-    document.getElementById('findSearch').value=search.join(' ');
-      if(NATIVE_ITEMS_DATABASE)refreshFindFacets();
-      for(const [key,id] of [['role','findRole'],['tier','findTier'],['category','findCategory'],['layer','findLayer']]){
-        const select=document.getElementById(id);if(select&&[...select.options].some(o=>o.value===filters[key]))select.value=filters[key];
-      }
-      renderFindResults();document.getElementById('findModal').classList.add('open');
-    }
     document.getElementById('findSearch')?.addEventListener('input',renderFindResults);
     for(const id of ['findRole','findTier','findCategory','findLayer'])document.getElementById(id)?.addEventListener('change',renderFindResults);
     async function handleNewGetCommand(args){
