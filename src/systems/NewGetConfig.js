@@ -1,0 +1,2 @@
+export const DEFAULT_NEW_GET_CONFIG=Object.freeze({enabled:true,allowGrantCommand:true,adminOnly:true,maxGrantAmount:999,schemaVersion:1});
+export function normalizeNewGetConfig(raw={}){const max=Number(raw.maxGrantAmount);return Object.freeze({enabled:raw.enabled!==false,allowGrantCommand:raw.allowGrantCommand!==false,adminOnly:raw.adminOnly!==false,maxGrantAmount:Number.isSafeInteger(max)&&max>0?Math.min(max,9999):999,schemaVersion:1});}

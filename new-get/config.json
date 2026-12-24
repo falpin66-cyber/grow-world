@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "allowGrantCommand": true,
+  "adminOnly": true,
+  "maxGrantAmount": 999
+}

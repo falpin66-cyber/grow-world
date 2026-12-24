@@ -201,6 +201,23 @@
       "properties": {
         "equipmentSlot": "hand"
       }
+    },
+    {
+      "id": "vending_machine",
+      "name": "Vending Machine",
+      "numericId": 2978,
+      "category": "block",
+      "type": "block",
+      "description": "Mesin jual-beli item di world yang sudah dikunci. Gunakan Wrench untuk mengatur stok dan harga.",
+      "breakable": false,
+      "placeable": true,
+      "rarity": 999,
+      "properties": {
+        "tile": true,
+        "actionType": 62,
+        "collisionType": 0,
+        "nativeRole": "VendingMachine"
+      }
     }
   ]
 }

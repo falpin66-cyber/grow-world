@@ -503,3 +503,13 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - Non-tile families such as tools, seeds, clothing, consumables, and unknown Action Types are not automatically placeable.
 - New tile-like entries with the native `modFlag` bit are marked non-breakable in the local prototype. Existing local definitions keep their explicit values.
 - The import bridge no longer silently sets every unknown native record to breakable/placeable. This is a conservative prototype gate, not a complete port of all client/server permission and break rules.
+
+
+## Chat commands, native block finder, New Get, and vending prototype
+
+- `/find [query]` searches imported native items for tile-like records only. Results show native ID, action-type role, category, and raw rarity as tier. Lookup does not add items to inventory.
+- `/world <name>` remains supported; `/help` lists commands.
+- `new-get/config.json` controls `/newget add <nativeItemId> <amount>`. GitHub edits can be fetched in-game with `/newget reload`. Admin-only by default, bounded by config. Browser code never writes to GitHub and contains no GitHub token.
+- Vending Machine prototype stores stock, per-item World Lock price, and seller earnings by world tile. Tap opens buy view. Owner configuration uses the Wrench; the machine requires a World-Locked world.
+- Machine state is included in world save. This is a local single-player prototype; multiplayer transactions must move to a server-authoritative backend.
+- Vending Machine native ID 2978 is listed in the public World Planner item record. No proprietary texture is bundled; current renderer fallback is used until a permitted texture is registered.

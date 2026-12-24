@@ -1,0 +1,5 @@
+import {resolveNativeItemClassification} from "./NativeItemClassification.js";
+export function buildNativeFindResults(database,query="",limit=100){const needle=String(query??"").trim().toLowerCase(),items=Array.isArray(database?.items)?database.items:[],matches=[];
+for(const item of items){const c=resolveNativeItemClassification(item);if(!c.isTileLike)continue;const values=[item.name,item.id,c.actionTypeName,c.category].map(v=>String(v??"").toLowerCase());if(needle&&!values.some(v=>v.includes(needle)))continue;
+matches.push(Object.freeze({nativeId:item.id,name:item.name||"Unnamed item",role:c.actionTypeName||c.category,category:c.category,tier:Number.isInteger(item.rarity)?item.rarity:null,rarity:Number.isInteger(item.rarity)?item.rarity:null,collisionType:c.collisionTypeName,textureFileName:item.textureFileName||"",actionType:item.actionType}));}
+matches.sort((a,b)=>a.name.localeCompare(b.name)||a.nativeId-b.nativeId);return Object.freeze({total:matches.length,results:Object.freeze(matches.slice(0,Math.max(1,Math.min(500,limit))))});}
