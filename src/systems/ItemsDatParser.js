@@ -16,7 +16,6 @@ class Reader {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     this.offset = 0;
-    this.decoder = new TextDecoder("latin1");
   }
   ensure(length) {
     if (!Number.isSafeInteger(length) || length < 0 || this.offset + length > this.bytes.length) {
@@ -29,8 +28,12 @@ class Reader {
   skip(n) { this.ensure(n); this.offset+=n; }
   string() {
     const length=this.u16(); this.ensure(length);
-    const value=this.decoder.decode(this.bytes.subarray(this.offset,this.offset+length));
-    this.offset+=length; return value;
+    let value="";
+    const end=this.offset+length;
+    // Match the source parser's byte-to-char conversion exactly; WHATWG
+    // TextDecoder("latin1") aliases Windows-1252 and remaps bytes 0x80–0x9F.
+    while(this.offset<end) value+=String.fromCharCode(this.bytes[this.offset++]);
+    return value;
   }
   encryptedName(id) {
     const length=this.u16(); this.ensure(length);
