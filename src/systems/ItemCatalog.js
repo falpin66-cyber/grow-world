@@ -57,16 +57,14 @@ export class ItemCatalog {
     }
 
     const previous = this.#byId.get(item.id);
-    if (previous?.numericId !== null) this.#byNumericId.delete(previous.numericId);
-
-    this.#byId.set(item.id, item);
-    if (item.numericId !== null) {
-      const collision = this.#byNumericId.get(item.numericId);
-      if (collision && collision.id !== item.id) {
-        throw new Error(`Numeric item id ${item.numericId} sudah dipakai oleh ${collision.id}.`);
-      }
-      this.#byNumericId.set(item.numericId, item);
+    const collision = item.numericId === null ? null : this.#byNumericId.get(item.numericId);
+    if (collision && collision.id !== item.id) {
+      throw new Error(`Numeric item id ${item.numericId} sudah dipakai oleh ${collision.id}.`);
     }
+
+    if (previous?.numericId !== null) this.#byNumericId.delete(previous.numericId);
+    this.#byId.set(item.id, item);
+    if (item.numericId !== null) this.#byNumericId.set(item.numericId, item);
     return item;
   }
 
