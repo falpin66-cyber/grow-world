@@ -9,8 +9,8 @@ export const CPP_WORLD_HEIGHT = 60;
 export const CPP_SURFACE_Y = 37;
 export const CPP_BEDROCK_Y = 54;
 
-function randomRangeInclusive(min, max, random) {
-  return min + Math.floor(random() * (max - min + 1));
+function randomRangeExclusive(min, max, random) {
+  return min + Math.floor(random() * (max - min));
 }
 
 export function worldTileIndex(x, y, width = CPP_WORLD_WIDTH, height = CPP_WORLD_HEIGHT) {
@@ -31,7 +31,7 @@ export function generateCppStyleWorld(worldName = 'START', options = {}) {
   if (surfaceY !== 37 || bedrockY !== 54) throw new RangeError('Lapisan generator harus mengikuti source: surface 37, bedrock 54.');
 
   // Port of Gurotopia/include/database/world.cpp::generate_world.
-  const mainDoorX = randomRangeInclusive(2, 56, random);
+  const mainDoorX = randomRangeExclusive(2, 56, random); // C++ RandomRange upper bound is exclusive.
   const tiles = Array.from({ length: 60 }, () => Array(100).fill(null));
   const bgTiles = Array.from({ length: 60 }, () => Array(100).fill(null));
 
@@ -40,9 +40,9 @@ export function generateCppStyleWorld(worldName = 'START', options = {}) {
     const y = Math.floor(index / 100);
     if (index >= 3700) {
       bgTiles[y][x] = 'cave_bg'; // item 14
-      if (index >= 3800 && index < 5000 && randomRangeInclusive(0, 38, random) <= 1) {
+      if (index >= 3800 && index < 5000 && randomRangeExclusive(0, 38, random) <= 1) {
         tiles[y][x] = 'rock'; // item 10
-      } else if (index > 5000 && index < 5400 && randomRangeInclusive(0, 8, random) < 3) {
+      } else if (index > 5000 && index < 5400 && randomRangeExclusive(0, 8, random) < 3) {
         tiles[y][x] = 'lava'; // item 4
       } else {
         tiles[y][x] = index >= 5400 ? 'bedrock' : 'dirt'; // items 8 / 2
