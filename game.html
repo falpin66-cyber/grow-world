@@ -443,6 +443,7 @@
     import { parseNativeFindQuery } from './src/systems/NativeFindQuery.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
+    import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
@@ -466,6 +467,7 @@
     let worldLockState = null;
     let tileLockStates = {};
     let vendingMachines = {};
+    let droppedItems = [];
     let activeVendingCoords = null;
     let NEW_GET_CONFIG = DEFAULT_NEW_GET_CONFIG;
     let selectedSlot = 0;
@@ -1127,7 +1129,7 @@
         });
         const envelope = createWorldSaveEnvelope({
           worldName: currentWorld, worldDocument, worldLockedBy, worldLockState,
-          tileLockStates, vendingMachines, blockDamage: Array.from(blockDamage.entries())
+          tileLockStates, vendingMachines, droppedItems, blockDamage: Array.from(blockDamage.entries())
         });
         localStorage.setItem(worldSaveKey(), JSON.stringify(envelope));
       } catch(err) { console.warn('World save gagal:', err); }
@@ -1157,6 +1159,7 @@
       worldLockState = worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null;
       tileLockStates = {};
       vendingMachines = {};
+      droppedItems = [];
       blockDamage.clear();
 
       const generated = generateCppStyleWorld(currentWorld);
@@ -1170,6 +1173,7 @@
         const rawSave = JSON.parse(localStorage.getItem(worldSaveKey()) || 'null');
         const saved = validateWorldSaveEnvelope(rawSave, currentWorld);
         vendingMachines = saved?.vendingMachines ?? {};
+        droppedItems = saved?.droppedItems ?? [];
         if (saved?.worldDocument) {
           const hydrated = hydrateWorldDocument(saved.worldDocument);
           const migrated = migrateWorldGrid(hydrated, generated);
@@ -1997,7 +2001,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('itemDrop').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dijatuhkan.');return;}
       if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
-      renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
+      try {
+        droppedItems = addDroppedItem(droppedItems, { itemId:id, quantity:1, x:player.x+player.w/2, y:player.y+player.h-8, vx:player.facing*1.5, vy:-3.2 });
+        saveWorldState();
+        renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
+      } catch(error) { inventory[id]=(inventory[id]||0)+1;persistPlayerInventory();logMsg(error.message); }
     };
     document.getElementById('itemTrash').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dibuang.');return;}
@@ -2600,6 +2608,18 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (!wasGrounded && player.grounded) anim.landTimer = 6;
       updatePlayerAnim();
       if (player.chatTimer > 0) player.chatTimer--;
+      droppedItems = stepDroppedItems(droppedItems, { isSolid:(x,y)=>isSolid(Math.floor(x/T),Math.floor(y/T)), maxY:WORLD_H*T });
+      const pickup = collectNearbyDroppedItems(droppedItems, player.x+player.w/2, player.y+player.h/2, T*0.82);
+      if(pickup.collected.length){
+        const accepted=[],remaining=[];
+        for(const drop of pickup.collected){
+          const current=Number(inventory[drop.itemId]||0),next=current+drop.quantity;
+          if(Number.isSafeInteger(next)&&next<=2_000_000_000){inventory[drop.itemId]=next;accepted.push(drop);}
+          else remaining.push(drop);
+        }
+        droppedItems=[...pickup.remaining,...remaining];
+        if(accepted.length){persistPlayerInventory();saveWorldState();renderHotbar();renderNativeToolSelectMenu();logMsg('Item diambil: '+accepted.map(d=>`${ITEMS[d.itemId]?.name||d.itemId} x${d.quantity}`).join(', '));}
+      }
     }
 
     function drawSkyAndClouds(camX, camY) {
@@ -2660,6 +2680,21 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
     }
 
+    function drawDroppedItemsPass(sx,ex,sy,ey) {
+      for (const drop of droppedItems) {
+        const tx=Math.floor(drop.x/T),ty=Math.floor(drop.y/T);
+        if(tx<sx-1||tx>ex+1||ty<sy-1||ty>ey+1)continue;
+        const bob=Math.sin(performance.now()*0.004+drop.x*0.03)*1.5;
+        drawItemSprite(ctx,drop.itemId,Math.round(drop.x-9),Math.round(drop.y-9+bob),18,18);
+        if(drop.quantity>1){
+          ctx.font='bold 9px sans-serif';ctx.textAlign='right';ctx.lineWidth=2;
+          ctx.strokeStyle='#17120d';ctx.fillStyle='#fff';
+          ctx.strokeText(String(drop.quantity),Math.round(drop.x+11),Math.round(drop.y+12+bob));
+          ctx.fillText(String(drop.quantity),Math.round(drop.x+11),Math.round(drop.y+12+bob));
+        }
+      }
+    }
+
     // Camera model follows the verified native WorldCamera data:
     // upper-left world position, target, scale, screen position and viewable size.
     // The original client update function is not present in the reference repository,
@@ -2687,6 +2722,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       // The C++ hook reference exposes these as distinct renderer entry points.
       drawBackgroundTilesPass(sx,ex,sy,ey);
       drawForegroundTilesPass(sx,ex,sy,ey);
+      drawDroppedItemsPass(sx,ex,sy,ey);
       const bottomWorld=camY+viewH;
       for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)drawItemSprite(ctx,'bedrock',x*T,y*T,T,T);
       const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
