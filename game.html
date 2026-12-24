@@ -1559,6 +1559,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           worldLockState = createWorldLockState({ownerId:playerName,worldName:currentWorld});
           document.getElementById('hudWorld').textContent = `${currentWorld} • LOCKED (${playerName})`;
           logMsg('World dikunci! Gunakan Wrench pada World Lock untuk mengatur akses dan properti world.');
+          saveWorldState();
         }
         renderHotbar();
       }
