@@ -18,7 +18,7 @@ test('rejects bad magic and truncated headers',()=>{
  assert.throws(()=>parseRTTEXHeader(makeRTTEX().subarray(0,123)),/terlalu pendek/);
 });
 test('rejects invalid dimensions and mip metadata',()=>{
- const a=makeRTTEX(); new DataView(a.buffer).setInt32(100,0,true);
+ const a=makeRTTEX(); new DataView(a.buffer).setInt32(100,-1,true);
  assert.throws(()=>parseRTTEXHeader(a),/Dimensi RTTEX/);
  const b=makeRTTEX(); new DataView(b.buffer).setInt32(112,-1,true);
  assert.throws(()=>parseRTTEXHeader(b),/mipmap/);

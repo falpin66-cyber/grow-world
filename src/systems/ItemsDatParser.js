@@ -1,3 +1,5 @@
+import { resolveNativeItemClassification } from "./NativeItemClassification.js";
+
 /**
  * GROW WORLD — Items.dat binary reader.
  * Reads the public v24 layout documented by CLOEI/gtitem-r without bundling

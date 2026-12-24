@@ -47,6 +47,12 @@ test("creates catalog definitions for every parsed item without guessing categor
   assert.equal(newDefinition.breakable,false);
 });
 
+test("native modFlag is preserved but not guessed as an unbreakable rule",()=>{
+ const db={items:[{id:7,name:"Flagged Tile",actionType:17,material:2,rarity:1,flags:{modFlag:true}}]};
+ const [definition]=toNativeCatalogDefinitions(db);
+ assert.equal(definition.placeable,true);
+ assert.equal(definition.breakable,true);
+});
 test("rejects unsupported versions and truncated data",()=>{
   assert.throws(()=>parseItemsDat(new Uint8Array([25,0,1,0,0,0])),/Unsupported/);
   assert.throws(()=>parseItemsDat(new Uint8Array([24,0,1,0,0,0])),/truncated/);

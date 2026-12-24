@@ -501,7 +501,7 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 
 - New native catalog entries derive `placeable` only from a recognized tile-like Action Type family (block/background/door/lock).
 - Non-tile families such as tools, seeds, clothing, consumables, and unknown Action Types are not automatically placeable.
-- New tile-like entries with the native `modFlag` bit are marked non-breakable in the local prototype. Existing local definitions keep their explicit values.
+- Existing local definitions keep their explicit breakability values. New recognized tile-like entries use a prototype breakable default; native `modFlag` is preserved as raw metadata and is not assumed to mean unbreakable.
 - The import bridge no longer silently sets every unknown native record to breakable/placeable. This is a conservative prototype gate, not a complete port of all client/server permission and break rules.
 
 
