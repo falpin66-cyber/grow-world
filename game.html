@@ -358,6 +358,7 @@
         <button class="menu-action" id="playerManagementRefresh" style="width:100%">↻ MUAT DAFTAR PEMAIN</button>
         <p id="playerManagementStatus" class="vending-status" role="status" aria-live="polite" style="margin-top:10px">Server Player Management belum dikonfigurasi. Semua perubahan rank dinonaktifkan.</p>
         <div id="playerManagementList" class="native-find-results" style="margin-top:10px"></div>
+        <section id="playerManagementDetail" class="rank-panel" hidden aria-live="polite"></section>
       </div>
     </div>
   </div>
@@ -1854,11 +1855,49 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('playerManagementSearch').addEventListener('keydown', event => {
       if (event.key === 'Enter') loadManagedPlayers();
     });
+    async function showManagedPlayer(playerId) {
+      const detail = document.getElementById('playerManagementDetail');
+      detail.hidden = false;
+      detail.textContent = 'Memuat profil dan riwayat rank dari server...';
+      try {
+        const [player, history] = await Promise.all([
+          playerManagement.getPlayer(playerId),
+          playerManagement.getRankHistory({ playerId, limit: 20 })
+        ]);
+        detail.replaceChildren();
+        const heading = document.createElement('strong');
+        heading.textContent = String(player.displayName || player.username || player.id);
+        const info = document.createElement('p');
+        info.textContent = 'ID: ' + player.id + ' • Rank: ' + String(player.rankLabel || player.rank || 'Player');
+        const historyTitle = document.createElement('strong');
+        historyTitle.textContent = 'RIWAYAT PERUBAHAN RANK';
+        const historyList = document.createElement('ul');
+        historyList.className = 'rank-permissions';
+        if (!history.entries.length) {
+          const empty = document.createElement('li');
+          empty.textContent = 'Belum ada riwayat yang dikirim server.';
+          historyList.append(empty);
+        }
+        history.entries.forEach(entry => {
+          const item = document.createElement('li');
+          const when = entry.createdAt ? new Date(entry.createdAt).toLocaleString() : 'Waktu tidak tersedia';
+          item.textContent = String(entry.fromRank || '—') + ' → ' + String(entry.toRank || '—') +
+            ' • oleh ' + String(entry.actorName || entry.actorId || 'unknown') + ' • ' + when;
+          historyList.append(item);
+        });
+        detail.append(heading, info, historyTitle, historyList);
+      } catch (error) {
+        detail.textContent = 'Detail/riwayat tidak tersedia: ' + error.message;
+      }
+    }
+
     async function loadManagedPlayers() {
       const status = document.getElementById('playerManagementStatus');
       const list = document.getElementById('playerManagementList');
+      const detail = document.getElementById('playerManagementDetail');
       status.textContent = 'Menghubungi server Player Management...';
       list.replaceChildren();
+      detail.hidden = true;
       try {
         const result = await playerManagement.listPlayers({
           query: document.getElementById('playerManagementSearch').value,
@@ -1869,9 +1908,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           row.className = 'native-find-row';
           const title = document.createElement('strong');
           title.textContent = String(player.displayName || player.username || player.id || 'Unknown player');
-          const detail = document.createElement('small');
-          detail.textContent = 'Rank: ' + String(player.rankLabel || player.rank || 'Player');
-          row.append(title, detail);
+          const detailText = document.createElement('small');
+          detailText.textContent = 'Rank: ' + String(player.rankLabel || player.rank || 'Player');
+          const inspect = document.createElement('button');
+          inspect.type = 'button';
+          inspect.className = 'menu-action';
+          inspect.textContent = 'LIHAT PROFIL & RIWAYAT';
+          inspect.addEventListener('click', () => showManagedPlayer(player.id));
+          row.append(title, detailText, inspect);
           list.append(row);
         });
         status.textContent = result.players.length
