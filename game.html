@@ -1802,6 +1802,33 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       for(let i=0;i<4;i++){const x=((i*260-t*8-camX*.28)%(canvas.width+100)+canvas.width+100)%(canvas.width+100)-50;ctx.fillRect(x,horizon+18,36,3);}
     }
 
+    // Native-reference stage: WorldRenderer::DrawBackgroundTiles.
+    // Keep this layer independent so its autotile rules never leak into foreground.
+    function drawBackgroundTilesPass(sx,ex,sy,ey) {
+      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
+        const id=bgTiles[y][x];if(!id)continue;
+        if(id==='cave_bg'&&autoTileMod&&caveVariants&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)
+          autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
+        else drawItemSprite(ctx,id,x*T,y*T,T,T);
+      }
+    }
+
+    // Native-reference stage: WorldRenderer::DrawTiles (foreground tile pass).
+    function drawForegroundTilesPass(sx,ex,sy,ey) {
+      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
+        const id=tiles[y][x];if(!id)continue;
+        if(id==='dirt'){
+          if(autoTileMod&&dirtPack&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)autoTileMod.drawAutoDirt(ctx,tiles,x,y,T,dirtPack,WORLD_W,WORLD_H);
+          else if(!AssetStore.drawItem(ctx,'dirt',x*T,y*T,T,T)){
+            if(SPRITES.dirt_grass&&(y===0||!tiles[y-1][x]||tiles[y-1][x]==='door'))ctx.drawImage(SPRITES.dirt_grass,x*T,y*T,T,T);
+            else if(SPRITES.dirt)ctx.drawImage(SPRITES.dirt,x*T,y*T,T,T);
+          }
+        }else if(id==='door'){
+          const dw=T*1.34,dh=T*1.55;drawItemSprite(ctx,'door',x*T+(T-dw)/2,y*T+T-dh,dw,dh);
+        }else drawItemSprite(ctx,id,x*T,y*T,T,T);
+      }
+    }
+
     // Camera model follows the verified native WorldCamera data:
     // upper-left world position, target, scale, screen position and viewable size.
     // The original client update function is not present in the reference repository,
@@ -1825,24 +1852,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const sy=Math.max(0,Math.floor(camY/T)-1);
       const ey=Math.min(WORLD_H-1,Math.ceil((camY+viewH)/T)+1);
       ctx.imageSmoothingEnabled=false;
-      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
-        const id=bgTiles[y][x];if(!id)continue;
-        if(id==='cave_bg'&&autoTileMod&&caveVariants&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)
-          autoTileMod.drawCaveBackground(ctx,bgTiles,tiles,x,y,T,caveVariants,WORLD_W,WORLD_H);
-        else drawItemSprite(ctx,id,x*T,y*T,T,T);
-      }
-      for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
-        const id=tiles[y][x];if(!id)continue;
-        if(id==='dirt'){
-          if(autoTileMod&&dirtPack&&!ASSET_CONFIG.preferAssetStoreForAutoTiles)autoTileMod.drawAutoDirt(ctx,tiles,x,y,T,dirtPack,WORLD_W,WORLD_H);
-          else if(!AssetStore.drawItem(ctx,'dirt',x*T,y*T,T,T)){
-            if(SPRITES.dirt_grass&&(y===0||!tiles[y-1][x]||tiles[y-1][x]==='door'))ctx.drawImage(SPRITES.dirt_grass,x*T,y*T,T,T);
-            else if(SPRITES.dirt)ctx.drawImage(SPRITES.dirt,x*T,y*T,T,T);
-          }
-        }else if(id==='door'){
-          const dw=T*1.34,dh=T*1.55;drawItemSprite(ctx,'door',x*T+(T-dw)/2,y*T+T-dh,dw,dh);
-        }else drawItemSprite(ctx,id,x*T,y*T,T,T);
-      }
+      // Keep the native renderer's separate background/foreground stages explicit.
+      // The C++ hook reference exposes these as distinct renderer entry points.
+      drawBackgroundTilesPass(sx,ex,sy,ey);
+      drawForegroundTilesPass(sx,ex,sy,ey);
       const bottomWorld=camY+viewH;
       for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)drawItemSprite(ctx,'bedrock',x*T,y*T,T,T);
       const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
