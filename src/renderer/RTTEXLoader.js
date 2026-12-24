@@ -97,6 +97,120 @@ async function decompressRTPack(bytes) {
   return { data: out, compressed: true, decompressedSize };
 }
 
+/**
+ * Decode GPU-compressed RTTEX mip data through WebGL extensions.
+ * This keeps the original compressed payload intact and lets the browser/GPU
+ * decode formats such as ETC, S3TC/DXT, PVRTC and ASTC where supported.
+ */
+function decodeCompressedMipToCanvas(pixelBytes, width, height, format, flipY = true) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const gl = canvas.getContext('webgl', {
+    alpha: true,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: true,
+    antialias: false
+  }) || canvas.getContext('experimental-webgl', {
+    alpha: true,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: true,
+    antialias: false
+  });
+  if (!gl) throw new Error('WebGL tidak tersedia untuk decode RTTEX GPU-compressed.');
+
+  const extensionGroups = [
+    ['WEBGL_compressed_texture_etc', 'etc'],
+    ['WEBGL_compressed_texture_s3tc', 's3tc'],
+    ['WEBGL_compressed_texture_pvrtc', 'pvrtc'],
+    ['WEBGL_compressed_texture_astc', 'astc'],
+    ['WEBGL_compressed_texture_etc1', 'etc1']
+  ];
+  const extensions = {};
+  for (const [name, key] of extensionGroups) {
+    const ext = gl.getExtension(name);
+    if (ext) extensions[key] = ext;
+  }
+
+  let supported = false;
+  for (const ext of Object.values(extensions)) {
+    const values = Object.values(ext).filter(v => Number.isInteger(v));
+    if (values.includes(format)) { supported = true; break; }
+  }
+  if (!supported) {
+    const hex = '0x' + Number(format).toString(16).toUpperCase();
+    throw new Error(`Format GPU RTTEX ${hex} tidak didukung browser/perangkat ini (ekstensi ETC/S3TC/PVRTC/ASTC tidak cocok).`);
+  }
+
+  const shader = (type, source) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, source);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const message = gl.getShaderInfoLog(sh) || 'shader compile failed';
+      gl.deleteShader(sh);
+      throw new Error(message);
+    }
+    return sh;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER,
+    'attribute vec2 p; attribute vec2 uv; varying vec2 v; void main(){gl_Position=vec4(p,0.0,1.0);v=uv;}'));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER,
+    'precision mediump float; uniform sampler2D tex; varying vec2 v; void main(){gl_FragColor=texture2D(tex,v);}'));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program) || 'WebGL program link failed');
+  }
+
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!flipY);
+  try {
+    gl.compressedTexImage2D(gl.TEXTURE_2D, 0, format, width, height, 0, pixelBytes);
+  } catch (error) {
+    throw new Error(`WebGL gagal membaca payload RTTEX terkompresi: ${error.message}`);
+  }
+  const glError = gl.getError();
+  if (glError !== gl.NO_ERROR) {
+    throw new Error(`WebGL menolak format/payload RTTEX (error 0x${glError.toString(16)}).`);
+  }
+
+  gl.viewport(0, 0, width, height);
+  gl.useProgram(program);
+  const vertices = new Float32Array([
+    -1,-1, 0,0,  1,-1, 1,0,  -1,1, 0,1,
+    -1,1, 0,1,   1,-1, 1,0,   1,1, 1,1
+  ]);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(program, 'p');
+  const uv = gl.getAttribLocation(program, 'uv');
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 16, 0);
+  gl.enableVertexAttribArray(uv);
+  gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 16, 8);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  if (gl.getError() !== gl.NO_ERROR) throw new Error('Gagal merender RTTEX compressed ke WebGL canvas.');
+
+  const output = document.createElement('canvas');
+  output.width = width;
+  output.height = height;
+  const ctx = output.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D tidak tersedia untuk hasil RTTEX.');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(canvas, 0, 0);
+  gl.deleteTexture(texture);
+  gl.deleteBuffer(buffer);
+  gl.deleteProgram(program);
+  return output;
+}
+
 async function decodeStandardImage(bytes, mime) {
   const blob = new Blob([bytes], { type: mime });
   const objectUrl = URL.createObjectURL(blob);
@@ -255,12 +369,6 @@ export async function decodeRTTEX(buffer, options = {}) {
   const alreadyCompressed = bytes[29] !== 0;
   const mipmapCount = view.getInt32(32, true);
 
-  if (alreadyCompressed) {
-    throw new Error(
-      `Texture RTTEX memakai format GPU terkompresi (alreadyCompressed=1, format=${format}) yang tidak bisa didekode langsung ke Canvas 2D.`
-    );
-  }
-
   // Proton SDK rttex_mip_header level 0 (24 bytes, offset 100..123)
   const mipHeight = view.getInt32(100, true) || texHeight;
   const mipWidth = view.getInt32(104, true) || texWidth;
@@ -276,6 +384,48 @@ export async function decodeRTTEX(buffer, options = {}) {
       ? 124 + dataSize
       : bytes.byteLength;
   const pixelBytes = bytes.subarray(124, pixelEnd);
+
+  if (alreadyCompressed) {
+    const compressedCanvas = decodeCompressedMipToCanvas(
+      pixelBytes.subarray(0, dataSize > 0 ? Math.min(dataSize, pixelBytes.byteLength) : pixelBytes.byteLength),
+      mipWidth,
+      mipHeight,
+      format,
+      flipY
+    );
+    let compressedOutput = compressedCanvas;
+    const validCompressedW = originalWidth > 0 && originalWidth <= mipWidth;
+    const validCompressedH = originalHeight > 0 && originalHeight <= mipHeight;
+    if (cropToOriginal && validCompressedW && validCompressedH &&
+        (originalWidth !== mipWidth || originalHeight !== mipHeight)) {
+      const cropped = document.createElement('canvas');
+      cropped.width = originalWidth;
+      cropped.height = originalHeight;
+      const cctx = cropped.getContext('2d');
+      cctx.imageSmoothingEnabled = false;
+      cctx.drawImage(compressedCanvas, 0, 0, originalWidth, originalHeight, 0, 0, originalWidth, originalHeight);
+      compressedOutput = cropped;
+    }
+    return {
+      canvas: compressedOutput,
+      width: compressedOutput.width,
+      height: compressedOutput.height,
+      originalWidth: validCompressedW ? originalWidth : mipWidth,
+      originalHeight: validCompressedH ? originalHeight : mipHeight,
+      mipWidth,
+      mipHeight,
+      texWidth,
+      texHeight,
+      mipmapCount,
+      mipLevel,
+      dataSize: dataSize || pixelBytes.byteLength,
+      format,
+      usesAlpha,
+      compressed: true,
+      bytesPerPixel: 0,
+      data: null
+    };
+  }
 
   const { rgba, bytesPerPixel } = decodePixelsToRGBA(
     pixelBytes,
