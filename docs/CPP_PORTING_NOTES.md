@@ -459,3 +459,8 @@ This integration is dormant for the current manifest because its existing entrie
 ## Expanded ItemInfo metadata projection (2026-12-24)
 
 Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieInfo`. The projection now preserves declared scalar fields, fixed arrays, grow/drop metadata, animation/effect strings, collision/HP/layer/rarity and Android extension fields. Integer bounds follow declared C++ primitive types; float fields must be finite. Verified numeric-ID matches enrich the existing catalog item with frozen `nativeInfo`, native rarity and non-empty native description. Unknown IDs remain unmapped. This is a validated metadata projection, not a binary ABI serializer or a source of guessed gameplay behavior.
+
+
+### Runtime catalog ingestion
+
+`game.html::loadItemDatabase()` now recognizes an optional `nativeInfo` object on a local item definition. It passes the record through the validated ItemInfo projection only when `nativeInfo.m_itemID` exactly equals that same definition's already verified `numericId`, and confirms the returned local item ID before adopting the enriched record. This prevents a native record for one item from being attached to a different local item. The current `data/items.json` does not yet include full native records, so this hook is ready but does not fabricate data.

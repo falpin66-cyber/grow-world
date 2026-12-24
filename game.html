@@ -289,6 +289,7 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
+    import { resolveNativeItemInfoForCatalog } from './src/systems/NativeItemVisualMetadata.js';
     import { createItemRegistry } from './src/renderer/ItemRegistry.js';
     import { drawRegisteredItemSprite } from './src/renderer/RegisteredItemSpriteRenderer.js';
     import { createNativeInventoryState, nativeToolEntityName, normalizeNativeQuickSlots, selectNativeQuickSlot, assignNativeQuickSlot, removeNativeQuickSlots, updateNativeQuickSlotsWithUsedItem } from './src/systems/NativeInventoryModel.js';
@@ -548,7 +549,15 @@
         }
         let loaded = 0;
         for (const definition of database.items) {
-          const item = ITEM_CATALOG.register({ ...definition, source: definition.source || 'data/items.json' }, { replace: true });
+          let item = ITEM_CATALOG.register({ ...definition, source: definition.source || 'data/items.json' }, { replace: true });
+          // Optional native ItemInfo payloads are accepted only when their uint32 ID
+          // agrees with this same local definition; never cross-attach another item.
+          if (definition.nativeInfo && typeof definition.nativeInfo === 'object' &&
+              definition.numericId !== null && definition.numericId !== undefined &&
+              Number(definition.nativeInfo.m_itemID) === Number(definition.numericId)) {
+            const nativeResult = resolveNativeItemInfoForCatalog(ITEM_CATALOG, definition.nativeInfo);
+            if (nativeResult.status === 'matched' && nativeResult.item.id === item.id) item = nativeResult.item;
+          }
           if (!ITEMS[item.id]) {
             ITEMS[item.id] = {
               name: item.name, type: item.type, category: item.properties?.equipmentSlot || null,
