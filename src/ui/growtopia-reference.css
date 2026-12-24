@@ -576,3 +576,24 @@ body.hide-game-ui #diagPanel { display:none !important; }
   font-size:10px;
 }
 #shopGrid .shop-item-card .sub { color:#fff2a6;font-size:10px;font-weight:900; }
+\n
+/* Support panel and functional gameplay preferences. */
+#supportModal .modal { width:min(440px,94vw); }
+.support-body { display:grid; gap:10px; color:#e7f3f7; font-size:12px; line-height:1.5; }
+.support-body h3 { color:#fff2a6;font-size:13px; }
+.support-info {
+  display:grid;grid-template-columns:90px 1fr;gap:6px 10px;
+  padding:10px;background:rgba(16,44,61,.8);border:1px solid #8db5c5;
+}
+.support-info strong { color:#fff2a6; }
+.support-info span { min-width:0;overflow-wrap:anywhere; }
+.support-project-link {
+  display:block;padding:9px;text-align:center;text-decoration:none;
+  color:#fff2a6;background:#254e65;border:1px solid #a9cedb;
+  font-size:11px;font-weight:900;
+}
+.option-range select {
+  width:100%;min-height:34px;padding:5px 8px;
+  color:#fff;background:#1b4055;border:1px solid #9abecb;
+  border-radius:3px;font-weight:800;
+}
