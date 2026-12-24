@@ -3,7 +3,7 @@ const MAX_STACK = 2_000_000_000;
 
 function safePlayerKey(value) {
   const name = String(value ?? '').trim().toLowerCase();
-  if (!name || name.length > 80 || /[\\u0000-\\u001f\\u007f]/.test(name)) {
+  if (!name || name.length > 80 || name.split('').some(character => { const code = character.charCodeAt(0); return code < 32 || code === 127; })) {
     throw new TypeError('Player inventory key is invalid.');
   }
   return name;
