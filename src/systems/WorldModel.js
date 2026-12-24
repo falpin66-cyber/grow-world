@@ -8,9 +8,23 @@ export const CPP_WORLD_WIDTH = 100;
 export const CPP_WORLD_HEIGHT = 60;
 export const CPP_SURFACE_Y = 37;
 export const CPP_BEDROCK_Y = 54;
-// Values verified from OSGT-QOL Android world.hpp (2 << bit index).
+// Values verified from OSGT-QOL Android world.hpp::TileProperties.
+export const CPP_TILE_FLAG_TILE_DATA = 1;
+export const CPP_TILE_FLAG_LOCKED = 1 << 1;
+export const CPP_TILE_FLAG_SPLICED = 1 << 2;
+export const CPP_TILE_FLAG_SEED_DROP = 1 << 3;
+export const CPP_TILE_FLAG_IS_TREE = 1 << 4;
+export const CPP_TILE_FLAG_FACING_LEFT = 1 << 5;
+export const CPP_TILE_FLAG_TOGGLED = 1 << 6;
+export const CPP_TILE_FLAG_PUBLIC = 1 << 7;
+export const CPP_TILE_FLAG_BGTOGGLE = 1 << 8;
+export const CPP_TILE_FLAG_SILENCED = 1 << 9;
 export const CPP_TILE_FLAG_WATER = 1 << 10;
+export const CPP_TILE_FLAG_GLUE = 1 << 11;
 export const CPP_TILE_FLAG_FIRE = 1 << 12;
+export const CPP_TILE_FLAG_PAINT_RED = 1 << 13;
+export const CPP_TILE_FLAG_PAINT_GREEN = 1 << 14;
+export const CPP_TILE_FLAG_PAINT_BLUE = 1 << 15;
 
 function randomRangeExclusive(min, max, random) {
   return min + Math.floor(random() * (max - min));
