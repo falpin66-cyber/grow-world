@@ -3251,18 +3251,44 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); location.href = './world-select-v2.html'; }
     });
 
-    // Boot
+    // Boot with bounded waits: a slow or stalled asset request must never
+    // prevent the playable world from starting.
+    async function runBootStep(label, task, timeoutMs = 8000) {
+      logMsg('Modular engine: ' + label + '...');
+      let timer;
+      try {
+        const result = await Promise.race([
+          Promise.resolve().then(task),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(label + ' timeout after ' + timeoutMs + 'ms')), timeoutMs);
+          })
+        ]);
+        logMsg('Modular engine: ' + label + ' OK');
+        return result;
+      } catch (error) {
+        console.warn('[GROW WORLD boot]', label, error);
+        logMsg(label + ' dilewati: ' + error.message + ' • memakai fallback');
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     resize();
     buildProceduralSprites();
     generateWorld(localStorage.getItem('grow-world-prototype-selected-world') || 'START');
     updateHUD();
-    await loadAutoTileModule();
-    await syncAllItemMetadata();
     renderHotbar();
-    await loadAllFromRegistry();
-    await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
-    await loadNativeTreeFrameMap();
-    renderHotbar(); updateDiagnosticsUI();
+
+    await runBootStep('AutoTile', () => loadAutoTileModule());
+    await runBootStep('metadata item', () => syncAllItemMetadata());
+    renderHotbar();
+    await runBootStep('RTTEX registry', () => loadAllFromRegistry());
+    await runBootStep('AssetStore', () => AssetStore.init({onAssetLoaded:scheduleUiRefresh}));
+    await runBootStep('native tree frame map', () => loadNativeTreeFrameMap());
+    renderHotbar();
+    updateDiagnosticsUI();
+    logMsg('World siap • modular assets dapat dimuat bertahap');
     loop();
   </script>
 </body>
