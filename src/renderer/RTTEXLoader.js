@@ -76,7 +76,7 @@ async function decompressRTPack(bytes) {
   const payload = bytes.subarray(32, payloadEnd);
 
   if (compressionType === 0) {
-    return { data: payload, compressed: false, decompressedSize };
+    return { data: payload, compressed: false, decompressedSize, compressedSize, compressionType, sourceBytes: bytes.byteLength };
   }
 
   if (typeof DecompressionStream === 'undefined') {
@@ -94,7 +94,10 @@ async function decompressRTPack(bytes) {
     }
   }
 
-  return { data: out, compressed: true, decompressedSize };
+  if (decompressedSize > 0 && out.byteLength !== decompressedSize) {
+    throw new Error(`Ukuran hasil RTPACK tidak cocok: header ${decompressedSize} byte, hasil ${out.byteLength} byte.`);
+  }
+  return { data: out, compressed: true, decompressedSize, compressedSize, compressionType, sourceBytes: bytes.byteLength };
 }
 
 /**
@@ -340,12 +343,21 @@ export async function decodeRTTEX(buffer, options = {}) {
   }
 
   let wasCompressed = false;
+  let containerInfo = null;
   let magic = readMagic(bytes, 0, 6);
 
   if (magic === 'RTPACK') {
     const unpacked = await decompressRTPack(bytes);
     bytes = unpacked.data;
     wasCompressed = unpacked.compressed;
+    containerInfo = {
+      type: 'RTPACK', compressed: unpacked.compressed,
+      compressedSize: unpacked.compressedSize,
+      decompressedSize: unpacked.decompressedSize,
+      actualDecompressedSize: bytes.byteLength,
+      compressionType: unpacked.compressionType,
+      sourceBytes: unpacked.sourceBytes
+    };
     magic = readMagic(bytes, 0, 6);
   }
 
@@ -423,7 +435,8 @@ export async function decodeRTTEX(buffer, options = {}) {
       usesAlpha,
       compressed: true,
       bytesPerPixel: 0,
-      data: null
+      data: null,
+      containerInfo
     };
   }
 
@@ -475,7 +488,8 @@ export async function decodeRTTEX(buffer, options = {}) {
     usesAlpha,
     compressed: wasCompressed,
     bytesPerPixel,
-    data: rgba
+    data: rgba,
+    containerInfo
   };
 }
 
