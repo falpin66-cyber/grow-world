@@ -17,7 +17,7 @@ test('world save envelope preserves vending, locks and block damage', () => {
   const restored = validateWorldSaveEnvelope(envelope, 'START');
   assert.equal(restored.vendingMachines['6:7'].stockCount, 3);
   assert.equal(restored.tileLockStates['4:5'].ownerId, 'Owner');
-  assert.deepEqual(restored.blockDamage, [['8:9:fg', 2]]);
+  assert.deepEqual(restored.blockDamage, [['fg:8:9', 2]]);
 });
 
 test('rejects a save document belonging to another world', () => {
