@@ -45,10 +45,98 @@ label{display:block;font-size:12px;color:#d4e8cc;margin:13px 0 7px}input{width:1
 <div class="foot">FOREST GATE • PROTOTYPE BUILD<br>Belum menggunakan server atau akun online.</div>
 </section></main>
 <script>
-const $=id=>document.getElementById(id);let mode='login';
-function setMode(next){mode=next;$('loginTab').classList.toggle('active',mode==='login');$('registerTab').classList.toggle('active',mode==='register');$('nameField').hidden=mode!=='register';$('submitBtn').textContent=mode==='login'?'MASUK KE GROW WORLD':'BUAT AKUN';$('password').autocomplete=mode==='login'?'current-password':'new-password';$('hint').textContent=mode==='login'?'Prototype lokal — akun hanya tersimpan di perangkat ini.':'Buat akun percobaan untuk perangkat ini.'}
-$('loginTab').addEventListener('click',()=>setMode('login'));$('registerTab').addEventListener('click',()=>setMode('register'));
-$('authForm').addEventListener('submit',e=>{e.preventDefault();const username=$('username').value.trim();const password=$('password').value;const key='grow-world-prototype-users-v1';let users={};try{users=JSON.parse(localStorage.getItem(key)||'{}')}catch{}if(mode==='register'){if(username.length<3||password.length<4){$('hint').textContent='Username minimal 3 dan password minimal 4 karakter.';return}if(users[username.toLowerCase()]){$('hint').textContent='Username sudah digunakan di perangkat ini.';return}users[username.toLowerCase()]={username,displayName:$('displayName').value.trim()||username,password,role:'player'};localStorage.setItem(key,JSON.stringify(users));$('hint').textContent='Akun percobaan berhasil dibuat. Silakan login.';setMode('login');$('password').value='';return}const user=users[username.toLowerCase()];if(!user||user.password!==password){$('hint').textContent='Username atau password tidak cocok.';return}localStorage.setItem('grow-world-prototype-session',JSON.stringify({username:user.username,displayName:user.displayName||user.username,role:user.role||'player',at:Date.now()}));$('hint').textContent='Login berhasil. Membuka game...';$('submitBtn').disabled=true;setTimeout(()=>location.href='./world-select-v2.html',700)});
-window.addEventListener('load',()=>setTimeout(()=>$('loading').classList.add('hide'),1550));
+const $=id=>document.getElementById(id);
+let mode='login';
+const USER_KEY='grow-world-prototype-users-v1';
+const ITERATIONS=150000;
+const toBase64=bytes=>{let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary)};
+const fromBase64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+async function hashPassword(password,salt){
+  if(!crypto?.subtle)throw new Error('WebCrypto tidak tersedia. Buka melalui HTTPS atau localhost.');
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITERATIONS},key,256);
+  return toBase64(new Uint8Array(bits));
+}
+async function createPasswordRecord(password){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  return {algorithm:'PBKDF2-SHA-256',iterations:ITERATIONS,salt:toBase64(salt),hash:await hashPassword(password,salt)};
+}
+async function verifyPassword(user,password){
+  if(user?.algorithm==='PBKDF2-SHA-256'&&user.salt&&user.hash){
+    const candidate=await hashPassword(password,fromBase64(user.salt));
+    return candidate===user.hash;
+  }
+  if(typeof user?.password==='string'&&user.password===password){
+    const record=await createPasswordRecord(password);
+    Object.assign(user,record);
+    delete user.password;
+    return true;
+  }
+  return false;
+}
+function readUsers(){
+  try{const users=JSON.parse(localStorage.getItem(USER_KEY)||'{}');return users&&typeof users==='object'&&!Array.isArray(users)?users:{}}catch{return {}}
+}
+function setMode(next){
+  mode=next;
+  $('loginTab').classList.toggle('active',mode==='login');
+  $('registerTab').classList.toggle('active',mode==='register');
+  $('nameField').hidden=mode!=='register';
+  $('submitBtn').textContent=mode==='login'?'MASUK KE GROW WORLD':'BUAT AKUN';
+  $('password').autocomplete=mode==='login'?'current-password':'new-password';
+  $('hint').textContent=mode==='login'?'Demo lokal — akun tersimpan di perangkat ini.':'Buat akun demo lokal untuk perangkat ini.';
+}
+$('loginTab').addEventListener('click',()=>setMode('login'));
+$('registerTab').addEventListener('click',()=>setMode('register'));
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const username=$('username').value.trim();
+  const password=$('password').value;
+  const key=username.toLowerCase();
+  const users=readUsers();
+  const submit=$('submitBtn');
+  submit.disabled=true;
+  try{
+    if(username.length<3||username.length>20||password.length<4){
+      $('hint').textContent='Username harus 3–20 karakter dan password minimal 4 karakter.';
+      return;
+    }
+    if(mode==='register'){
+      if(users[key]){$('hint').textContent='Username sudah digunakan di perangkat ini.';return}
+      const record=await createPasswordRecord(password);
+      users[key]={username,displayName:$('displayName').value.trim()||username,...record,role:'player'};
+      localStorage.setItem(USER_KEY,JSON.stringify(users));
+      $('hint').textContent='Akun demo berhasil dibuat. Silakan login.';
+      $('password').value='';
+      setMode('login');
+      return;
+    }
+    const user=users[key];
+    if(!user||!(await verifyPassword(user,password))){
+      $('hint').textContent='Username atau password tidak cocok.';
+      return;
+    }
+    localStorage.setItem(USER_KEY,JSON.stringify(users));
+    localStorage.setItem('grow-world-prototype-session',JSON.stringify({
+      username:user.username,displayName:user.displayName||user.username,role:user.role||'player',at:Date.now()
+    }));
+    $('hint').textContent='Login demo berhasil. Membuka world...';
+    location.href='./world-select-v2.html';
+  }catch(error){
+    $('hint').textContent=error.message||'Login demo gagal diproses.';
+  }finally{
+    submit.disabled=false;
+  }
+});
+async function finishIntroLoading(){
+  const status=$('loading').querySelector('small');
+  if(status)status.textContent='INITIALIZING LOCAL CLIENT';
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(document.fonts?.ready)await document.fonts.ready;
+  if(status)status.textContent='READY';
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  $('loading').classList.add('hide');
+}
+window.addEventListener('load',finishIntroLoading,{once:true});
 </script>
 </body></html>
