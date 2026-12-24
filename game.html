@@ -264,6 +264,9 @@
   </div>
 
   <script type="module">
+    import { createWorldLockState, canEnterWorld } from './src/systems/WorldLock.js';
+    import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
+
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const T = 40;
@@ -278,6 +281,7 @@
     let gems = 10000;
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
+    let worldLockState = null;
     let selectedSlot = 0;
     let punchTimer = 0;
     let punchHit = null;
@@ -642,7 +646,7 @@
     const BLOCK_HITS_TO_BREAK = 4;
     function worldSaveKey(name=currentWorld){return 'grow-world-world-state-v1:'+String(name||'START').toUpperCase();}
     function saveWorldState(){
-      try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,blockDamage:Array.from(blockDamage.entries())}));}
+      try{localStorage.setItem(worldSaveKey(),JSON.stringify({tiles,bgTiles,worldLockedBy,worldLockState,blockDamage:Array.from(blockDamage.entries())}));}
       catch(err){console.warn('World save gagal:',err);}
     }
     function hasFg(tx,ty){return !!tiles[ty]?.[tx];}
@@ -655,6 +659,7 @@
     function generateWorld(name) {
       currentWorld = (name || 'START').toUpperCase().slice(0, 18);
       worldLockedBy = currentWorld === 'LOCKED' ? 'Admin_Bot' : null;
+      worldLockState = worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null;
       const doorX = Math.floor(WORLD_W / 2);
 
       tiles = Array.from({ length: WORLD_H }, (_, y) =>
@@ -685,6 +690,10 @@
           &&saved.bgTiles.every(row=>Array.isArray(row)&&row.length===WORLD_W)){
           tiles=saved.tiles;bgTiles=saved.bgTiles;
           worldLockedBy=saved.worldLockedBy??worldLockedBy;
+          worldLockState=saved.worldLockState
+            ? createWorldLockState(saved.worldLockState)
+            : (worldLockedBy ? createWorldLockState({ownerId:worldLockedBy,worldName:currentWorld}) : null);
+          worldLockedBy=worldLockState?.ownerId??null;
           blockDamage.clear();
           for(const entry of(saved.blockDamage||[]))if(Array.isArray(entry)&&entry.length===2)blockDamage.set(entry[0],entry[1]);
         }
@@ -1365,7 +1374,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const horizontalDistance=tx>rightTx?tx-rightTx:tx<leftTx?leftTx-tx:0;
         if(horizontalDistance<1||horizontalDistance>2){logMsg('Jangkauan punch maksimal 2 blok ke depan.');return false;}
       }else if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
-      if(worldLockedBy && worldLockedBy!==playerName){logMsg(`World dikunci oleh ${worldLockedBy}!`);return false;}
+      if(worldLockState && !canEnterWorld(worldLockState,{id:playerName,level:playerSession.level??1,role:playerSession.role,isAdmin:playerSession.isAdmin})){logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);return false;}
       if(punchCooldown>0&&!sameSwing)return false;
       const curFg=tiles[ty][tx],curBg=bgTiles[ty][tx];
       if(!hasFg(tx,ty)&&!hasBg(tx,ty)){logMsg('Tidak ada blok untuk dihancurkan.');return false;}
@@ -1389,7 +1398,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(curFg){
         tiles[ty][tx]=null;
         inventory[curFg]=(inventory[curFg]||0)+1;
-        if(curFg==='world_lock')worldLockedBy=null;
+        if(curFg==='world_lock'){worldLockedBy=null;worldLockState=null;}
       }else{
         bgTiles[ty][tx]=null;
         inventory[curBg]=(inventory[curBg]||0)+1;
@@ -1416,8 +1425,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       const activeId = hotbarIds[selectedSlot];
       const activeMeta = ITEMS[activeId] || {};
-      if (worldLockedBy && worldLockedBy !== playerName) {
-        logMsg(`World dikunci oleh ${worldLockedBy}!`);
+      if (worldLockState && !canEnterWorld(worldLockState,{id:playerName,level:playerSession.level??1,role:playerSession.role,isAdmin:playerSession.isAdmin})) {
+        logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);
         return;
       }
 
@@ -1425,7 +1434,24 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         breakTileAt(tx,ty);
       } else if (activeId === 'wrench') {
-        logMsg(`Tile (${tx}, ${ty}) • FG: ${tiles[ty][tx] || 'air'} • BG: ${bgTiles[ty][tx] || 'sky'}`);
+        const targetId=tiles[ty][tx]||bgTiles[ty][tx];
+        if(targetId==='world_lock'&&worldLockState){
+          try{
+            openWorldLockDialog({
+              lock:worldLockState,
+              actor:{id:playerName,role:playerSession.role,isAdmin:playerSession.isAdmin},
+              onSave:(updated)=>{
+                worldLockState=updated;
+                worldLockedBy=updated.ownerId;
+                saveWorldState();
+                document.getElementById('hudWorld').textContent=`${currentWorld} • LOCKED (${worldLockedBy})`;
+                logMsg('Pengaturan World Lock berhasil disimpan.');
+              }
+            });
+          }catch(error){logMsg(error.message);}
+        }else{
+          logMsg(`Tile (${tx}, ${ty}) • FG: ${tiles[ty][tx] || 'air'} • BG: ${bgTiles[ty][tx] || 'sky'}`);
+        }
       } else if (activeMeta.type === 'bg') {
         resetPunchChain();
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
@@ -1449,8 +1475,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         inventory[activeId]--;
         if (activeId === 'world_lock') {
           worldLockedBy = playerName;
+          worldLockState = createWorldLockState({ownerId:playerName,worldName:currentWorld});
           document.getElementById('hudWorld').textContent = `${currentWorld} • LOCKED (${playerName})`;
-          logMsg('World dikunci!');
+          logMsg('World dikunci! Gunakan Wrench pada World Lock untuk mengatur akses dan properti world.');
         }
         renderHotbar();
       }
