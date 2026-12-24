@@ -1221,7 +1221,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     grip.addEventListener('click',()=>setInventoryDrawerOpen(!drawer.classList.contains('open')));
     let gripStartY=0;
     grip.addEventListener('pointerdown',e=>{gripStartY=e.clientY;grip.setPointerCapture(e.pointerId);});
-    grip.addEventListener('pointerup',e=>{const dy=e.clientY-gripStartY;if(dy < -18)drawer.classList.add('open');else if(dy>18)drawer.classList.remove('open');});
+    grip.addEventListener('pointerup',e=>{const dy=e.clientY-gripStartY;if(dy < -18)setInventoryDrawerOpen(true);else if(dy>18)setInventoryDrawerOpen(false);});
     document.getElementById('menuInventory').onclick=()=>{document.getElementById('menuModal').classList.remove('open');openInventory();};
     function selectedItemId(){return hotbarIds[selectedSlot];}
     document.getElementById('itemDrop').onclick=()=>{
