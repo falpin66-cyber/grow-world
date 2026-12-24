@@ -131,12 +131,13 @@ function main() {
     }
   }
 
+  const incomingIds = new Set(incoming.map(item => item.id));
   const merged = database.items.map(item => ({ ...item, properties: { ...(item.properties || {}) } }));
   const mergedIndex = new Map(merged.map((item, index) => [String(item.id).toLowerCase(), index]));
   const changes = [];
   for (const item of incoming) {
     const collision = existingByNumeric.get(item.numericId);
-    if (collision && String(collision.id).toLowerCase() !== item.id) {
+    if (collision && String(collision.id).toLowerCase() !== item.id && !incomingIds.has(String(collision.id).toLowerCase())) {
       throw new Error('Numeric ID ' + item.numericId + ' sudah dimiliki local ID ' + collision.id + ', bukan ' + item.id + '.');
     }
     const index = mergedIndex.get(item.id);
@@ -155,6 +156,15 @@ function main() {
       merged[index] = next;
       changes.push({ id: item.id, action: previous.numericId == null ? 'assigned' : 'updated', numericId: item.numericId });
     }
+  }
+
+  const finalNumericIds = new Map();
+  for (const item of merged) {
+    if (item.numericId === null || item.numericId === undefined || item.numericId === '') continue;
+    const id = Number(item.numericId);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xFFFFFFFF) throw new Error('numericId akhir tidak valid pada item ' + item.id + '.');
+    if (finalNumericIds.has(id)) throw new Error('numericId akhir duplikat: ' + id + ' dipakai oleh ' + finalNumericIds.get(id) + ' dan ' + item.id + '.');
+    finalNumericIds.set(id, item.id);
   }
 
   const result = {
