@@ -599,20 +599,25 @@
       target.imageSmoothingEnabled=smooth;return false;
     }
 
-    // Procedural gold World Lock fallback, independent from RTTEX loading.
+    // Gold pixel-art World Lock fallback. The RTTEX registry replaces this
+    // sprite after a successful decode; no legacy PNG loader may overwrite it.
     function buildWorldLockSprite() {
       SPRITES.world_lock = makeCanvas(32, 32, (g) => {
         g.clearRect(0,0,32,32);
-        g.fillStyle='#78420f'; g.fillRect(9,4,14,15);
-        g.fillStyle='#f6c94b'; g.fillRect(11,5,10,13);
-        g.fillStyle='#ffe99a'; g.fillRect(13,5,6,10);
-        g.fillStyle='#92520e'; g.fillRect(5,13,22,16);
-        g.fillStyle='#d99a22'; g.fillRect(7,13,18,14);
-        g.fillStyle='#ffd95c'; g.fillRect(9,15,14,10);
-        g.fillStyle='#fff0a8'; g.fillRect(10,15,4,3);
-        g.fillStyle='#8a4d10'; g.fillRect(15,18,3,6);
-        g.fillStyle='#fff0a8'; g.fillRect(15,17,3,2);
-        g.fillStyle='#6e3d12'; g.fillRect(6,28,20,2);
+        // Shackle
+        g.fillStyle='#d87900'; g.fillRect(11,1,11,3); g.fillRect(8,4,3,8); g.fillRect(21,4,3,8);
+        g.fillStyle='#ffb900'; g.fillRect(12,2,9,2); g.fillRect(10,5,2,6); g.fillRect(21,5,2,6);
+        g.fillStyle='#fff36a'; g.fillRect(12,5,9,2); g.fillRect(11,7,2,3);
+        // Body outline and gold face
+        g.fillStyle='#d87900'; g.fillRect(6,10,20,19); g.fillRect(8,8,16,2); g.fillRect(8,29,16,1);
+        g.fillStyle='#ffb900'; g.fillRect(7,11,18,17);
+        g.fillStyle='#fff500'; g.fillRect(9,13,14,13);
+        g.fillStyle='#fffca0'; g.fillRect(10,13,5,3); g.fillRect(9,17,3,6);
+        g.fillStyle='#ffdf00'; g.fillRect(16,18,6,7);
+        // Keyhole
+        g.fillStyle='#bd7600'; g.fillRect(14,15,5,5); g.fillRect(15,19,3,6);
+        g.fillStyle='#ffbd00'; g.fillRect(15,16,3,3); g.fillRect(16,20,1,4);
+        g.fillStyle='#fff36a'; g.fillRect(12,12,8,1);
       });
     }
     try {
@@ -620,26 +625,8 @@
     } catch (worldLockSpriteError) {
       console.warn('World Lock sprite fallback gagal:', worldLockSpriteError);
     }
-
-    // Custom lock assets: place PNG files in ./assets/locks/.
-    // If a custom image is missing or invalid, keep the procedural fallback above.
-    function loadCustomLockSprite(id, fileName) {
-      try {
-        const image = new Image();
-        image.onload = () => {
-          if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-            SPRITES[id] = image;
-          }
-        };
-        image.onerror = () => console.info(`Custom lock asset not found: assets/locks/${fileName}; using fallback.`);
-        image.src = `./assets/locks/${fileName}`;
-      } catch (error) {
-        console.warn(`Could not load custom lock asset ${fileName}:`, error);
-      }
-    }
-    loadCustomLockSprite('world_lock', 'world_lock.png');
-    loadCustomLockSprite('diamond_lock', 'diamond_lock.png');
-    loadCustomLockSprite('blue_gem_lock', 'blue_gem_lock.png');
+    // IMPORTANT: do not load assets/locks/*.png here. The registered
+    // assets/items/locks/world_lock.rttex is the single custom-texture source.
 
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
