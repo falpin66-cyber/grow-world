@@ -404,3 +404,23 @@ No proprietary client code or assets were copied. This section records behavior 
 - The current starter inventory and catalog remain prototype data. The C++ client hooks do not expose the complete item database or native inventory screen layout/artwork.
 
 - Additional source detail: OSGT-QOL's `InventoryMenuCreate` calls the original client constructor first, then recursively locates `ToolSelectMenu`. Its optional expanded-hotbar patch adds entities beginning at `Tool4`; that patch is commented out in the inspected Android source. Its resize path calls `PlayerItemsFillBlankQuickToolSlotsWithStuff` after adding slots. This confirms the hook's use during slot expansion, but does not disclose its candidate ordering or the native fill algorithm.
+
+## PlayerItems native data-layout audit (2026-12-24)
+
+The Android C++ reference contains `src/game/struct/playeritems.hpp`. It defines:
+
+- `InventoryItem`: `short m_itemID`, `uint8_t m_count`, and `uint8_t m_flags`.
+- `PlayerItems`: `uint8_t m_version`, fixed nine-entry `short m_clothingCache[9]`, ordered `std::list<InventoryItem> m_items`, four `short m_quickSlots[4]`, integer `m_backpackSize`, a second `std::list<InventoryItem> m_FilterItems`, boolean `m_IsDirty`, and integer `m_DungeonItemCount`.
+
+### Implementation
+
+- Added `src/systems/NativePlayerItemsLayout.js` as a data-layout adapter for the published member types and fixed array sizes.
+- Native item IDs and quick-slot IDs are represented as signed 16-bit integers; counts and flags are validated as unsigned bytes (0–255).
+- The two C++ lists are represented as ordered arrays. The adapter preserves their order and does not invent sorting, deduplication, flag meanings, or inventory capacity rules.
+- Added `tests/native-player-items-layout.test.mjs` for defaults, member lengths, ordered entries, and numeric range validation.
+
+### Important integration boundary
+
+The current GROW WORLD prototype catalog uses string keys such as `dirt` and `cave_bg`, while the C++ structure stores numeric `short` item IDs. The public struct does not provide the authoritative string-to-ID mapping or complete item database. Therefore this adapter remains separate from the string-keyed gameplay inventory until a legitimate, versioned item database is available. No numeric IDs are guessed, and gameplay inventory is not silently remapped.
+
+The struct confirms storage layout, but not hidden client algorithms for stack merging, auto-fill order, item flag meanings, backpack capacity semantics, or inventory-menu rendering. Those remain explicitly unclaimed.
