@@ -297,3 +297,30 @@ Source: `gtModLoader/osgt-qol-android` (MIT-licensed mod source; hooks the origi
 - Exact tile culling, smart-edge visual selection, water/fire animation, lighting, particles, and background/weather rendering require additional verifiable source or reference captures.
 - No proprietary client binary or assets were copied. This is an independently implemented transform based on the published C++ reference.
 
+## Renderer pipeline audit (Android C++ reference, 2026-12-24)
+
+### Verified source-level behavior
+Reference: `gtModLoader/osgt-qol-android/src/patch/user/render.cpp`.
+
+- The client exposes distinct renderer entry points for `DrawBackgroundTiles`, `DrawTiles`, `DrawWater`, and the lower-level `DrawTile`. The hook declarations are evidence that these are separate stages; they do not reveal every internal vanilla draw operation.
+- The Buildomatica hook calls the original `WorldRendererDrawBackgroundTiles` and places its own background preview after that call. Its foreground preview is handled separately in the same hook. This confirms that background and foreground tile rendering are separate concerns.
+- The water hook calls the original `WorldRendererDrawWater` first, then handles its own overlay. Its comment describes this as occurring after the rest of the world has been drawn. The original water implementation itself remains unavailable.
+- The reference calls `WorldTileMapChooseVisual_SmartEdge` for context-sensitive visuals (the comment specifically mentions steam block borders), and routes `WorldTileMapGetTileSafe` to the active tilemap for dependent rendering logic. This is not a published implementation of the smart-edge algorithm.
+- `RebuildIndexes` in the mod reference uses row-major indexing `x + y * width`, sets tile world rectangles to 32×32, and records each tile's map index.
+- `CullTilemap` uses the camera's world-space view rectangle expanded by 32 world units on every side (one tile of padding). This is a verified culling margin used by the mod's preview renderer, not proof that every vanilla renderer stage uses identical culling.
+
+### Comparison with GROW WORLD
+- GROW WORLD already renders background tile data before foreground tile data.
+- Its world storage is row-major and its tile size is 32 world units.
+- Its visible-tile loop currently adds approximately one tile of padding around the camera viewport, consistent with the C++ reference culling margin.
+- It does not yet have native-equivalent item visual metadata, tile flags, water/fire surface animation objects, or the actual `ChooseVisual_SmartEdge` algorithm. Therefore smart-edge, lighting, water, and fire parity cannot be honestly claimed yet.
+
+### Next implementation gates
+1. Add/verify per-item render metadata and tile flags from a legitimate data source before implementing native visual selection.
+2. Port smart-edge selection only after its algorithm or enough verified visual cases are available.
+3. Add water/fire as a distinct post-world surface pass only after the world model has authoritative water/fire tile properties and animation frame metadata.
+4. Keep background and foreground render stages separate; don't flatten them into one sprite pass.
+5. Compare against reference captures at matching zoom and viewport sizes before claiming visual parity.
+
+No proprietary client code or assets were copied. This section records behavior visible in the MIT-licensed Android mod/hook source only.
+
