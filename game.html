@@ -1155,22 +1155,29 @@
     // Gold pixel-art World Lock fallback. The RTTEX registry replaces this
     // sprite after a successful decode; no legacy PNG loader may overwrite it.
     function buildWorldLockSprite() {
+      // Original 32px pixel-art interpretation of Growtopia's gold World Lock.
+      // Kept as a local fallback; unverified RTTEX files must not replace it.
       SPRITES.world_lock = makeCanvas(32, 32, (g) => {
         g.clearRect(0,0,32,32);
-        // Shackle
-        g.fillStyle='#d87900'; g.fillRect(11,1,11,3); g.fillRect(8,4,3,8); g.fillRect(21,4,3,8);
-        g.fillStyle='#ffb900'; g.fillRect(12,2,9,2); g.fillRect(10,5,2,6); g.fillRect(21,5,2,6);
-        g.fillStyle='#fff36a'; g.fillRect(12,5,9,2); g.fillRect(11,7,2,3);
-        // Body outline and gold face
-        g.fillStyle='#d87900'; g.fillRect(6,10,20,19); g.fillRect(8,8,16,2); g.fillRect(8,29,16,1);
-        g.fillStyle='#ffb900'; g.fillRect(7,11,18,17);
-        g.fillStyle='#fff500'; g.fillRect(9,13,14,13);
-        g.fillStyle='#fffca0'; g.fillRect(10,13,5,3); g.fillRect(9,17,3,6);
-        g.fillStyle='#ffdf00'; g.fillRect(16,18,6,7);
-        // Keyhole
-        g.fillStyle='#bd7600'; g.fillRect(14,15,5,5); g.fillRect(15,19,3,6);
-        g.fillStyle='#ffbd00'; g.fillRect(15,16,3,3); g.fillRect(16,20,1,4);
-        g.fillStyle='#fff36a'; g.fillRect(12,12,8,1);
+        // Rounded, stepped shackle with dark outer pixels.
+        g.fillStyle='#9b5100'; g.fillRect(10,1,12,3); g.fillRect(7,4,3,9); g.fillRect(22,4,3,9);
+        g.fillStyle='#e18a00'; g.fillRect(11,2,10,3); g.fillRect(9,5,2,7); g.fillRect(22,5,2,7);
+        g.fillStyle='#ffd52a'; g.fillRect(12,3,8,2); g.fillRect(10,6,2,5); g.fillRect(21,6,2,5);
+        g.fillStyle='#fff18a'; g.fillRect(12,5,8,2); g.fillRect(11,7,2,3);
+        // Heavy golden lock body, with the brighter inset face.
+        g.fillStyle='#8f4900'; g.fillRect(5,11,22,18); g.fillRect(7,9,18,2); g.fillRect(8,29,16,1);
+        g.fillStyle='#c87900'; g.fillRect(6,12,20,16);
+        g.fillStyle='#f3b900'; g.fillRect(8,13,16,14);
+        g.fillStyle='#ffe52b'; g.fillRect(9,14,13,11);
+        g.fillStyle='#fff58a'; g.fillRect(10,14,7,3); g.fillRect(9,18,2,5);
+        g.fillStyle='#ffcf16'; g.fillRect(18,17,5,8); g.fillRect(12,26,10,1);
+        // Dark keyhole with a small warm highlight.
+        g.fillStyle='#9b5a00'; g.fillRect(14,16,5,5); g.fillRect(15,20,3,5);
+        g.fillStyle='#754000'; g.fillRect(15,17,3,3); g.fillRect(16,21,1,3);
+        g.fillStyle='#fff06a'; g.fillRect(12,12,8,1);
+        // Pixel highlights and lower-right bevel.
+        g.fillStyle='#fff9bd'; g.fillRect(10,13,3,1); g.fillRect(8,16,1,5);
+        g.fillStyle='#d98a00'; g.fillRect(24,14,1,11); g.fillRect(22,27,3,1);
       });
     }
     function buildSmallLockSprite() {
