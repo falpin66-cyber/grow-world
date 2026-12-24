@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Registry hanya memuat file RTTEX lokal yang benar-benar tersedia di repository. Tambahkan entry baru setelah file aset terkait diunggah.",
+    "description": "Registry untuk tekstur RTTEX GROW WORLD.",
     "version": "1.0.0"
   },
   "items": [
@@ -8,6 +8,12 @@
       "key": "dirt",
       "localItemId": "dirt",
       "texture": "./assets/items/tiles/dirt.rttex",
+      "flipY": true
+    },
+    {
+      "key": "world_lock",
+      "localItemId": "world_lock",
+      "texture": "./assets/items/locks/world_lock.rttex",
       "flipY": true
     }
   ]
