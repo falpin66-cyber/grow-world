@@ -681,7 +681,11 @@
     let playerSession = {};
     try { playerSession = JSON.parse(localStorage.getItem('grow-world-prototype-session') || '{}'); } catch {}
     let playerName = playerSession.displayName || playerSession.username || 'Player';
-    let gems = loadPlayerGems(localStorage, playerName, 10000);
+    // Economy keys use the stable login username, not the editable display name.
+    // Strip pasted control characters from legacy/local sessions before creating the key.
+    const economyPlayerId = String(playerSession.username || playerSession.displayName || 'Player')
+      .replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, 80) || 'Player';
+    let gems = loadPlayerGems(localStorage, economyPlayerId, 10000);
     let currentWorld = localStorage.getItem('grow-world-prototype-selected-world') || 'START';
     let worldLockedBy = null;
     let worldLockState = null;
@@ -2124,7 +2128,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           try {
             const purchase = purchaseShopItem(gems, s.price);
             gems = purchase.balance;
-            savePlayerGems(localStorage, playerName, gems);
+            savePlayerGems(localStorage, economyPlayerId, gems);
           } catch (error) {
             logMsg(error.message || 'Gems tidak cukup!');
             return;
