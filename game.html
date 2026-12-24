@@ -445,6 +445,7 @@
     import { parseNativeFindQuery } from './src/systems/NativeFindQuery.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
+    import { loadPlayerQuickbar, savePlayerQuickbar } from './src/systems/PlayerQuickbarPersistence.js';
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
     import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
@@ -901,7 +902,14 @@
       try { savePlayerInventory(localStorage, playerName, inventory); }
       catch(err) { console.warn('Inventory save gagal:', err); }
     }
-    const hotbarIds = ['fist', 'wrench', 'dirt', 'cave_bg'];
+    const DEFAULT_HOTBAR_IDS = ['fist', 'wrench', 'dirt', 'cave_bg'];
+    const restoredQuickbar = loadPlayerQuickbar(localStorage, playerName, DEFAULT_HOTBAR_IDS, inventory);
+    const hotbarIds = restoredQuickbar.quickSlots.slice();
+    selectedSlot = restoredQuickbar.selectedSlot;
+    function persistPlayerQuickbar() {
+      try { savePlayerQuickbar(localStorage, playerName, hotbarIds, selectedSlot, inventory); }
+      catch(err) { console.warn('Quickbar save gagal:', err); }
+    }
     // Native InventoryMenuCreate reference: ToolSelectMenu owns Tool0..ToolN.
     // This selector is separate from the in-world ItemsParent quick-item bar.
     let nativeToolSelectState = createNativeInventoryState(4, inventory);
@@ -923,6 +931,7 @@
         selectedSlot = nextSlot >= 0 ? nextSlot : 0;
       }
       syncNativeInventoryState();
+      persistPlayerQuickbar();
     }
     function consumeInventoryStack(itemId, amount = 1) {
       const current = Number(inventory[itemId] || 0);
@@ -1782,7 +1791,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           cnt.textContent = inventory[id] || 0;
           slot.appendChild(cnt);
         }
-        slot.onclick = () => { nativeToolSelectState = selectNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, idx); selectedSlot = idx; renderHotbar(); };
+        slot.onclick = () => { nativeToolSelectState = selectNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, idx); selectedSlot = idx; persistPlayerQuickbar(); renderHotbar(); };
         hb.appendChild(slot);
       });
     }
@@ -1822,8 +1831,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       action.textContent=wearable?(equippedNow?'LEPAS ITEM':'PAKAI ITEM'):(hotbarIds.includes(id)?'PILIH SLOT ITEM':'PASANG KE HOTBAR');
       action.addEventListener('click',()=>{
         if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
-        else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
-        else {nativeToolSelectState = assignNativeQuickSlot(syncNativeInventoryState(), id, selectedSlot);hotbarIds[selectedSlot]=id;syncNativeInventoryState();logMsg('Hotbar diisi: '+meta.name);}
+        else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);persistPlayerQuickbar();setInventoryDrawerOpen(false);}
+        else {nativeToolSelectState = assignNativeQuickSlot(syncNativeInventoryState(), id, selectedSlot);hotbarIds[selectedSlot]=id;syncNativeInventoryState();persistPlayerQuickbar();logMsg('Hotbar diisi: '+meta.name);}
         renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);renderProfileAvatar();openInventory();
       });
       detail.append(preview,title,idLine,category,amount,rarity,texture,description,action);
