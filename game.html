@@ -65,6 +65,15 @@
     /* Diagnostics Panel */
     #diagPanel { display: none; position: fixed; bottom: 56px; right: 12px; width: 340px; max-width: 92vw; max-height: 68vh; overflow-y: auto; background: rgba(9, 18, 28, 0.96); border: 2px solid #5ba4d6; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.45; color: #cbe8ff; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,0.7); white-space: pre-wrap; }
     #diagPanel h3 { font-size: 12px; color: #ffd84d; margin-bottom: 6px; border-bottom: 1px solid #355873; padding-bottom: 4px; }
+    .native-db-tools{margin-top:12px;padding:10px;background:#142b3c;border:1px solid #5b86a3;border-radius:6px}
+    .native-db-tools strong{display:block;color:#ffe39a;font-size:12px;margin-bottom:5px}
+    .native-db-tools p{font-size:10px;color:#c7d9e7;line-height:1.4;margin-bottom:7px}
+    .native-db-tools button{padding:7px 10px;background:#76542f;border:1px solid #e4c27e;color:#fff0c8;font-weight:900;border-radius:4px}
+    #nativeItemsStatus{font-size:10px;color:#b8e4ff;margin:7px 0;white-space:pre-wrap}
+    #nativeItemsSearch{width:100%;padding:8px;margin:4px 0;background:#091722;color:#fff;border:1px solid #66849a;border-radius:4px}
+    #nativeItemsResults{max-height:190px;overflow:auto;display:grid;gap:4px}
+    .native-item-row{padding:6px;background:#20384a;border:1px solid #48657b;border-radius:3px;font-size:10px}
+    .native-item-row b{color:#ffe39a}.native-item-row small{display:block;color:#b8cad8;margin-top:3px}
     .diag-preview { margin-top: 8px; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
     .diag-preview-box { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; }
     .diag-preview canvas { width: 42px; height: 42px; border: 1px solid #5ba4d6; background: #000; image-rendering: pixelated; }
@@ -228,6 +237,15 @@
   <div id="diagPanel">
     <h3>GROW WORLD ASSET DIAGNOSTICS</h3>
     <div id="diagText">Menunggu pengecekan...</div>
+    <div class="native-db-tools">
+      <strong>DATABASE ITEM NATIVE</strong>
+      <p>Impor items.dat milikmu untuk membaca seluruh ID dan metadata item. File tidak diunggah ke server.</p>
+      <input id="nativeItemsFile" type="file" accept=".dat,application/octet-stream" hidden />
+      <button id="btnImportNativeItems" type="button">IMPORT ITEMS.DAT</button>
+      <div id="nativeItemsStatus" role="status">Belum ada database native yang diimpor.</div>
+      <input id="nativeItemsSearch" type="search" placeholder="Cari nama atau ID item..." autocomplete="off" />
+      <div id="nativeItemsResults" aria-live="polite"></div>
+    </div>
     <div class="diag-preview">
       <div class="diag-preview-box">
         <div>DIRT ATAS</div>
@@ -289,6 +307,7 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
+    import { parseItemsDat, toNativeCatalogDefinitions } from './src/systems/ItemsDatParser.js';
     import { resolveNativeItemInfoForCatalog } from './src/systems/NativeItemVisualMetadata.js';
     import { createItemRegistry } from './src/renderer/ItemRegistry.js';
     import { drawRegisteredItemSprite } from './src/renderer/RegisteredItemSpriteRenderer.js';
@@ -521,6 +540,7 @@
       type: meta.type, breakable: meta.breakable !== false, placeable: meta.type !== 'tool'
     })));
     const ITEM_RENDER_REGISTRY = createItemRegistry();
+    let NATIVE_ITEMS_DATABASE = null;
     let ITEM_TEXTURE_REPORT = null;
     async function syncTextureRegistryToCatalog() {
       try {
@@ -539,6 +559,64 @@
         return false;
       }
     }
+    function renderNativeItemsBrowser() {
+      const results=document.getElementById('nativeItemsResults');
+      const search=document.getElementById('nativeItemsSearch');
+      if(!results||!search)return;
+      results.replaceChildren();
+      if(!NATIVE_ITEMS_DATABASE){results.textContent='Impor items.dat untuk menampilkan katalog native.';return;}
+      const query=search.value.trim().toLowerCase();
+      const matches=NATIVE_ITEMS_DATABASE.items.filter(item=>
+        String(item.id).includes(query)||item.name.toLowerCase().includes(query)
+      );
+      const fragment=document.createDocumentFragment();
+      matches.slice(0,100).forEach(item=>{
+        const row=document.createElement('div');row.className='native-item-row';
+        const title=document.createElement('b');
+        title.textContent='#'+item.id+' — '+(item.name||'Unnamed item');
+        const detail=document.createElement('small');
+        detail.textContent='Action '+item.actionType+' · Material '+item.material+
+          ' · Collision '+item.collisionType+' · HP '+item.blockHealth+
+          ' · Render '+item.renderType+' · Texture '+(item.textureFileName||'none');
+        row.append(title,detail);fragment.append(row);
+      });
+      results.append(fragment);
+      const note=document.createElement('div');
+      note.className='native-item-row';
+      note.textContent='Menampilkan '+Math.min(matches.length,100)+' dari '+matches.length+
+        ' hasil'+(matches.length>100?' (batasi hasil; lanjutkan pencarian untuk item lain).':'.');
+      results.append(note);
+    }
+
+    async function importNativeItemsFile(file) {
+      const status=document.getElementById('nativeItemsStatus');
+      if(!file)return;
+      try{
+        status.textContent='Membaca database item...';
+        const parsed=parseItemsDat(await file.arrayBuffer());
+        const definitions=toNativeCatalogDefinitions(parsed,ITEM_CATALOG.list());
+        ITEM_CATALOG.registerMany(definitions,{replace:true});
+        NATIVE_ITEMS_DATABASE=parsed;
+        for(const item of definitions){
+          const current=ITEMS[item.id]||{};
+          ITEMS[item.id]={
+            ...current,name:item.name,type:item.type,description:item.description,
+            category:current.category||null,breakable:current.breakable??true,
+            placeable:current.placeable??true
+          };
+        }
+        status.textContent='Berhasil membaca '+parsed.itemCount.toLocaleString('id-ID')+
+          ' item · items.dat v'+parsed.version+' · '+parsed.remainingBytes+
+          ' byte tersisa. Data enum mentah dipertahankan; kategori/perilaku belum ditebak.';
+        renderNativeItemsBrowser();
+        renderHotbar();renderNativeToolSelectMenu();
+        logMsg('Database native dimuat: '+parsed.itemCount+' item.');
+      }catch(error){
+        status.textContent='Gagal impor: '+error.message;
+        console.error('Native items.dat import failed:',error);
+      }
+    }
+
     async function loadItemDatabase() {
       try {
         const response = await fetch('./data/items.json?v=' + Date.now());
@@ -585,6 +663,15 @@
       }
       return [...byId.values()];
     }
+
+    document.getElementById('btnImportNativeItems')?.addEventListener('click',()=>{
+      document.getElementById('nativeItemsFile')?.click();
+    });
+    document.getElementById('nativeItemsFile')?.addEventListener('change',event=>{
+      importNativeItemsFile(event.target.files?.[0]);
+      event.target.value='';
+    });
+    document.getElementById('nativeItemsSearch')?.addEventListener('input',renderNativeItemsBrowser);
 
     async function syncAllItemMetadata() {
       await loadItemDatabase();
