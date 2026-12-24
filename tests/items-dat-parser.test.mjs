@@ -42,6 +42,10 @@ test("creates catalog definitions for every parsed item without guessing categor
   assert.equal(definition.properties.tile,true);
   assert.equal(definition.properties.collisionType,1);
   assert.deepEqual(definition.properties.spliceSeedIds,[12,34]);
+  assert.deepEqual(definition.properties.nativeGrowVisual,{
+    seedBaseSprite:1,seedOverlaySprite:2,treeBaseSprite:3,treeOverlaySprite:4,
+    baseColor:0,overlayColor:0,growTimeSeconds:60
+  });
   assert.equal(definition.nativeInfo.name,"Test Block");
   const [newDefinition]=toNativeCatalogDefinitions(parsed);
   assert.equal(newDefinition.category,"tool");
