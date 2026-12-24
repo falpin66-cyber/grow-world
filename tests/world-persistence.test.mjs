@@ -12,7 +12,7 @@ test('world save envelope preserves vending, locks and block damage', () => {
     worldLockState: null,
     tileLockStates: { '4:5': { ownerId: 'Owner', x: 4, y: 5 } },
     vendingMachines: { '6:7': { ownerId: 'Owner', stockItemId: 'dirt', stockCount: 3, pricePerItem: 2, earnings: 4 } },
-    blockDamage: [['8:9:fg', 2]]
+    blockDamage: [['fg:8:9', 2]]
   });
   const restored = validateWorldSaveEnvelope(envelope, 'START');
   assert.equal(restored.vendingMachines['6:7'].stockCount, 3);
@@ -33,7 +33,7 @@ test('drops malformed lock coordinates and malformed damage entries', () => {
       '4:5': { ownerId: 'Owner', x: 4, y: 5 },
       'bad-key': { ownerId: 'Owner', x: 1, y: 1 }
     },
-    blockDamage: [['8:9:fg', 2], ['8:9:fg', 9], ['oops', 2]]
+    blockDamage: [['8:9:fg', 2], ['fg:8:9', 9], ['oops', 2]]
   }, 'START');
   assert.deepEqual(Object.keys(restored.tileLockStates), ['4:5']);
   assert.deepEqual(restored.blockDamage, [['8:9:fg', 2]]);
