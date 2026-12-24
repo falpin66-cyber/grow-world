@@ -12,6 +12,7 @@
     /* Top HUD */
     .hud-top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 8px; }
     .hud-left, .hud-right { display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+    .native-event-buttons{position:fixed;top:58px;right:12px;z-index:22;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:min(70vw,420px);pointer-events:auto}.native-event-buttons[hidden]{display:none}.native-event-button{border:2px solid #9a6b32;border-radius:5px;padding:6px 10px;background:linear-gradient(#f3d58c,#c28a3e);color:#39250f;font:800 11px system-ui;box-shadow:0 2px 0 #70471e;text-shadow:0 1px rgba(255,255,255,.35);cursor:pointer}.native-event-button:active{transform:translateY(1px);box-shadow:0 1px 0 #70471e}
     .pill { background: rgba(13, 27, 42, 0.9); border: 2px solid #4a7a9e; border-radius: 18px; padding: 5px 11px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); }
     .pill.gems { color: #7ef9ff; }
     .pill.local { color: #a8ff78; font-size: 11px; }
@@ -223,6 +224,7 @@
     </div>
   </div>
 
+  <div id="nativeEventButtons" class="native-event-buttons" aria-label="Native event buttons" hidden></div>
   <div id="consoleLog">Loading GROW WORLD modular engine...</div>
 
   <!-- Native client hierarchy reference: GameMenu / TouchControlsBG / ItemsParent -->
@@ -446,6 +448,7 @@
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
     import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
+    import { updateNativeEventRegistry, getVisibleNativeEventButtons } from './src/systems/NativeEventRegistry.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
@@ -977,6 +980,38 @@
         if (document.getElementById('shopModal')?.classList.contains('open')) openShop();
       });
     }
+    const nativeEventRegistry = new Map();
+    function renderNativeEventButtons() {
+      const root = document.getElementById('nativeEventButtons');
+      if (!root) return;
+      const events = getVisibleNativeEventButtons(nativeEventRegistry);
+      root.replaceChildren();
+      root.hidden = events.length === 0;
+      for (const event of events) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'native-event-button';
+        button.textContent = event.text || event.name || event.variant;
+        button.title = event.name || event.variant;
+        button.dataset.eventName = event.name || event.variant;
+        button.addEventListener('click', () => {
+          window.dispatchEvent(new CustomEvent('growworld:native-event-action', {
+            detail: Object.freeze({ action: event.buttonAction, eventName: event.name, variant: event.variant })
+          }));
+          logMsg('Event diterima: ' + (event.text || event.name) + '. Menunggu handler server yang sesuai.');
+        });
+        root.append(button);
+      }
+    }
+    window.addEventListener('growworld:native-event-button', event => {
+      try {
+        updateNativeEventRegistry(nativeEventRegistry, event.detail);
+        renderNativeEventButtons();
+      } catch (error) {
+        logMsg('Native event packet ditolak: ' + error.message);
+      }
+    });
+
     const AssetStore = (() => {
       const metaById=new Map(), idByName=new Map(), imgCache=new Map(), pendingLoad=new Map(), brokenUrls=new Set();
       let ready=false, onAssetLoaded=()=>{};
