@@ -42,6 +42,28 @@ export function buildNativeLoginFields(input = {}) {
   });
 }
 
+/**
+ * Builds the Gurotopia protocol header consumed by action::protocol:
+ * action|protocol|ltoken|BASE64(growId=...&password=...&reg=0|1).
+ * This is a client-side encoder only; credentials must be sent to a trusted
+ * ENet server gateway over a protected connection, never stored in localStorage.
+ */
+export function buildGurotopiaProtocolHeader({ growId, password, register = false } = {}) {
+  const name = boundedString(growId, "growId", 1, 24);
+  const pass = boundedString(password, "password", 1, 128);
+  if (typeof register !== "boolean") throw new TypeError("register harus boolean.");
+  const query = new URLSearchParams({
+    growId: name,
+    password: pass,
+    reg: register ? "1" : "0"
+  }).toString();
+  const bytes = new TextEncoder().encode(query);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  const encoded = btoa(binary);
+  return "action|protocol|ltoken|" + encoded;
+}
+
 export function encodeNativeLoginFields(fields) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
     throw new TypeError("Field login native tidak valid.");
