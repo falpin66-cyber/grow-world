@@ -2098,12 +2098,17 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function selectedItemId(){return hotbarIds[selectedSlot];}
     document.getElementById('itemDrop').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dijatuhkan.');return;}
-      if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
+      // Prepare the world drop before consuming inventory. addDroppedItem is
+      // immutable, so a capacity/validation error leaves both inventory and
+      // quick slots untouched.
+      let nextDroppedItems;
       try {
-        droppedItems = addDroppedItem(droppedItems, { itemId:id, quantity:1, x:player.x+player.w/2, y:player.y+player.h-8, vx:player.facing*1.5, vy:-3.2, pickupDelay:30 });
-        saveWorldState();
-        renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
-      } catch(error) { inventory[id]=(inventory[id]||0)+1;persistPlayerInventory();logMsg(error.message); }
+        nextDroppedItems = addDroppedItem(droppedItems, { itemId:id, quantity:1, x:player.x+player.w/2, y:player.y+player.h-8, vx:player.facing*1.5, vy:-3.2, pickupDelay:30 });
+      } catch(error) { logMsg(error.message);return; }
+      if(!consumeInventoryStack(id,1)){logMsg('Item tidak tersedia.');return;}
+      droppedItems = nextDroppedItems;
+      saveWorldState();
+      renderHotbar();renderNativeToolSelectMenu();openInventory();logMsg('Item dijatuhkan: '+(ITEMS[id]?.name||id));
     };
     document.getElementById('itemTrash').onclick=()=>{
       const id=selectedItemId();if(!id||id==='fist'||id==='wrench'){logMsg('Pilih item yang bisa dibuang.');return;}
