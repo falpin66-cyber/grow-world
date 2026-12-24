@@ -444,6 +444,7 @@
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
+    import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
@@ -468,6 +469,7 @@
     let tileLockStates = {};
     let vendingMachines = {};
     let droppedItems = [];
+    let worldTrees = [];
     let activeVendingCoords = null;
     let NEW_GET_CONFIG = DEFAULT_NEW_GET_CONFIG;
     let selectedSlot = 0;
@@ -1125,7 +1127,8 @@
           worldTimer: worldLockState?.settings?.timerSeconds ?? 0,
           access: worldLockState?.access ?? [],
           accessOffers: worldLockState?.offers ?? [],
-          tileLocks: Object.values(tileLockStates)
+          tileLocks: Object.values(tileLockStates),
+          trees: worldTrees
         });
         const envelope = createWorldSaveEnvelope({
           worldName: currentWorld, worldDocument, worldLockedBy, worldLockState,
@@ -1160,6 +1163,7 @@
       tileLockStates = {};
       vendingMachines = {};
       droppedItems = [];
+      worldTrees = [];
       blockDamage.clear();
 
       const generated = generateCppStyleWorld(currentWorld);
@@ -1176,6 +1180,7 @@
         droppedItems = saved?.droppedItems ?? [];
         if (saved?.worldDocument) {
           const hydrated = hydrateWorldDocument(saved.worldDocument);
+          worldTrees = normalizeTrees(hydrated.metadata.trees);
           const migrated = migrateWorldGrid(hydrated, generated);
           tiles = migrated.tiles;
           bgTiles = migrated.bgTiles;
@@ -2459,7 +2464,41 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         return;
       }
 
-      if (activeId === 'fist') {
+      const treeAtTarget = worldTrees.find(tree => tree.x === tx && tree.y === ty);
+      if (activeMeta.nativeCategory === 'seed' || activeMeta.category === 'seed') {
+        if (!canReachTile(tx,ty)) { logMsg('Jangkauan tanam maksimal 3 blok.'); return; }
+        if (!canEditTile(tx,ty,'foreground',true)) { logMsg('Area ini dilindungi Tile Lock.'); return; }
+        if (tiles[ty][tx] || bgTiles[ty][tx] || worldTrees.some(tree => tree.x === tx && tree.y === ty)) { logMsg('Lokasi tanam harus kosong.'); return; }
+        if (!isSolid(tx,ty+1)) { logMsg('Seed harus ditanam di atas permukaan blok yang kokoh.'); return; }
+        const nativeInfo = activeMeta.nativeInfo || ITEM_CATALOG.get(activeId)?.nativeInfo;
+        const growTimeSeconds = Number(nativeInfo?.growTime);
+        if (!Number.isFinite(growTimeSeconds) || growTimeSeconds <= 0) { logMsg('Data growTime seed tidak tersedia. Periksa items.dat yang diimpor.'); return; }
+        try {
+          const nextTrees = plantSeed(worldTrees, { seedItemId:activeId, x:tx, y:ty, growTimeSeconds,
+            harvestItemId:activeMeta.harvestItemId || activeMeta.properties?.harvestItemId });
+          if (!consumeInventoryStack(activeId,1)) { logMsg('Seed tidak tersedia di inventory.'); return; }
+          worldTrees = nextTrees;
+          saveWorldState();
+          renderHotbar();
+          logMsg('Seed ditanam. Waktu tumbuh: '+Math.ceil(growTimeSeconds/60)+' menit.');
+        } catch(error) { logMsg(error.message); }
+      } else if (activeId === 'fist' && treeAtTarget) {
+        const result = harvestTree(worldTrees,tx,ty);
+        if (result.reason === 'not_ready') {
+          const stage = getTreeGrowthStage(treeAtTarget);
+          const remaining = Math.max(0,Math.ceil((treeAtTarget.plantedAt+treeAtTarget.growTimeMs-Date.now())/1000));
+          logMsg('Pohon belum siap dipanen • tahap '+stage+'/4 • sisa '+remaining+' detik.');
+          return;
+        }
+        try {
+          const nextDrops = addDroppedItem(droppedItems,{itemId:result.harvested.itemId,quantity:result.harvested.quantity,
+            x:(tx+0.5)*T,y:(ty+0.25)*T,vy:-3,pickupDelay:30});
+          worldTrees = result.trees;
+          droppedItems = nextDrops;
+          saveWorldState();
+          logMsg('Pohon dipanen: '+(ITEMS[result.harvested.itemId]?.name||ITEM_CATALOG.get(result.harvested.itemId)?.name||result.harvested.itemId));
+        } catch(error) { logMsg(error.message); }
+      } else if (activeId === 'fist') {
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         breakTileAt(tx,ty);
       } else if (activeId === 'wrench') {
@@ -2680,6 +2719,27 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
     }
 
+    function drawWorldTreesPass(sx,ex,sy,ey) {
+      const now=Date.now();
+      for(const tree of worldTrees){
+        if(tree.x<sx-1||tree.x>ex+1||tree.y<sy-5||tree.y>ey+1)continue;
+        const stage=getTreeGrowthStage(tree,now);
+        const cx=(tree.x+0.5)*T,base=(tree.y+1)*T;
+        if(stage===0){
+          drawItemSprite(ctx,tree.seedItemId,tree.x*T+T*0.28,tree.y*T+T*0.48,T*0.44,T*0.44);
+          continue;
+        }
+        const scale=[0,0.28,0.48,0.76,1][stage];
+        const trunkH=10+24*scale,crown=8+18*scale;
+        ctx.save();ctx.imageSmoothingEnabled=false;
+        ctx.fillStyle='#704321';ctx.fillRect(Math.round(cx-3*scale),Math.round(base-trunkH),Math.max(3,Math.round(6*scale)),Math.round(trunkH));
+        ctx.fillStyle='#246b35';ctx.fillRect(Math.round(cx-crown),Math.round(base-trunkH-crown),Math.round(crown*2),Math.round(crown*1.35));
+        ctx.fillStyle='#398c42';ctx.fillRect(Math.round(cx-crown*0.72),Math.round(base-trunkH-crown*0.8),Math.round(crown*1.45),Math.round(crown*0.8));
+        if(stage===4){ctx.fillStyle='#8bc34a';ctx.fillRect(Math.round(cx-2),Math.round(base-trunkH-crown-3),4,4);}
+        ctx.restore();
+      }
+    }
+
     function drawDroppedItemsPass(sx,ex,sy,ey) {
       for (const drop of droppedItems) {
         const tx=Math.floor(drop.x/T),ty=Math.floor(drop.y/T);
@@ -2723,6 +2783,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       drawBackgroundTilesPass(sx,ex,sy,ey);
       drawForegroundTilesPass(sx,ex,sy,ey);
       drawDroppedItemsPass(sx,ex,sy,ey);
+      drawWorldTreesPass(sx,ex,sy,ey);
       const bottomWorld=camY+viewH;
       for(let x=sx;x<=ex;x++)for(let y=WORLD_H;y*T<bottomWorld+T;y++)drawItemSprite(ctx,'bedrock',x*T,y*T,T,T);
       const footX=Math.round(player.x+player.w/2),footY=Math.round(player.y+player.h);
