@@ -24,7 +24,13 @@ export function getCppFlagSheetFrameRect(sheet, visualIndex) {
   // Native water/fire frames are square. Reject an incompatible sheet rather
   // than stretching a guessed grid or silently ignoring a partial final row.
   if (sheet.height % frameWidth !== 0) return null;
-  const frame = getCppFlagSheetFrame(visualIndex);
+  let frame;
+  try {
+    frame = getCppFlagSheetFrame(visualIndex);
+  } catch {
+    // Invalid native visual IDs are absent frames, not fatal render errors.
+    return null;
+  }
   const rows = sheet.height / frameWidth;
   if (frame.row >= rows) return null;
   return Object.freeze({
