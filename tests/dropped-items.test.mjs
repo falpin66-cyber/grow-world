@@ -43,3 +43,10 @@ test('discards malformed entries and bounds quantity and coordinates', () => {
   assert.equal(drops.length, 1);
   assert.equal(drops[0].itemId, 'rock');
 });
+
+test('prevents the dropper from immediately collecting a newly dropped item', () => {
+  let drops = addDroppedItem([], { itemId: 'dirt', quantity: 1, x: 10, y: 10, pickupDelay: 30 });
+  assert.equal(collectNearbyDroppedItems(drops, 10, 10, 24).collected.length, 0);
+  for (let i = 0; i < 30; i++) drops = stepDroppedItems(drops, { isSolid: () => true });
+  assert.equal(collectNearbyDroppedItems(drops, 10, 10, 24).collected.length, 1);
+});
