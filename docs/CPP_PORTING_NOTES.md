@@ -63,5 +63,5 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 
 - The project is still a local browser prototype. Access offers and lock ownership are saved in that browser's local storage; this is not yet a server-authoritative multiplayer permission system.
 - Small Lock uses a local 5×5 area rule for this prototype; this is a GROW WORLD design choice, not a claim that the source projects use identical dimensions.
-- The item catalog stores metadata and texture paths; the existing RTTEX renderer remains responsible for decoding and drawing texture files.
+- The item catalog stores metadata and texture paths and supplies metadata to inventory, shop, break, and place interactions; the existing RTTEX renderer remains responsible for decoding and drawing texture files.
 - Browser/device integration testing is still required, especially on Android WebView.
