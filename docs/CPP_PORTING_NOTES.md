@@ -344,3 +344,12 @@ No proprietary client code or assets were copied. This section records behavior 
 - Grid migration carries tile flags forward when present; generated worlds initialize flags to zero.
 - Regression tests now cover water/fire flag round-tripping and the legacy record shape. The tests were updated but have not yet been executed in a Node runtime during this session.
 - This establishes the data foundation for a later water/fire surface pass. It does not yet draw animated water or fire; frame assets, animation timing, and exact native rendering behavior remain unverified.
+
+## Smart-edge and native Tile structure audit (2026-12-24)
+
+- The Android reference `world.hpp` exposes `Tile` fields for foreground item ID, background item ID, flags, coordinates, map index, foreground visual index, background visual index, collision metadata, damage/effect timers, and light level.
+- `TileProperties` has now been ported as named 16-bit masks, including lock/tree/facing/toggle/public/background-toggle/silenced/water/glue/fire/paint flags. The numeric values are derived directly from the enum expressions in that header.
+- The C++ hook `WorldTileMapChooseVisual_SmartEdge` in `render.cpp` is only a wrapper that forwards to `real::WorldTileMapChooseVisual_SmartEdge(...)`. It does not expose the proprietary selection algorithm. Its comment says it is used for Steam block borders; therefore this repository does not establish a general-purpose autotile algorithm or exact adjacency mapping.
+- The actual C++ `m_visual` and `m_visualBG` values are stored on each native Tile, but the inspected open source does not disclose the original client function that computes them. We must not invent a bitmask/neighbor algorithm and label it native parity.
+- Water/fire rendering reference is more concrete: `WorldRendererDrawWater` runs after normal rendering; water/fire visual indices are selected by `WorldTileMapChooseVisual_Flag` with masks `0x400` and `0x1000`, then used as 8-column animation coordinates (`visual % 8`, `visual >> 3`) with `m_waterImg`/`m_fireImg`. The exact frame assets, animation timing, and original flag-visual selection implementation are still unavailable.
+- Next implementation should prioritize preserving per-tile visual indices and use only verified item metadata/asset mappings. A browser fallback may display static flags only when explicitly marked as an approximation, never claim pixel-perfect native animation.
