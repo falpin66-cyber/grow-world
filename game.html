@@ -448,6 +448,7 @@
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
     import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
+    import { resolveNativeTreeSpriteLayers } from './src/renderer/NativeTreeVisual.js';
     import { updateNativeEventRegistry, getVisibleNativeEventButtons } from './src/systems/NativeEventRegistry.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
@@ -1081,8 +1082,20 @@
           if(img?.complete&&img.naturalWidth>0){target.drawImage(img,dx,dy,dw,dh);return true;}loadImage(url);}
         return false;
       }
+      function drawRegion(target, texture, rect, dx, dy, dw, dh) {
+        if (!ready || !target || !texture || !rect) return false;
+        const x=Number(rect.x),y=Number(rect.y),w=Number(rect.w),h=Number(rect.h);
+        if (![x,y,w,h,dx,dy,dw,dh].every(Number.isFinite) || x<0 || y<0 || w<=0 || h<=0 || dw<=0 || dh<=0) return false;
+        const url=atlasUrl(texture);
+        if (!url) return false;
+        const img=imgCache.get(url);
+        if (!img?.complete || img.naturalWidth<=0) { loadImage(url); return false; }
+        if (x+w>img.naturalWidth || y+h>img.naturalHeight) return false;
+        target.drawImage(img,x,y,w,h,dx,dy,dw,dh);
+        return true;
+      }
       function clearCache(){imgCache.clear();brokenUrls.clear();pendingLoad.clear();}
-      return {init,drawItem,resolveId,clearCache,getMeta:item=>metaById.get(resolveId(item))??null,isReady:()=>ready};
+      return {init,drawItem,drawRegion,resolveId,clearCache,getMeta:item=>metaById.get(resolveId(item))??null,isReady:()=>ready};
     })();
     function drawItemSprite(target,id,dx,dy,dw,dh=dw,opts={}) {
       if(!target||!id)return false;const smooth=target.imageSmoothingEnabled;target.imageSmoothingEnabled=false;
@@ -2780,11 +2793,30 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
     }
 
+    function drawNativeTreeFromVerifiedMap(tree, stage) {
+      // A frame map must be supplied by a verified, compatible client atlas.
+      // No frame IDs are treated as pixel coordinates and no geometry is guessed.
+      const frameMap=window.GROW_WORLD_NATIVE_TREE_FRAME_MAP;
+      if(!frameMap || typeof frameMap!=='object')return false;
+      const item=ITEM_CATALOG.get(tree.seedItemId);
+      const layers=resolveNativeTreeSpriteLayers(item,stage,frameMap);
+      if(!layers)return false;
+      const draw=(layer)=>{
+        const d=layer.destination;
+        if(!d || !['x','y','w','h'].every(k=>Number.isFinite(Number(d[k]))) ||
+          Number(d.w)<=0 || Number(d.h)<=0)return false;
+        return AssetStore.drawRegion(ctx,layers.texture,layer,
+          tree.x*T+Number(d.x)*T,tree.y*T+Number(d.y)*T,Number(d.w)*T,Number(d.h)*T);
+      };
+      return draw(layers.base) && draw(layers.overlay);
+    }
+
     function drawWorldTreesPass(sx,ex,sy,ey) {
       const now=Date.now();
       for(const tree of worldTrees){
         if(tree.x<sx-1||tree.x>ex+1||tree.y<sy-5||tree.y>ey+1)continue;
         const stage=getTreeGrowthStage(tree,now);
+        if(drawNativeTreeFromVerifiedMap(tree,stage))continue;
         const cx=(tree.x+0.5)*T,base=(tree.y+1)*T;
         if(stage===0){
           drawItemSprite(ctx,tree.seedItemId,tree.x*T+T*0.28,tree.y*T+T*0.48,T*0.44,T*0.44);
