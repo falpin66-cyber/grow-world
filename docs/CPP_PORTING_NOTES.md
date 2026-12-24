@@ -324,3 +324,13 @@ Reference: `gtModLoader/osgt-qol-android/src/patch/user/render.cpp`.
 
 No proprietary client code or assets were copied. This section records behavior visible in the MIT-licensed Android mod/hook source only.
 
+## Renderer stage separation implementation (2026-12-24)
+
+- Refactored the existing Canvas world draw loop into two explicit functions: `drawBackgroundTilesPass()` and `drawForegroundTilesPass()`.
+- The background pass retains its existing cave-background autotile call and normal item-sprite fallback.
+- The foreground pass retains its existing dirt autotile/sprite fallback and door sizing behavior.
+- `render()` calls the background pass and then the foreground pass. The rendered tile logic and per-layer sprite selection were moved without changing their conditions or arguments.
+- This mirrors the separation exposed by the Android C++ client hooks `WorldRenderer::DrawBackgroundTiles` and `WorldRenderer::DrawTiles`.
+- This is a pipeline-structure alignment only. It does not claim that the browser autotile rules, sprite atlas, tile draw order in every native mode, or visual output are identical to the proprietary client.
+- Water/fire remain unimplemented as a separate surface pass until authoritative tile-property data and animation frame/timing references are available.
+- Smart-edge selection remains blocked on the actual algorithm or verified visual cases; the hook declaration alone is insufficient to recreate it.
