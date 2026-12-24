@@ -308,6 +308,7 @@
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
     import { parseItemsDat, toNativeCatalogDefinitions } from './src/systems/ItemsDatParser.js';
+    import { resolveNativeItemClassification } from './src/systems/NativeItemClassification.js';
     import { resolveNativeItemInfoForCatalog } from './src/systems/NativeItemVisualMetadata.js';
     import { createItemRegistry } from './src/renderer/ItemRegistry.js';
     import { drawRegisteredItemSprite } from './src/renderer/RegisteredItemSpriteRenderer.js';
@@ -575,8 +576,10 @@
         const title=document.createElement('b');
         title.textContent='#'+item.id+' — '+(item.name||'Unnamed item');
         const detail=document.createElement('small');
-        detail.textContent='Action '+item.actionType+' · Material '+item.material+
-          ' · Collision '+item.collisionType+' · HP '+item.blockHealth+
+        const classification=resolveNativeItemClassification(item);
+        detail.textContent=(classification.actionTypeName||'Unknown action '+item.actionType)+
+          ' · '+classification.category+' · Collision '+(classification.collisionTypeName||'Unknown '+item.collisionType)+
+          ' · HP '+item.blockHealth+' · Material '+item.material+
           ' · Render '+item.renderType+' · Texture '+(item.textureFileName||'none');
         row.append(title,detail);fragment.append(row);
       });

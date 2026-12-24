@@ -484,3 +484,14 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - Unknown item categories and enum meanings remain unclassified. The browser does not automatically make every database record a placeable block, because the item database also contains non-block items and enum meanings must be audited first.
 - Import currently lives in memory for the active page session. It does not overwrite `data/items.json`, save the source file, download textures, or alter the user's persistent world save.
 - The parser is limited to the audited v22–v24 binary layout. A different version is rejected rather than being parsed with a guessed layout.
+
+
+## Native action-type and collision classification
+
+- Added `src/systems/NativeItemClassification.js` with the published `ItemType` values 0–143 and `TileCollisionType` values 0–13 from the Sensum.Framework Growtopia item database reader.
+- The parser now attaches `properties.nativeClassification` to each imported item and assigns a broad catalog category only when the action type is recognized. Existing local IDs and explicit local categories are preserved.
+- Action types 144 and 145 observed in the public v24 sample are deliberately left unknown because they are outside the audited enum list.
+- Collision types remain explicit labels; this stage does not yet change player movement or tile collision resolution.
+- The item diagnostics browser now shows action-type name, broad category, collision name, HP, material, render type, and texture path.
+- Material and render-type numeric values are preserved but not translated into gameplay or rendering behavior yet.
+- References: `blancos13/Sensum.Framework` `ItemType.cs` and `TileCollisionType.cs`; `StileDevs/GrowServer` `constants.ts` provides a second enum reference. These are server/reader references, not the complete proprietary client implementation.

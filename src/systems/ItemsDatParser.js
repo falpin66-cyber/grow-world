@@ -131,12 +131,13 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
     .map(definition=>[Number(definition.numericId),definition]));
   return database.items.map(item=>{
     const existing=byNativeId.get(item.id);
+    const nativeClassification=resolveNativeItemClassification(item);
     return {
       ...(existing ?? {}),
       id:existing?.id ?? `native_${item.id}`,
       numericId:item.id,
       name:existing?.name ?? (item.name || `Item ${item.id}`),
-      category:existing?.category ?? "other",
+      category:existing?.category ?? nativeClassification.category,
       type:existing?.type ?? "native",
       description:existing?.description || item.description || "",
       rarity:item.rarity,
@@ -152,7 +153,8 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
         renderType:item.renderType,
         textureX:item.textureX,
         textureY:item.textureY,
-        flags:item.flags
+        flags:item.flags,
+        nativeClassification
       }
     };
   });
