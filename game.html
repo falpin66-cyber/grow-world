@@ -448,7 +448,7 @@
     import { loadPlayerQuickbar, savePlayerQuickbar } from './src/systems/PlayerQuickbarPersistence.js';
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
-    import { getPunchTargets as resolvePunchTargets } from './src/systems/PunchTargeting.js';
+    import { getPunchTargets as resolvePunchTargets, getPunchReach } from './src/systems/PunchTargeting.js';
     import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
     import { resolveNativeTreeSpriteLayers } from './src/renderer/NativeTreeVisual.js';
     import { validateNativeTreeFrameMap } from './src/renderer/NativeTreeFrameMap.js';
@@ -2001,18 +2001,30 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       punchChain.targets=[];
       punchChain.step=0;
     }
-    function getPunchTargets(maxBlocks=2){
+    function currentPunchReach(){
+      const itemNameForId=id=>(ITEM_CATALOG.get(id)||ITEMS[id]||{}).name||id;
+      const reach=getPunchReach({
+        equippedItems:Object.values(equipped).filter(Boolean),
+        itemNameForId,
+        ownsWorld:!!worldLockState&&worldLockState.ownerId===playerName
+      });
+      return reach;
+    }
+    function getPunchTargets(maxBlocks){
+      const reach=currentPunchReach();
       return resolvePunchTargets({
         player, tileSize:T, facing:player.facing,
         worldWidth:WORLD_W, worldHeight:WORLD_H,
-        maxBlocks,
+        maxBlocks:maxBlocks??reach.horizontal,
+        verticalRadius:reach.verticalRadius,
         hasBlock:(tx,ty)=>hasFg(tx,ty)||hasBg(tx,ty)
       });
     }
     function handlePunch(){
       const fistSlot=hotbarIds.indexOf('fist');
       if(fistSlot>=0&&selectedSlot!==fistSlot){selectedSlot=fistSlot;renderHotbar();}
-      const candidates=getPunchTargets(2);
+      const reach=currentPunchReach();
+      const candidates=getPunchTargets(reach.horizontal);
       if(!candidates.length){
         resetPunchChain();
         punchTimer=0.20;
@@ -2450,7 +2462,8 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if(horizontalPunch){
         const leftTx=Math.floor((player.x+1)/T),rightTx=Math.floor((player.x+player.w-1)/T);
         const horizontalDistance=tx>rightTx?tx-rightTx:tx<leftTx?leftTx-tx:0;
-        if(horizontalDistance<1||horizontalDistance>2){logMsg('Jangkauan punch maksimal 2 blok ke depan.');return false;}
+        const maxPunchReach=currentPunchReach().horizontal;
+        if(horizontalDistance<1||horizontalDistance>maxPunchReach){logMsg('Jangkauan punch maksimal '+maxPunchReach+' blok ke depan.');return false;}
       }else if(!canReachTile(tx,ty)){logMsg('Jangkauan break maksimal 3 blok.');return false;}
       if(worldLockState && !canEnterWorld(worldLockState,actorLockProfile())){logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);return false;}
       const activeTileLock=getTileLockAt(tx,ty);
