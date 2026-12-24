@@ -1538,7 +1538,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const itemId = nativeToolSelectState.quickSlots[index];
         if (itemId) drawItemSprite(iconContext, itemId, 0, 0, 32, 32);
         const label = document.createElement('small');
-        label.textContent = 'SLOT ' + (index + 1);
+        const assignedItem = itemId ? inventoryMetaFor(itemId).name : 'KOSONG';
+        label.textContent = assignedItem;
+        label.title = assignedItem + ' • SLOT ' + (index + 1);
         tool.append(icon, label);
         tool.addEventListener('click', () => {
           nativeToolSelectState = selectNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, index);
@@ -1633,11 +1635,14 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         const equipSlot=meta.slotCategory||(['clothing','accessory'].includes(meta.category)?meta.category:null);
         const isEquipped=!!equipSlot&&equipped[equipSlot]===id;
         card.className='item-card'+(isSelected||isEquipped?' selected':'');
+        const iconWrap=document.createElement('span');iconWrap.className='item-icon-wrap';
         const icon=document.createElement('canvas');icon.width=32;icon.height=32;
         const g=icon.getContext('2d');g.imageSmoothingEnabled=false;drawItemSprite(g,id,0,0,32,32);
+        const quantity=document.createElement('span');quantity.className='item-quantity';quantity.textContent=qty;
+        iconWrap.append(icon,quantity);
         const name=document.createElement('div');name.className='name';name.textContent=meta.name;
-        const sub=document.createElement('div');sub.className='sub';sub.textContent='x'+qty;
-        card.append(icon,name,sub);
+        card.setAttribute('aria-label',meta.name+', jumlah '+qty);
+        card.append(iconWrap,name);
         card.addEventListener('click',()=>{selectedInventoryItem=id;renderInventoryDetail(id);openInventory();});
         grid.appendChild(card);shown++;
       });
@@ -1833,6 +1838,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       document.body.classList.toggle('inventory-open', !!open);
     }
     grip.addEventListener('click',()=>setInventoryDrawerOpen(!drawer.classList.contains('open')));
+    grip.addEventListener('keydown',(event)=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();setInventoryDrawerOpen(!drawer.classList.contains('open'));}
+      if(event.key==='Escape')setInventoryDrawerOpen(false);
+    });
     let gripStartY=0;
     grip.addEventListener('pointerdown',e=>{gripStartY=e.clientY;grip.setPointerCapture(e.pointerId);});
     grip.addEventListener('pointerup',e=>{const dy=e.clientY-gripStartY;if(dy < -18)setInventoryDrawerOpen(true);else if(dy>18)setInventoryDrawerOpen(false);});
