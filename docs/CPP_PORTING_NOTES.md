@@ -589,3 +589,39 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - No rank grant/revoke controls are enabled until a trusted server adapter and server-side authorization/audit implementation exist. A client-side permission check is never sufficient.
 - Local prototype accounts and their stored `role` field remain user-editable browser data. They must not be used as proof of staff identity.
 - This is an interface foundation, not a completed online staff-management backend.
+
+## Porting coverage and feature-completion policy (2026-12-24)
+
+The target is broad feature parity for every feature that can be established from the available C++ reference material. "All C++ features" is a goal, not a claim that the current prototype is already complete. The public C++ references inspected so far are server implementations and client hook/mod projects; they do not expose every original client implementation, proprietary asset, or backend service.
+
+### Current implementation map
+
+| Area | Existing GROW WORLD foundation | Remaining work / evidence limit |
+|---|---|---|
+| World/tile data | `WorldModel.js`, native tile flags and serialization | Complete world editing rules, persistence, network authority, and renderer parity |
+| Tile visuals | C++ flag renderer adapter, atlas math, RTTEX header/loader foundations | Correct source textures, sprite indices, animation timing, and full draw pipeline |
+| Items database | v22-v24 `items.dat` parser and metadata projection | Runtime catalog completeness, verified action semantics, item use and drop parity |
+| Inventory | Native four-slot model and PlayerItems layout adapter | Full backpack UI, item movement/use, server sync and native interaction parity |
+| Find/tier | Native item find index and role/tier metadata support | Verify tier source semantics; avoid inventing tiers where source data is absent |
+| Chat/commands | Chat command router and New Get configuration | Complete command catalogue and server-authoritative execution |
+| Economy | Local vending-machine prototype and World Lock model | Trading, currency, shop transactions, anti-duplication, persistence and server validation |
+| Player accounts/ranks | Project-defined rank/permission model and staff UI | Real authentication, trusted account database, online player state, secure role management |
+| Multiplayer | No production multiplayer backend yet | Authoritative world/player state, realtime transport, reconnect, conflict handling and abuse controls |
+| HUD/mobile input | Existing game HUD and touch UI foundations | Exact native layout/behavior comparison, responsive controls and device testing |
+
+### Completion rule
+
+A feature is marked **ported** only when its source behavior is identified, implemented in GROW WORLD, covered by tests, and manually checked in the game where visual or interaction behavior is involved. If the reference only exposes a hook signature, field layout, or partial server rule, mark the behavior as **partially known** and do not invent missing behavior. If no source implementation or lawful asset is available, record the gap and implement a clearly labeled compatible alternative only when needed.
+
+### Player Management HTTP adapter contract
+
+- `src/systems/HttpPlayerManagementTransport.js` provides a fetch-based HTTPS adapter for the existing `PlayerManagementService`. It injects a short-lived access-token callback and never stores tokens.
+- HTTPS is required; plain HTTP is accepted only for localhost development. Redirects are rejected, browser credentials are omitted, and responses are not cached.
+- Expected routes:
+  - `GET /players?q=&limit=&cursor=` → `{ players: [...], nextCursor }`
+  - `GET /players/:playerId` → player object with matching `id`
+  - `POST /players/:playerId/rank` with `{ rankId, reason }` → `{ accepted, auditId }`
+  - `POST /players/:playerId/rank/revoke` with `{ rankId, reason }` → `{ accepted, auditId }` or explicit rejection
+  - `GET /players/:playerId/rank-history?limit=&cursor=` → `{ entries: [...], nextCursor }`
+- Error responses should use JSON `{ code, message }`. The server, not this adapter, must authenticate and authorize every request, enforce rank hierarchy, validate input, rate-limit mutations, and write durable audit records.
+- This is a client transport and API contract only. It is not a deployed backend and is not connected to the prototype UI until a real authentication provider and server are configured.
