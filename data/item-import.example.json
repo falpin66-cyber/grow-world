@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "source": "verified-export-name",
+    "note": "Gunakan numericId hanya dari data yang benar-benar diverifikasi."
+  },
+  "items": [
+    {
+      "localId": "dirt",
+      "numericId": 2,
+      "name": "Dirt",
+      "category": "block",
+      "type": "block",
+      "description": "Blok tanah dasar dari sumber terverifikasi",
+      "rarity": 0,
+      "texture": "./assets/items/tiles/dirt.rttex",
+      "properties": {
+        "tile": true
+      }
+    }
+  ]
+}
