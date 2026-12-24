@@ -31,8 +31,8 @@ export function normalizeDroppedItems(raw) {
   return raw.slice(0, MAX_DROPS).map(normalizeDrop).filter(Boolean);
 }
 
-export function createDroppedItem({ itemId, quantity = 1, x, y, vx = 0, vy = -2, id } = {}) {
-  const drop = normalizeDrop({ itemId, quantity, x, y, vx, vy, id: id ?? 'drop-' + Date.now() });
+export function createDroppedItem({ itemId, quantity = 1, x, y, vx = 0, vy = -2, pickupDelay = 0, id } = {}) {
+  const drop = normalizeDrop({ itemId, quantity, x, y, vx, vy, pickupDelay, id: id ?? 'drop-' + Date.now() });
   if (!drop) throw new TypeError('Data item yang dijatuhkan tidak valid.');
   return drop;
 }
