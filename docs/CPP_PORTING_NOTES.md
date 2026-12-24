@@ -148,3 +148,74 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Gurotopia `include/database/world.hpp`, `include/database/world.cpp`, `include/database/peer.hpp`, `include/gamePacket/movement.cpp`, `include/database/items.hpp`, and `include/database/items.cpp`.
 - GrowtopiaServer `src/Packet/GameUpdatePacket.hpp`, `src/Player/Player.hpp`, `src/Manager/Item/ItemInfo.hpp`, and `src/World/World.hpp`.
 - Genta RTTEX Loader `core/texture/texture.h`.
+
+
+### Client-side C++ reference discovery: OSGT-QOL
+
+A public client-side reference has now been found, although it is a reverse-engineered
+mod/hook project rather than the complete original game client:
+
+- `gtModLoader/osgt-qol` targets the Windows V3.02 client and is MIT-licensed.
+- `gtModLoader/osgt-qol-android` targets the Android V4.03 ARM64 client and is MIT-licensed.
+- These projects interact with the real client binary through resolved symbols and
+  hooks. They expose useful class layouts, entity names, renderer entry points and
+  UI update hooks, but do not include the complete original renderer implementation
+  or original client asset pack.
+
+Verified client-side structures and entry points from the Android C++ source:
+
+- `src/game/struct/world/worldcamera.hpp`: `WorldCamera` stores the upper-left
+  world camera position, target, lock position, scale, screen position, screen size,
+  and viewable world size. Its `WorldToScreen` transform subtracts the camera
+  upper-left position, adds screen position, applies x/y scale, then truncates to
+  integer screen coordinates.
+- `src/game/struct/world/worldrenderer.hpp`: `WorldRenderer` owns the camera,
+  current background/weather state, and animation surfaces including crack, lock,
+  tree, water, fire and particle images.
+- `src/patch/user/render.cpp`: hooks the original client functions for world tile
+  drawing, background-tile drawing, water drawing, camera updates, touch-control
+  positioning, inventory-menu creation, tool creation, and quick-slot updates.
+  This confirms those systems are client-rendered and identifies their native
+  integration points; the hook declarations do not reveal the full original draw
+  algorithms or exact HUD pixel layout.
+- `src/game/options.cpp`: exposes client UI primitives and sizing helpers such as
+  overlay entity creation, bitmap rectangles, text buttons, checkboxes, sliders,
+  scroll controls, touch handlers, and left/right UI offset calculations.
+- `src/patch/user/chat.cpp`: documents the client entity path for chat:
+  `ConsoleLogParent -> LogRectBG -> LogScroller -> scroll_child ->
+  LogDisplayEntity -> LogDisplay`.
+- `src/patch/user/playmodoverlay.cpp`: anchors a status-effect timer overlay
+  beneath the chat grab bar and builds icon/text child entities under
+  `GUI -> WorldSpecificGUI -> TimerOverlay`. This is a mod-added overlay, not
+  the vanilla HUD, so it must not be copied as the default game layout.
+- `src/game/struct/custom/playmodoverlay.hpp`: confirms the overlay's timer and
+  icon data model; it does not define the vanilla status UI.
+
+Important boundary:
+
+- This is enough to improve our understanding of the original client's coordinate
+  transform, renderer ownership, quick-slot hooks, touch-control update hook, and
+  UI entity hierarchy.
+- It is not enough to reconstruct exact vanilla HUD artwork, button positions,
+  dimensions, fonts, touch-control placement, animation timings, or complete
+  movement/collision physics. We must not invent those missing details or describe
+  the mod's custom overlay as vanilla UI.
+- The Android README explicitly identifies the target as Growtopia V4.03 ARM64
+  and describes the project as a prototype. Its MIT license applies to that
+  repository's own source, not to proprietary Growtopia client assets or binaries.
+- Do not copy the original game's proprietary assets or binary code into GROW WORLD.
+  Use the source as a technical reference and independently implement verified
+  behavior; obtain any visual references from assets the user has rights to use
+  or screenshots supplied for this project.
+
+### Newly inspected client-side source files
+
+- `gtModLoader/osgt-qol-android/src/game/struct/world/worldcamera.hpp`
+- `gtModLoader/osgt-qol-android/src/game/struct/world/worldrenderer.hpp`
+- `gtModLoader/osgt-qol-android/src/game/struct/renderutils.hpp` and
+  `renderutils.cpp`
+- `gtModLoader/osgt-qol-android/src/game/options.cpp`
+- `gtModLoader/osgt-qol-android/src/patch/user/render.cpp`
+- `gtModLoader/osgt-qol-android/src/patch/user/chat.cpp`
+- `gtModLoader/osgt-qol-android/src/patch/user/playmodoverlay.cpp`
+- `gtModLoader/osgt-qol-android/src/game/struct/custom/playmodoverlay.hpp`
