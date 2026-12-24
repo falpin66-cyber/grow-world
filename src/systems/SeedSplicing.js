@@ -6,7 +6,7 @@
 function nativeId(value) {
   if (Number.isSafeInteger(value) && value >= 0 && value <= 0xFFFF) return value;
   if (typeof value === "string") {
-    const match = /^(?:native_)?(\\d+)$/.exec(value);
+    const match = /^(?:native_)?(\d+)$/.exec(value);
     if (match) {
       const id = Number(match[1]);
       if (Number.isSafeInteger(id) && id <= 0xFFFF) return id;
