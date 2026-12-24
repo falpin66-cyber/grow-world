@@ -525,7 +525,49 @@
         return false;
       }
     }
-    syncTextureRegistryToCatalog();
+    async function loadItemDatabase() {
+      try {
+        const response = await fetch('./data/items.json?v=' + Date.now());
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const database = await response.json();
+        if (database.meta?.schemaVersion !== 1 || !Array.isArray(database.items)) {
+          throw new Error('Format data/items.json tidak didukung.');
+        }
+        let loaded = 0;
+        for (const definition of database.items) {
+          const item = ITEM_CATALOG.register({ ...definition, source: definition.source || 'data/items.json' }, { replace: true });
+          if (!ITEMS[item.id]) {
+            ITEMS[item.id] = {
+              name: item.name, type: item.type, category: item.properties?.equipmentSlot || null,
+              breakable: item.breakable, placeable: item.placeable, price: item.price,
+              description: item.description
+            };
+          } else {
+            ITEMS[item.id] = { ...ITEMS[item.id], description: item.description || ITEMS[item.id].description, price: item.price ?? ITEMS[item.id].price };
+          }
+          loaded++;
+        }
+        console.info('Item database loaded:', loaded, 'items; catalog total:', ITEM_CATALOG.size);
+        return loaded;
+      } catch (error) {
+        console.warn('Item database gagal dimuat; memakai definisi bawaan:', error);
+        return 0;
+      }
+    }
+
+    function getShopCatalogItems() {
+      const byId = new Map(SHOP_ITEMS.map(item => [item.id, { ...item }]));
+      for (const item of ITEM_CATALOG.list()) {
+        if (item.price === null || item.price <= 0 || byId.has(item.id)) continue;
+        byId.set(item.id, { id: item.id, price: item.price, qty: item.properties?.shopQuantity || 1 });
+      }
+      return [...byId.values()];
+    }
+
+    async function syncAllItemMetadata() {
+      await loadItemDatabase();
+      await syncTextureRegistryToCatalog();
+    }
 
     const inventory = {
       fist: 1, wrench: 1, dirt: 50, cave_bg: 30, grass: 25, rock: 20, wood: 25, brick: 20, world_lock: 2, small_lock: 1
@@ -1197,7 +1239,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function openShop() {
       const grid = document.getElementById('shopGrid');
       grid.innerHTML = '';
-      SHOP_ITEMS.forEach((s) => {
+      getShopCatalogItems().forEach((s) => {
         const catalogMeta = ITEM_CATALOG.get(s.id) || {};
         const meta = { ...catalogMeta, ...(ITEMS[s.id] || {}), name: ITEMS[s.id]?.name || catalogMeta.name || s.id };
         const card = document.createElement('div');
@@ -1367,7 +1409,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     };
     document.getElementById('btnReloadAssets').onclick = async () => {
       logMsg('Reloading AutoTile, texture-registry.json & AssetStore...');
-      await loadAutoTileModule(); await loadAllFromRegistry();
+      await loadAutoTileModule(); await syncAllItemMetadata(); await loadAllFromRegistry();
       AssetStore.clearCache(); await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
       scheduleUiRefresh(); updateDiagnosticsUI();
     };
@@ -1836,6 +1878,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     generateWorld(localStorage.getItem('grow-world-prototype-selected-world') || 'START');
     updateHUD();
     await loadAutoTileModule();
+    await syncAllItemMetadata();
     renderHotbar();
     await loadAllFromRegistry();
     await AssetStore.init({onAssetLoaded:scheduleUiRefresh});
