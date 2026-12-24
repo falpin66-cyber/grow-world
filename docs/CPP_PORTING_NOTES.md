@@ -519,3 +519,6 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 
 - The native finder uses an explicit allowlist of action types treated as world tiles. Known enum values such as Fist, Wrench, Gems, Achievement, Profile, Seed, Clothes, and Ticket are not treated as blocks.
 - Unrecognized or not-yet-audited action types remain excluded from block search. This prevents a complete enum table from being mistaken for a complete placeable-item classification.
+
+
+- Vending Machine placement is also gated to the owner of an existing World Lock; unlocked worlds and worlds owned by another player cannot place/configure a machine.

@@ -1930,6 +1930,9 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const activeMeta = ITEM_CATALOG.get(activeId) || ITEMS[activeId] || {};
       const clickedBlockId=tiles[ty][tx]||bgTiles[ty][tx];
       if(clickedBlockId==='vending_machine'){openVendingMachine(tx,ty);return;}
+      if(activeId==='vending_machine'&&(!worldLockState||worldLockState.ownerId!==playerName)){
+        logMsg('Vending Machine hanya dapat dipasang di world yang sudah dikunci oleh kamu.');return;
+      }
       if (activeId !== 'wrench' && worldLockState && !canEnterWorld(worldLockState,actorLockProfile())) {
         logMsg(`World dikunci oleh ${worldLockedBy||'pemilik'}!`);
         return;

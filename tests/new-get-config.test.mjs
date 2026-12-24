@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import{normalizeNewGetConfig,DEFAULT_NEW_GET_CONFIG}from"../src/systems/NewGetConfig.js";
+test("new-get config keeps admin-only bounded defaults",()=>{const c=normalizeNewGetConfig({adminOnly:true,maxGrantAmount:50000});assert.equal(c.adminOnly,true);assert.equal(c.maxGrantAmount,9999);assert.equal(DEFAULT_NEW_GET_CONFIG.adminOnly,true);});
+test("new-get config can disable grants from GitHub config",()=>{const c=normalizeNewGetConfig({enabled:false,allowGrantCommand:false});assert.equal(c.enabled,false);assert.equal(c.allowGrantCommand,false);});
