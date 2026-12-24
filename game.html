@@ -445,6 +445,7 @@
     import { loadPlayerInventory, savePlayerInventory } from './src/systems/PlayerInventoryPersistence.js';
     import { addDroppedItem, stepDroppedItems, collectNearbyDroppedItems } from './src/systems/DroppedItems.js';
     import { normalizeTrees, plantSeed, getTreeGrowthStage, harvestTree } from './src/systems/TreeGrowth.js';
+    import { findNativeSpliceResult, spliceTree } from './src/systems/SeedSplicing.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
     import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
@@ -2466,6 +2467,29 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
       const treeAtTarget = worldTrees.find(tree => tree.x === tx && ty <= tree.y && ty >= tree.y - 4);
       if (activeMeta.nativeCategory === 'seed' || activeMeta.category === 'seed') {
+        if (treeAtTarget) {
+          const treeMeta = ITEM_CATALOG.get(treeAtTarget.seedItemId) || ITEMS[treeAtTarget.seedItemId] || {};
+          const treeNativeId = Number(treeMeta.nativeInfo?.id ?? treeMeta.numericId);
+          const activeNativeId = Number(activeMeta.nativeInfo?.id ?? activeMeta.numericId);
+          if (!Number.isSafeInteger(treeNativeId) || !Number.isSafeInteger(activeNativeId) || !NATIVE_ITEMS_DATABASE) {
+            logMsg('Splicing memerlukan items.dat native yang sudah diimpor.');
+            return;
+          }
+          if (!canReachTile(treeAtTarget.x,treeAtTarget.y)) { logMsg('Jangkauan splicing maksimal 3 blok.'); return; }
+          if (!canEditTile(treeAtTarget.x,treeAtTarget.y,'foreground',true)) { logMsg('Pohon berada di area Tile Lock.'); return; }
+          const recipe = findNativeSpliceResult(NATIVE_ITEMS_DATABASE,treeNativeId,activeNativeId);
+          if (!recipe) { logMsg('Kombinasi seed ini tidak memiliki resep splice yang valid di items.dat.'); return; }
+          try {
+            const resultMeta = ITEM_CATALOG.get(recipe.itemId) || ITEM_CATALOG.get('native_'+recipe.itemId);
+            if (!resultMeta) { logMsg('Item hasil splice belum terdaftar di katalog.'); return; }
+            const result = spliceTree(worldTrees,{x:treeAtTarget.x,y:treeAtTarget.y,resultItemId:recipe.itemId,growTimeSeconds:recipe.growTimeSeconds});
+            if (!consumeInventoryStack(activeId,1)) { logMsg('Seed kedua tidak tersedia di inventory.'); return; }
+            worldTrees = result.trees;
+            saveWorldState();renderHotbar();
+            logMsg('Splicing berhasil: '+(treeMeta.name||'Seed')+' + '+(activeMeta.name||'Seed')+' → '+resultMeta.name+'. Waktu tumbuh dimulai ulang.');
+          } catch(error) { logMsg(error.message); }
+          return;
+        }
         if (!canReachTile(tx,ty)) { logMsg('Jangkauan tanam maksimal 3 blok.'); return; }
         if (!canEditTile(tx,ty,'foreground',true)) { logMsg('Area ini dilindungi Tile Lock.'); return; }
         if (tiles[ty][tx] || bgTiles[ty][tx] || worldTrees.some(tree => tree.x === tx && tree.y === ty)) { logMsg('Lokasi tanam harus kosong.'); return; }
