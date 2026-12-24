@@ -65,3 +65,11 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Small Lock uses a local 5×5 area rule for this prototype; this is a GROW WORLD design choice, not a claim that the source projects use identical dimensions.
 - The item catalog stores metadata and texture paths and supplies metadata to inventory, shop, break, and place interactions; the existing RTTEX renderer remains responsible for decoding and drawing texture files.
 - Browser/device integration testing is still required, especially on Android WebView.
+
+## Inventory UI update
+
+- Inventory now has a text search for item name and item ID.
+- Filters distinguish blocks/backgrounds, wearable items, locks, and other items.
+- Selecting an item opens a detail panel with its ID, category, quantity, rarity, texture registration state, and description when available.
+- The detail panel can equip wearable items or assign/select an item in the hotbar.
+- The layout adapts to narrow mobile screens; item cards remain buttons for keyboard and touch accessibility.
