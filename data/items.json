@@ -1,0 +1,200 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "game": "GROW WORLD",
+    "description": "Database metadata item lokal. numericId dibiarkan null sampai sumber ID resmi diverifikasi.",
+    "numericIdPolicy": "Jangan mengisi ID numerik berdasarkan tebakan."
+  },
+  "items": [
+    {
+      "id": "fist",
+      "name": "Fist",
+      "category": "tool",
+      "type": "tool",
+      "description": "Alat dasar untuk memukul blok.",
+      "stackable": false,
+      "breakable": false,
+      "placeable": false,
+      "properties": {
+        "action": "punch"
+      }
+    },
+    {
+      "id": "wrench",
+      "name": "Wrench",
+      "category": "tool",
+      "type": "tool",
+      "description": "Membuka pengaturan World Lock dan Tile Lock.",
+      "stackable": false,
+      "breakable": false,
+      "placeable": false,
+      "properties": {
+        "action": "configure_lock"
+      }
+    },
+    {
+      "id": "dirt",
+      "name": "Dirt",
+      "category": "block",
+      "type": "block",
+      "description": "Blok tanah dasar.",
+      "rarity": 0,
+      "texture": "./assets/items/tiles/dirt.rttex",
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "grass",
+      "name": "Grass",
+      "category": "block",
+      "type": "block",
+      "description": "Blok permukaan berumput.",
+      "rarity": 0,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "cave_bg",
+      "name": "Cave Background",
+      "category": "background",
+      "type": "bg",
+      "description": "Latar belakang gua.",
+      "rarity": 0,
+      "properties": {
+        "layer": "background"
+      }
+    },
+    {
+      "id": "rock",
+      "name": "Rock",
+      "category": "block",
+      "type": "block",
+      "description": "Blok batu.",
+      "rarity": 0,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "wood",
+      "name": "Wood",
+      "category": "block",
+      "type": "block",
+      "description": "Blok kayu.",
+      "rarity": 0,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "brick",
+      "name": "Brick",
+      "category": "block",
+      "type": "block",
+      "description": "Blok bata.",
+      "rarity": 0,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "category": "block",
+      "type": "block",
+      "description": "Blok lava dekoratif.",
+      "rarity": 1,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "bedrock",
+      "name": "Bedrock",
+      "category": "block",
+      "type": "block",
+      "description": "Blok dasar yang tidak dapat dihancurkan.",
+      "breakable": false,
+      "rarity": 1,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "door",
+      "name": "White Door",
+      "category": "door",
+      "type": "block",
+      "description": "Pintu world.",
+      "breakable": false,
+      "rarity": 1,
+      "properties": {
+        "tile": true
+      }
+    },
+    {
+      "id": "world_lock",
+      "name": "World Lock",
+      "category": "lock",
+      "type": "lock",
+      "description": "Mengatur akses masuk ke sebuah world.",
+      "rarity": 1,
+      "texture": "./assets/items/locks/world_lock.rttex",
+      "price": 1000,
+      "properties": {
+        "lockKind": "world"
+      }
+    },
+    {
+      "id": "small_lock",
+      "name": "Small Lock",
+      "category": "lock",
+      "type": "lock",
+      "description": "Melindungi area kecil di sekitar tile lock.",
+      "rarity": 0,
+      "price": 500,
+      "properties": {
+        "lockKind": "tile",
+        "radius": 2
+      }
+    },
+    {
+      "id": "diamond_lock",
+      "name": "Diamond Lock",
+      "category": "lock",
+      "type": "lock",
+      "description": "Item lock bernilai tinggi; fungsi ekonomi lanjutan belum aktif.",
+      "rarity": 3,
+      "price": 100000,
+      "properties": {
+        "lockKind": "currency"
+      }
+    },
+    {
+      "id": "blue_gem_lock",
+      "name": "Blue Gem Lock",
+      "category": "lock",
+      "type": "lock",
+      "description": "Item lock bernilai tinggi; fungsi ekonomi lanjutan belum aktif.",
+      "rarity": 4,
+      "price": 1000000,
+      "properties": {
+        "lockKind": "currency"
+      }
+    },
+    {
+      "id": "pickaxe",
+      "name": "Pickaxe",
+      "category": "tool",
+      "type": "hand",
+      "description": "Peralatan tangan untuk fitur gameplay mendatang.",
+      "stackable": false,
+      "price": 250,
+      "properties": {
+        "equipmentSlot": "hand"
+      }
+    }
+  ]
+}
