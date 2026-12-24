@@ -25,3 +25,14 @@ test('rejects invalid frame dimensions',()=>{
   const broken=structuredClone(valid);broken.items['123'].treeBase.w=0;
   assert.equal(validateNativeTreeFrameMap(broken).valid,false);
 });
+
+test('rejects external and traversal texture paths',()=>{
+  for (const texture of ['https://example.invalid/tree.rttex','/absolute/tree.rttex','../outside.rttex']) {
+    const broken=structuredClone(valid);broken.items['123'].texture=texture;
+    assert.equal(validateNativeTreeFrameMap(broken).valid,false);
+  }
+});
+test('rejects fractional native frame identifiers',()=>{
+  const broken=structuredClone(valid);broken.items['123'].treeBase.frame=1.5;
+  assert.equal(validateNativeTreeFrameMap(broken).valid,false);
+});
