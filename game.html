@@ -81,6 +81,10 @@
     /* Native block finder and vending UI */
     #findModal .modal,#vendingModal .modal{max-width:560px}
     .native-find-results{display:grid;gap:6px;max-height:min(58vh,460px);overflow:auto}
+    .find-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .find-filter-grid label{font-size:10px;color:#e8d5b6;min-width:0}
+    .find-filter-grid .native-find-search{font-size:11px;padding:8px;margin:4px 0}
+
     .native-find-row{padding:9px;border:1px solid #8e704d;background:#30251f;color:#fff0c8;display:grid;gap:4px}
     .native-find-row strong{color:#ffe39a;font-size:12px}
     .native-find-row small{color:#d7c4a4;font-size:10px;line-height:1.35}
@@ -241,7 +245,13 @@
 
   <div class="modal-backdrop" id="findModal"><div class="modal">
     <div class="modal-header"><span>FIND BLOCKS • NATIVE CATALOG</span><button class="modal-close" data-close="findModal">✕</button></div>
-    <div class="modal-body"><input id="findSearch" class="native-find-search" type="search" placeholder="Cari nama, native ID, role..." autocomplete="off" />
+    <div class="modal-body"><input id="findSearch" class="native-find-search" type="search" placeholder="Cari nama atau Native ID..." autocomplete="off" />
+    <div class="find-filter-grid">
+      <label>Role<select id="findRole" class="native-find-search"><option value="all">Semua Role</option></select></label>
+      <label>Tier / Rarity<select id="findTier" class="native-find-search"><option value="all">Semua Tier</option></select></label>
+      <label>Category<select id="findCategory" class="native-find-search"><option value="all">Semua Category</option></select></label>
+      <label>Layer<select id="findLayer" class="native-find-search"><option value="all">Semua Layer</option></select></label>
+    </div>
     <div id="findSummary" class="vending-status">Impor items.dat untuk mencari seluruh block.</div><div id="findResults" class="native-find-results"></div></div>
   </div></div>
   <div class="modal-backdrop" id="vendingModal"><div class="modal">
@@ -352,7 +362,7 @@
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
     import { openTileLockDialog } from './src/ui/lock/TileLockDialog.js';
     import { parseChatCommand, dispatchChatCommand } from './src/systems/ChatCommandRouter.js';
-    import { buildNativeFindResults } from './src/systems/NativeFindIndex.js';
+    import { buildNativeFindResults, getNativeFindFacets } from './src/systems/NativeFindIndex.js';
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
 
@@ -1773,18 +1783,47 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function isAdminSession(){return playerSession.isAdmin===true||['admin','developer'].includes(String(playerSession.role||'').toLowerCase());}
     async function reloadNewGetConfig(){try{const r=await fetch('./new-get/config.json?v='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);NEW_GET_CONFIG=normalizeNewGetConfig(await r.json());return true;}catch(e){console.warn('New Get config memakai default:',e);return false;}}
     reloadNewGetConfig();
+    function fillFindFilter(id,values,label){
+      const select=document.getElementById(id);if(!select)return;const previous=select.value;select.replaceChildren();
+      const all=document.createElement('option');all.value='all';all.textContent='Semua '+label;select.append(all);
+      for(const value of values){const option=document.createElement('option');option.value=String(value);option.textContent=label==='Tier'?('Rarity '+value):String(value);select.append(option);}
+      if([...select.options].some(o=>o.value===previous))select.value=previous;
+    }
+    function refreshFindFacets(){
+      if(!NATIVE_ITEMS_DATABASE)return;const facets=getNativeFindFacets(NATIVE_ITEMS_DATABASE);
+      fillFindFilter('findRole',facets.roles,'Role');fillFindFilter('findTier',facets.tiers,'Tier');
+      fillFindFilter('findCategory',facets.categories,'Category');fillFindFilter('findLayer',facets.layers,'Layer');
+    }
     function renderFindResults(){
       const input=document.getElementById('findSearch'),results=document.getElementById('findResults'),summary=document.getElementById('findSummary');
       if(!input||!results||!summary)return;results.replaceChildren();
       if(!NATIVE_ITEMS_DATABASE){summary.textContent='Database belum diimpor. Buka ASSET CHECK → IMPORT ITEMS.DAT, lalu jalankan /find lagi.';return;}
-      const found=buildNativeFindResults(NATIVE_ITEMS_DATABASE,input.value,120);
-      summary.textContent='Ditemukan '+found.total.toLocaleString('id-ID')+' block/tile candidate. Hasil hanya katalog; item tidak otomatis masuk inventory.';
-      for(const item of found.results){const row=document.createElement('article');row.className='native-find-row';const title=document.createElement('strong');title.textContent='#'+item.nativeId+' — '+item.name;const role=document.createElement('div');role.className='native-find-meta';role.textContent='Role: '+item.role+' · Category: '+item.category+' · Tier/Rarity: '+(item.tier??'unknown');const detail=document.createElement('small');detail.textContent='Collision: '+(item.collisionType||'unknown')+' · Action Type: '+item.actionType+' · Texture: '+(item.textureFileName||'not registered');row.append(title,role,detail);results.append(row);}
-      if(!found.results.length){const empty=document.createElement('div');empty.className='native-find-row';empty.textContent='Block tidak ditemukan.';results.append(empty);}
-      if(found.total>found.results.length){const more=document.createElement('div');more.className='native-find-row';more.textContent='Menampilkan '+found.results.length+' hasil. Tambahkan kata pencarian agar lebih spesifik.';results.append(more);}
+      const filters={role:document.getElementById('findRole')?.value,tier:document.getElementById('findTier')?.value,category:document.getElementById('findCategory')?.value,layer:document.getElementById('findLayer')?.value};
+      const found=buildNativeFindResults(NATIVE_ITEMS_DATABASE,input.value,120,filters);
+      summary.textContent='Ditemukan '+found.total.toLocaleString('id-ID')+' block/tile candidate. Filter tidak mengubah inventory; Tier menampilkan nilai rarity mentah dari items.dat.';
+      for(const item of found.results){
+        const row=document.createElement('article');row.className='native-find-row';
+        const title=document.createElement('strong');title.textContent='#'+item.nativeId+' — '+item.name;
+        const role=document.createElement('div');role.className='native-find-meta';role.textContent='Role: '+item.role+' · Category: '+item.category+' · Tier/Rarity: '+(item.tier??'unknown')+' · Layer: '+item.layer;
+        const detail=document.createElement('small');detail.textContent='Collision: '+(item.collisionType||'unknown')+' · Action Type: '+item.actionType+' · Texture: '+(item.textureFileName||'not registered')+' · Hash: '+(item.textureHash??'—')+' · Sprite XY: '+(item.textureX??'—')+','+(item.textureY??'—')+' · Render: '+(item.renderType??'—');
+        row.append(title,role,detail);results.append(row);
+      }
+      if(!found.results.length){const empty=document.createElement('div');empty.className='native-find-row';empty.textContent='Block tidak ditemukan untuk filter ini.';results.append(empty);}
+      if(found.total>found.results.length){const more=document.createElement('div');more.className='native-find-row';more.textContent='Menampilkan '+found.results.length+' hasil. Tambahkan filter agar lebih spesifik.';results.append(more);}
     }
-    function openFind(query=''){document.getElementById('findSearch').value=query;renderFindResults();document.getElementById('findModal').classList.add('open');}
+    function openFind(query=''){
+      const tokens=String(query).split(/\\s+/).filter(Boolean),search=[];
+      const filters={role:'all',tier:'all',category:'all',layer:'all'};
+      for(const token of tokens){const match=token.match(/^(role|tier|category|layer)=(.+)$/i);if(match)filters[match[1].toLowerCase()]=match[2];else search.push(token);}
+      document.getElementById('findSearch').value=search.join(' ');
+      if(NATIVE_ITEMS_DATABASE)refreshFindFacets();
+      for(const [key,id] of [['role','findRole'],['tier','findTier'],['category','findCategory'],['layer','findLayer']]){
+        const select=document.getElementById(id);if(select&&[...select.options].some(o=>o.value===filters[key]))select.value=filters[key];
+      }
+      renderFindResults();document.getElementById('findModal').classList.add('open');
+    }
     document.getElementById('findSearch')?.addEventListener('input',renderFindResults);
+    for(const id of ['findRole','findTier','findCategory','findLayer'])document.getElementById(id)?.addEventListener('change',renderFindResults);
     async function handleNewGetCommand(args){
       if(!args.length){logMsg('NEW GET: /newget reload | /newget add <nativeItemId> <amount>. Config ada di folder new-get/.');return;}
       if(args[0].toLowerCase()==='reload'){logMsg(await reloadNewGetConfig()?'New Get config berhasil dimuat dari GitHub.':'Config gagal dimuat; memakai default.');return;}

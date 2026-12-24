@@ -139,7 +139,7 @@ export function toNativeCatalogDefinitions(database, existingDefinitions = []) {
       name:existing?.name ?? (item.name || `Item ${item.id}`),
       category:existing?.category ?? nativeClassification.category,
       type:existing?.type ?? "native",
-      breakable:existing?.breakable ?? (nativeClassification.isTileLike && item.flags?.modFlag !== true),
+      breakable:existing?.breakable ?? nativeClassification.isTileLike,
       placeable:existing?.placeable ?? nativeClassification.isTileLike,
       description:existing?.description || item.description || "",
       rarity:item.rarity,

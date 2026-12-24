@@ -522,3 +522,11 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 
 
 - Vending Machine placement is also gated to the owner of an existing World Lock; unlocked worlds and worlds owned by another player cannot place/configure a machine.
+
+
+### Native Find role/tier filters and texture metadata
+- The Find browser now filters by exact Action Type role, raw numeric rarity value (shown as Tier/Rarity), broad category, and layer.
+- Command syntax supports query tokens such as `/find dirt role=Normal tier=1`; filters are derived from the imported native catalog.
+- Result rows preserve and display native texture filename/hash, textureX/textureY, and renderType from the parsed v22–v24 record. These values are metadata only; they are not treated as atlas frame coordinates without further source verification.
+- The parser's native `modFlag` bit is not used as a breakability proxy. The source name alone does not prove that the item is unbreakable; recognized tile families use the prototype breakable default until authoritative permission semantics are ported.
+- New Get's current admin gate reads a local browser session object and is therefore prototype-only, not a secure authorization boundary. Do not expose it to untrusted multiplayer; production grants must be validated by a trusted server.
