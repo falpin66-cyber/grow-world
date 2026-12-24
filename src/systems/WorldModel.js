@@ -132,3 +132,58 @@ export function migrateWorldGrid(saved, generated) {
     migrated: saved.tiles.length !== height || saved.tiles.some(row => row.length !== width)
   };
 }
+
+/**
+ * Convert the runtime 2D layers into a C++-style flat block table and
+ * attach the world-owned collections used by doors, signs, trees and drops.
+ * This is a local persistence model, not a network packet serializer.
+ */
+export function createWorldDocument(world, metadata = {}) {
+  if (!world || !Array.isArray(world.tiles) || !Array.isArray(world.bgTiles) ||
+      world.tiles.length !== world.height || world.bgTiles.length !== world.height) {
+    throw new TypeError('World grid tidak valid untuk dibuat menjadi dokumen.');
+  }
+  const blocks = [];
+  for (let y = 0; y < world.height; y++) {
+    if (!Array.isArray(world.tiles[y]) || !Array.isArray(world.bgTiles[y]) ||
+        world.tiles[y].length !== world.width || world.bgTiles[y].length !== world.width) {
+      throw new TypeError('Ukuran baris world tidak konsisten.');
+    }
+    for (let x = 0; x < world.width; x++) {
+      blocks.push({
+        fg: world.tiles[y][x] ?? null,
+        bg: world.bgTiles[y][x] ?? null,
+        state: [0, 0, 0, 0],
+        hits: [0, 0]
+      });
+    }
+  }
+
+  return {
+    schemaVersion: 1,
+    name: String(metadata.name ?? 'START').toUpperCase().slice(0, 18),
+    width: world.width,
+    height: world.height,
+    surfaceY: world.surfaceY,
+    spawn: { ...world.spawn },
+    ownerId: metadata.ownerId ?? null,
+    isPublic: metadata.isPublic === true,
+    lockState: Number(metadata.lockState ?? 0) >>> 0,
+    minimumEntryLevel: Math.max(1, Number(metadata.minimumEntryLevel ?? 1) || 1),
+    tempo: Math.max(1, Number(metadata.tempo ?? 100) || 100),
+    worldTimer: Math.max(0, Number(metadata.worldTimer ?? 0) || 0),
+    access: Array.isArray(metadata.access) ? [...new Set(metadata.access)] : [],
+    accessOffers: Array.isArray(metadata.accessOffers) ? [...new Set(metadata.accessOffers)] : [],
+    blocks,
+    tileLocks: Array.isArray(metadata.tileLocks) ? metadata.tileLocks.map(lock => ({ ...lock })) : [],
+    objects: Array.isArray(metadata.objects) ? metadata.objects.map(object => ({ ...object })) : [],
+    doors: Array.isArray(metadata.doors) ? metadata.doors.map(door => ({ ...door })) : [
+      { x: world.spawn.x, y: world.spawn.y + 1, label: 'EXIT', destination: '' }
+    ],
+    signs: Array.isArray(metadata.signs) ? metadata.signs.map(sign => ({ ...sign })) : [],
+    trees: Array.isArray(metadata.trees) ? metadata.trees.map(tree => ({ ...tree })) : [],
+    randomBlocks: Array.isArray(metadata.randomBlocks) ? metadata.randomBlocks.map(block => ({ ...block })) : [],
+    weather: metadata.weather ?? { id: 0, x: 0, y: 0 }
+  };
+}
+
