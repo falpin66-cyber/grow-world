@@ -273,3 +273,27 @@ pixel-perfect vanilla HUD parity. The exact vanilla sprites, sizes, coordinates,
 and hitboxes are still unavailable from the reverse-engineered hook source.
 The current visual styling remains unchanged pending a verified reference
 capture or legitimate client UI asset set.
+
+## Camera and renderer reference alignment (2026-12-24)
+
+### Verified Android C++ reference
+Source: `gtModLoader/osgt-qol-android` (MIT-licensed mod source; hooks the original client and is not the original client source).
+
+- `src/game/struct/world/worldcamera.hpp` exposes the camera's upper-left world origin (`m_vCamWorldPosUpperLeft`), target, lock position, scale, screen position, screen size, and viewable world size.
+- Its `WorldToScreen` transform subtracts the upper-left camera origin, adds screen position, multiplies by x/y scale, then truncates each result to an integer.
+- `src/game/struct/world/worldrenderer.hpp` confirms the renderer owns this camera and references animated surfaces for cracks, locks, trees, water, fire, particles, and background/weather state.
+- `src/patch/user/render.cpp` resolves hooks for `WorldCamera::OnUpdate`, `WorldRenderer::DrawTiles`, `DrawBackgroundTiles`, `DrawWater`, and `DrawTile`. These registrations confirm native render stages, but do not disclose the original rendering implementation.
+- The hooked camera update body is not available as a complete vanilla implementation in this repository. Therefore the exact vanilla follow/edge-clamp policy and tile draw ordering are not claimed as fully ported.
+
+### Implemented in GROW WORLD
+- Removed the custom near-world-edge zoom reduction. Camera zoom now remains the selected zoom at all horizontal positions.
+- Camera view dimensions and clamping use the selected camera scale.
+- Pointer-to-world conversion now inverts the same camera origin + scale transform used for rendering, avoiding the previous edge-only zoom mismatch.
+- Camera coordinates use integer truncation for the world-space origin, matching the native coordinate type conversion behavior as closely as the current Canvas renderer allows.
+- Existing smooth-follow interpolation remains because the reference repository does not expose the vanilla `WorldCamera::OnUpdate` body.
+
+### Remaining renderer parity work
+- The Canvas renderer still uses the project's current background, tile sprite selection, character draw order, and effects. The C++ hook declarations alone do not prove their exact native visual behavior.
+- Exact tile culling, smart-edge visual selection, water/fire animation, lighting, particles, and background/weather rendering require additional verifiable source or reference captures.
+- No proprietary client binary or assets were copied. This is an independently implemented transform based on the published C++ reference.
+
