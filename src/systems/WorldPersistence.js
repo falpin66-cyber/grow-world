@@ -46,7 +46,7 @@ function normalizeBlockDamage(value) {
   if (!Array.isArray(value)) throw new TypeError('Data damage block tidak valid.');
   return value.filter(entry =>
     Array.isArray(entry) && entry.length === 2 &&
-    typeof entry[0] === 'string' && /^\d{1,3}:\d{1,3}:(fg|bg)$/.test(entry[0]) &&
+    typeof entry[0] === 'string' && /^(fg|bg):\d{1,3}:\d{1,3}$/.test(entry[0]) &&
     Number.isInteger(entry[1]) && entry[1] >= 1 && entry[1] <= 3
   ).slice(0, 6000);
 }
