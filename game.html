@@ -134,7 +134,7 @@
     .menu-list { display:grid; gap:8px; }
     .menu-action { text-align:left; font-size:13px; padding:12px; }
     .profile-card { display:flex; align-items:center; gap:12px; padding:10px; background:#211912; border:2px solid #9c794c; margin-bottom:10px; }
-    .profile-avatar { width:48px;height:48px;display:grid;place-items:center;background:#6c4a31;border:2px solid #d6b77a;font-size:26px; }
+    .profile-avatar { width:48px;height:48px;display:grid;place-items:center;background:#6c4a31;border:2px solid #d6b77a;font-size:26px; }\n    .rank-badge{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 7px;border:1px solid #d6b77a;background:#5a4028;color:#ffe7a8;font-size:10px;font-weight:900;letter-spacing:.5px}\n    .rank-panel{margin-top:10px;padding:10px;border:1px solid #9c794c;background:#211912;color:#e8d5b6;font-size:11px;line-height:1.55}\n    .rank-panel strong{display:block;color:#ffe39a;margin-bottom:5px}\n    .rank-permissions{margin:0;padding-left:17px;display:grid;gap:3px}
     #btnBurger { font-size:21px; }
     @media(max-width:600px) {
       .hud-top { flex-wrap:wrap; }
@@ -323,7 +323,7 @@
     <div class="modal">
       <div class="modal-header"><span>GROW WORLD MENU</span><button class="modal-close" data-close="menuModal">✕</button></div>
       <div class="modal-body">
-        <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="menuPlayerName">Player</strong><div style="color:#c8b18b;font-size:11px">WORLD EXPLORER</div></div></div>
+        <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="menuPlayerName">Player</strong><div class="rank-badge" id="menuPlayerRank">PLAYER</div></div></div>
         <div class="menu-list">
           <button class="menu-action" id="menuProfile">👤  PROFILE PEMAIN</button>
           <button class="menu-action" id="menuInventory">🎒  INVENTORY</button>
@@ -335,7 +335,11 @@
   </div>
   <div class="modal-backdrop" id="profileModal">
     <div class="modal"><div class="modal-header"><span>PLAYER PROFILE</span><button class="modal-close" data-close="profileModal">✕</button></div>
-      <div class="modal-body"><div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="profileName">Player</strong><div style="color:#b9ff70">◆ <span id="profileGems">10,000</span> GEMS</div></div></div><p>World saat ini: <strong id="profileWorld">START</strong></p></div>
+      <div class="modal-body">
+        <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="profileName">Player</strong><div style="color:#b9ff70">◆ <span id="profileGems">10,000</span> GEMS</div><div class="rank-badge" id="profileRank">PLAYER</div></div></div>
+        <div class="rank-panel"><strong>ACCOUNT PERMISSIONS</strong><ul class="rank-permissions" id="profilePermissions"><li>Memuat permission...</li></ul></div>
+        <p>World saat ini: <strong id="profileWorld">START</strong></p>
+      </div>
     </div>
   </div>
   <div class="modal-backdrop" id="cameraModal">
@@ -376,6 +380,7 @@
     import { createVendingMachineState, configureVendingMachine, purchaseVendingStock, collectVendingEarnings } from './src/systems/VendingMachine.js';
     import { DEFAULT_NEW_GET_CONFIG, normalizeNewGetConfig } from './src/systems/NewGetConfig.js';
     import { hasPlayerPermission, getPlayerRank } from './src/systems/PlayerRankSystem.js';
+    import { listPlayerRankPermissions } from './src/systems/PlayerRankSystem.js';
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -1479,6 +1484,15 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       document.getElementById('profileName').textContent = playerName;
       document.getElementById('profileGems').textContent = gems.toLocaleString();
       document.getElementById('profileWorld').textContent = currentWorld;
+      const rank = currentPlayerRank();
+      document.getElementById('menuPlayerRank').textContent = rank.label.toUpperCase();
+      document.getElementById('profileRank').textContent = rank.label.toUpperCase();
+      const permissionLabels = { 'support.view_reports':'Melihat laporan', 'chat.mute':'Mute chat', 'player.kick':'Kick pemain', 'player.ban':'Ban pemain', 'world.manage':'Mengelola world', 'items.grant':'Memberikan item', 'newget.manage':'Mengelola New Get', 'roles.assign':'Mengatur rank di bawahnya', 'content.manage':'Mengelola konten', 'assets.manage':'Mengelola aset', 'server.config.read':'Melihat konfigurasi server', 'server.config.write':'Mengubah konfigurasi server' };
+      const permissionList = document.getElementById('profilePermissions');
+      permissionList.replaceChildren();
+      const permissions = listPlayerRankPermissions(rank.id);
+      (permissions.includes('*') ? ['Akses penuh (Owner)'] : permissions.map(key => permissionLabels[key] || key)).forEach(label => { const li=document.createElement('li'); li.textContent=label; permissionList.appendChild(li); });
+      if(!permissions.length){const li=document.createElement('li');li.textContent='Tidak memiliki permission staff.';permissionList.appendChild(li);}
       document.getElementById('hudName').textContent = playerName;
     }
 
