@@ -2121,7 +2121,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     document.getElementById('menuBack').onclick = () => document.getElementById('menuModal').classList.remove('open');
     document.getElementById('menuExit').onclick = () => { location.href = './world-select-v2.html'; };
     document.getElementById('menuRespawn').onclick = () => {
-      player.x = 5 * T; player.y = (SURFACE_Y - 2) * T; player.vx = 0; player.vy = 0;
+      player.x = 5 * T; player.y = (SURFACE_Y - 2) * T; player.vx = 0; player.vy = 0; player.grounded = false;
       document.getElementById('menuModal').classList.remove('open'); logMsg('Respawned at the world entrance.');
     };
     const optionDefaults = { rememberZoom:false, touchLabels:true, compactHud:true, sfxVolume:1, graphicsQuality:'high' };
@@ -2272,7 +2272,13 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
     function sendChat(){
       const inp=document.getElementById('chatInput'),txt=inp.value.trim();inp.value='';document.getElementById('chatBar').style.display='none';if(!txt)return;
       const result=dispatchChatCommand(txt,{
-        help:()=>logMsg('Commands: /help · /world <name> · /find [block] · /newget reload · /newget add <nativeItemId> <amount>'),
+        help:()=>logMsg('Commands: /help · /menu · /respawn · /world <name> · /find [nama atau ID block] · /newget reload · /newget add <nativeItemId> <amount>'),
+        menu:()=>{document.getElementById('menuModal').classList.add('open');},
+        respawn:()=>{
+          player.x=5*T;player.y=(SURFACE_Y-2)*T;player.vx=0;player.vy=0;
+          player.grounded=false;
+          logMsg('Respawned at the world entrance.');
+        },
         world:args=>{if(!args.length){logMsg('Gunakan /world <name>.');return;}generateWorld(args.join(' '));},
         find:args=>openFind(args.join(' ')),
         newget:args=>handleNewGetCommand(args)
