@@ -110,17 +110,17 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 
 ### Verified world generator
 
-- The Gurotopia source defines a 100×60 row-major block array using `cord(x,y) = y*100+x` in `include/database/world.hpp`.
-- `include/database/world.cpp::generate_world` is now the direct behavior reference for the starter generator: main-door column is selected with `RandomRange(2,56)`; cave background item 14 starts at row 37; rock item 10 is randomized in rows 38–49; lava item 4 is randomized in rows 50–53; dirt item 2 fills remaining underground cells; bedrock item 8 starts at row 54; main door item 6 is at row 36 with bedrock below it.
-- `WorldModel.js` now ports those exact strata and item IDs. The random source is injectable for tests; it is no longer seeded from the world name, because the source uses `RandomRange`.
-- Verified numeric IDs have been added to `data/items.json` only for the six IDs directly evidenced by the generator source. Other item IDs remain unset.
+- Gurotopia defines a 100×60 row-major block array using `cord(x,y) = y*100+x` in `include/database/world.hpp`.
+- `include/database/world.cpp::generate_world` is the direct reference for starter terrain: main-door column uses `RandomRange(2,56)`; cave background item 14 starts at row 37; rock item 10 is randomized in rows 38–49; lava item 4 is randomized in rows 50–53; dirt item 2 fills remaining underground cells; bedrock item 8 starts at row 54; main door item 6 is at row 36 with bedrock below it.
+- `WorldModel.js` ports those strata and verified item IDs. The random source is injectable for tests; it is not seeded from the world name because the C++ source uses `RandomRange`.
+- Verified numeric IDs were added to `data/items.json` only for the six IDs directly evidenced by this generator. Other item IDs remain unset.
 
 ### Character movement: source gap
 
 - Gurotopia's `include/gamePacket/movement.cpp` validates incoming client coordinates against 100×60 world bounds, stores the supplied position, and reads the MOVE_LEFT flag. It does not implement client-side acceleration, gravity, jump impulse, collision resolution, or animation.
-- `include/database/peer.hpp` documents the packet position and speed/gravity fields and defines MOVE_LEFT, MOVE_RIGHT, and JUMP flags. These declarations are not a complete movement simulation.
+- `include/database/peer.hpp` documents packet position and speed/gravity fields and defines MOVE_LEFT, MOVE_RIGHT, and JUMP flags. These declarations are not a complete movement simulation.
 - GrowtopiaServer's `TankPacketData` exposes position, velocity, gravity, speed, and jump-related packet fields, but the inspected repository does not provide a complete client physics implementation.
-- Therefore the current browser movement is not claimed to be a C++ port. Do not replace its physics until a real client-side reference implementation or captured behavior specification is available.
+- Current browser movement is therefore not claimed to be a C++ port. Do not replace its physics until a real client-side reference implementation or captured behavior specification is available.
 
 ### World UI: source gap
 
@@ -139,13 +139,3 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 - Gurotopia `include/database/world.hpp`, `include/database/world.cpp`, `include/database/peer.hpp`, `include/gamePacket/movement.cpp`, `include/database/items.hpp`, and `include/database/items.cpp`.
 - GrowtopiaServer `src/Packet/GameUpdatePacket.hpp`, `src/Player/Player.hpp`, `src/Manager/Item/ItemInfo.hpp`, and `src/World/World.hpp`.
 - Genta RTTEX Loader `core/texture/texture.h`.
-
-
-
-- `src/systems/WorldModel.js` introduces a 100×60 row-major world grid, matching the broad dimensions and foreground/background split used by the audited C++ world model. It also converts layers into a compact 6,000-entry flat block table; each record stores foreground/background IDs, four state bytes, and separate foreground/background hit counters. The v2 local save stores this flat document and hydrates it back into renderer layers, while continuing to read and migrate older 2D saves. World metadata includes collections for doors, signs, trees, drops, locks, access, and weather.
-- New worlds use a cave-background layer from row 37, a main entrance at row 36, sparse rock in the upper underground, a lava band deeper down, and bedrock from row 54.
-- Generation is deterministic per world name so a fresh world has a stable layout before the first save.
-- Existing 80×36 local saves are migrated into the expanded grid. Placed blocks and background tiles are retained; the old artificial bottom-bedrock shelf is not copied into the middle of the larger map.
-- `game.html` now uses the model's dimensions and spawn point. The current canvas renderer, item sprites, lock logic, and punch rules remain in place while the world foundation is being replaced in stages.
-- `tests/world-model.test.mjs` covers dimensions/indexing, entrance and strata, deterministic generation, and legacy-save migration.
-- This is an independent JavaScript implementation of the world structure and broad terrain layout; it does not transplant GPL server implementation code or claim network/server parity.
