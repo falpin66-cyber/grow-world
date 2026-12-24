@@ -108,7 +108,7 @@ review GPL-3.0 compatibility before distributing a combined derivative.
 
 ## C++-style world layout (JavaScript reimplementation)
 
-- `src/systems/WorldModel.js` introduces a 100×60 row-major world grid, matching the broad dimensions and foreground/background split used by the audited C++ world model. It also converts layers into a 6,000-entry flat block table with foreground/background IDs, four state bytes, and separate foreground/background hit counters, plus collections for doors, signs, trees, drops, locks, access, and weather.
+- `src/systems/WorldModel.js` introduces a 100×60 row-major world grid, matching the broad dimensions and foreground/background split used by the audited C++ world model. It also converts layers into a compact 6,000-entry flat block table; each record stores foreground/background IDs, four state bytes, and separate foreground/background hit counters. The v2 local save stores this flat document and hydrates it back into renderer layers, while continuing to read and migrate older 2D saves. World metadata includes collections for doors, signs, trees, drops, locks, access, and weather.
 - New worlds use a cave-background layer from row 37, a main entrance at row 36, sparse rock in the upper underground, a lava band deeper down, and bedrock from row 54.
 - Generation is deterministic per world name so a fresh world has a stable layout before the first save.
 - Existing 80×36 local saves are migrated into the expanded grid. Placed blocks and background tiles are retained; the old artificial bottom-bedrock shelf is not copied into the middle of the larger map.
