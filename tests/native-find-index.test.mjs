@@ -24,3 +24,34 @@ test("finder excludes seed and facets are derived only from tile records",()=>{
  assert.equal(r.total,4);assert(!r.results.some(x=>x.nativeId===20));
  const f=getNativeFindFacets(db);assert(f.roles.includes("VendingMachine"));assert(f.tiers.includes(999));assert(!f.roles.includes("Seed"));
 });
+
+import { parseNativeFindQuery } from "../src/systems/NativeFindQuery.js";
+
+test("find command resolves filter values without case sensitivity", () => {
+  const parsed = parseNativeFindQuery("dirt role=normal tier=1", {
+    role: ["Normal", "Background"],
+    tier: [1, 2],
+    category: ["block"],
+    layer: ["foreground"]
+  });
+  assert.equal(parsed.search, "dirt");
+  assert.deepEqual({ ...parsed.filters }, {
+    role: "Normal", tier: "1", category: "all", layer: "all"
+  });
+});
+
+test("unknown find filters remain searchable instead of silently clearing results", () => {
+  const parsed = parseNativeFindQuery("role=unknown glass", {
+    role: ["Normal"], tier: [1], category: ["block"], layer: ["foreground"]
+  });
+  assert.equal(parsed.search, "role=unknown glass");
+  assert.equal(parsed.filters.role, "all");
+});
+
+test("find query ignores blank input and keeps ordinary search tokens", () => {
+  const parsed = parseNativeFindQuery("   glass   42   ", {});
+  assert.equal(parsed.search, "glass 42");
+  assert.deepEqual({ ...parsed.filters }, {
+    role: "all", tier: "all", category: "all", layer: "all"
+  });
+});
