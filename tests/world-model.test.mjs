@@ -71,7 +71,7 @@ test('builds a flat C++-style block table with independent state and hit fields'
     objects: [{ id: 'dirt', count: 3, x: 4, y: 5 }]
   });
   assert.equal(document.blocks.length, 100 * 60);
-  assert.equal(document.blocks[0].length, 9);
+  assert.equal(document.blocks[0].length, 11);
   assert.equal(document.blocks[0][8], 0);
   assert.equal(document.blocks[(world.spawn.y + 1) * 100 + world.spawn.x][0], 'door');
   assert.equal(document.access.length, 1);
@@ -89,11 +89,14 @@ test('rejects inconsistent world layer dimensions when building a document', () 
 test('round-trips compact block records, native tile flags and world collections', () => {
   const world = generateCppStyleWorld('ROUND_TRIP', { random: () => 0 });
   world.tileFlags[8][9] = CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE;
+  world.tileVisuals[8][9] = { foreground: 13, background: 27 };
   const document = createWorldDocument(world, { name: 'ROUND_TRIP', objects: [{ id: 'dirt', count: 4 }] });
   const hydrated = hydrateWorldDocument(document);
   assert.deepEqual(hydrated.tiles, world.tiles);
   assert.deepEqual(hydrated.bgTiles, world.bgTiles);
   assert.deepEqual(hydrated.tileFlags, world.tileFlags);
+  assert.deepEqual(hydrated.tileVisuals, world.tileVisuals);
+  assert.deepEqual(hydrated.tileVisuals[8][9], { foreground: 13, background: 27 });
   assert.equal(hydrated.tileFlags[8][9], CPP_TILE_FLAG_WATER | CPP_TILE_FLAG_FIRE);
   assert.equal(hydrated.metadata.objects[0].count, 4);
   assert.equal(hydrated.width, 100);
@@ -104,7 +107,7 @@ test('rejects malformed compact block records', () => {
   const world = generateCppStyleWorld('BAD_RECORD', { random: () => 0 });
   const document = createWorldDocument(world);
   document.blocks[0] = [null, null];
-  assert.throws(() => hydrateWorldDocument(document), /harus berisi 8 atau 9 nilai/);
+  assert.throws(() => hydrateWorldDocument(document), /harus berisi 8, 9, atau 11 nilai/);
 });
 
 test('exports native TileProperties bit masks from world.hpp', () => {
