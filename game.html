@@ -589,14 +589,14 @@
       cache.set(frameIndex,box);
       return box;
     }
-    function drawCharacterFrame(sheet,frames,index,footX,footY,facing=1){
+    function drawCharacterFrame(sheet,frames,index,footX,footY,facing=1,target=ctx){
       if(!sheet||!sheet.complete||!sheet.naturalWidth||!sheet.naturalHeight)return false;
       const f=frames[index]||frames[0];
       const sx=sheet.naturalWidth/SHEET_REFERENCE_WIDTH, sy=sheet.naturalHeight/SHEET_REFERENCE_HEIGHT;
       const isActionSheet=[characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet);
-      ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
-      if(facing<0 && [characterSheets.walkRight,characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet))ctx.scale(-1,1);
-      ctx.imageSmoothingEnabled=false;
+      target.save(); target.translate(Math.round(footX),Math.round(footY));
+      if(facing<0 && [characterSheets.walkRight,characterSheets.break,characterSheets.place,characterSheets.place2].includes(sheet))target.scale(-1,1);
+      target.imageSmoothingEnabled=false;
       if(isActionSheet){
         const box=getActionFrameBox(sheet,index,f,sx,sy);
         const targetH=46; // same visible height as walk / idle
@@ -604,14 +604,14 @@
         const drawW=box.w*scale,drawH=box.h*scale;
         const pivotX=(box.x+box.w*0.45)*scale;
         const bottomY=(box.y+box.h)*scale;
-        ctx.drawImage(sheet,box.sourceX+box.x,box.sourceY+box.y,box.w,box.h,
+        target.drawImage(sheet,box.sourceX+box.x,box.sourceY+box.y,box.w,box.h,
           -Math.round(pivotX),-Math.round(bottomY),Math.round(drawW),Math.round(drawH));
       }else{
         const sourceX=f.x*sx,sourceY=f.y*sy,sourceW=f.w*sx,sourceH=f.h*sy;
         const drawH=46,drawW=sourceW*(drawH/sourceH);
-        ctx.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
+        target.drawImage(sheet,sourceX,sourceY,sourceW,sourceH,-drawW/2,-drawH,drawW,drawH);
       }
-      ctx.restore(); return true;
+      target.restore(); return true;
     }
     function updatePlayerAnim(){
       if(punchTimer>0){
@@ -1551,26 +1551,42 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       if (!preview) return;
       preview.clearRect(0, 0, canvas.width, canvas.height);
       preview.imageSmoothingEnabled = false;
-      const base = playerAvatar;
-      if (base?.complete && base.naturalWidth > 0) {
-        const height = 112;
-        const width = height * base.naturalWidth / base.naturalHeight;
-        preview.drawImage(base, (canvas.width - width) / 2, canvas.height - height - 4, width, height);
-      } else {
-        preview.fillStyle = '#d7eaf2';
-        preview.font = 'bold 42px sans-serif';
-        preview.textAlign = 'center';
-        preview.fillText('🧑', canvas.width / 2, 112);
-      }
-      // Match the same equipment slots and relative positions used by the
-      // in-world character renderer; only currently equipped items are shown.
-      const scale = 2.35;
-      const footX = canvas.width / 2;
+
+      // Reuse the exact character PNG and animation sheets used by the world.
+      // The profile shows the current pose when possible, otherwise the same idle PNG.
+      const footX = Math.round(canvas.width / 2);
       const footY = canvas.height - 8;
-      const characterHeight = (Number(player?.h) || 32) * scale;
+      let sheet = null, frames = null, frameIndex = anim.frameIndex || 0;
+      const jumping = anim.state === 'jump' || anim.state === 'land';
+      if (anim.state === 'break') { sheet = characterSheets.break; frames = BREAK_FRAMES; }
+      else if (anim.state === 'place') { sheet = characterSheets.place; frames = PLACE_FRAMES; }
+      else if (anim.state === 'place2') { sheet = characterSheets.place2; frames = PLACE2_FRAMES; }
+      else if (jumping) {
+        sheet = player.vy >= 0 ? characterSheets.jumpDown : characterSheets.jumpUp;
+        frames = player.vy >= 0 ? JUMP_DOWN_FRAMES : JUMP_UP_FRAMES;
+      } else if (anim.state === 'walk') {
+        sheet = player.facing < 0 ? characterSheets.walkLeft : characterSheets.walkRight;
+        frames = player.facing < 0 ? WALK_LEFT_FRAMES : WALK_RIGHT_FRAMES;
+      }
+
+      const drawn = sheet && frames
+        ? drawCharacterFrame(sheet, frames, frameIndex, footX, footY, player.facing, preview)
+        : false;
+      if (!drawn && playerAvatar.complete && playerAvatar.naturalWidth > 0) {
+        const height = 46, width = height * playerAvatar.naturalWidth / playerAvatar.naturalHeight;
+        preview.save();
+        preview.translate(footX, footY);
+        preview.scale(player.facing || 1, 1);
+        preview.drawImage(playerAvatar, -width / 2, -height, width, height);
+        preview.restore();
+      }
+
+      // Keep cosmetic overlays aligned with the same pixel-character proportions.
+      const scale = 1;
+      const characterHeight = 32 * scale;
       preview.save();
       preview.translate(footX, footY);
-      preview.scale(scale, scale);
+      preview.scale(scale * (player.facing || 1), scale);
       if (equipped.back) drawItemSprite(preview, equipped.back, -13, -characterHeight + 6, 26, 24);
       if (equipped.hair) drawItemSprite(preview, equipped.hair, -11, -characterHeight - 4, 22, 12);
       if (equipped.shirt) drawItemSprite(preview, equipped.shirt, -10, -characterHeight + 12, 20, 12);
