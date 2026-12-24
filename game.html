@@ -1468,6 +1468,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         if(!canReachTile(tx,ty)){logMsg('Jangkauan place maksimal 3 blok.');return;}
         player.facing=(tx*T+T/2>=player.x+player.w/2)?1:-1;
         if (tiles[ty][tx]) return;
+        if (activeId === 'world_lock' && worldLockState) { logMsg('World ini sudah memiliki World Lock.'); return; }
         if (!inventory[activeId] || inventory[activeId] <= 0) { logMsg(`${activeId} habis!`); return; }
         tiles[ty][tx] = activeId;
         saveWorldState();
