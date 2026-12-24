@@ -62,7 +62,7 @@ export class ItemCatalog {
       throw new Error(`Numeric item id ${item.numericId} sudah dipakai oleh ${collision.id}.`);
     }
 
-    if (previous?.numericId !== null) this.#byNumericId.delete(previous.numericId);
+    if (previous && previous.numericId !== null) this.#byNumericId.delete(previous.numericId);
     this.#byId.set(item.id, item);
     if (item.numericId !== null) this.#byNumericId.set(item.numericId, item);
     return item;
