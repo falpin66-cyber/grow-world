@@ -35,7 +35,8 @@
     {
       "id": "dirt",
       "name": "Dirt",
-      "numericId": 2,\n      "category": "block",
+      "numericId": 2,
+      "category": "block",
       "type": "block",
       "description": "Blok tanah dasar.",
       "rarity": 0,
@@ -58,7 +59,8 @@
     {
       "id": "cave_bg",
       "name": "Cave Background",
-      "numericId": 14,\n      "category": "background",
+      "numericId": 14,
+      "category": "background",
       "type": "bg",
       "description": "Latar belakang gua.",
       "rarity": 0,
@@ -69,7 +71,8 @@
     {
       "id": "rock",
       "name": "Rock",
-      "numericId": 10,\n      "category": "block",
+      "numericId": 10,
+      "category": "block",
       "type": "block",
       "description": "Blok batu.",
       "rarity": 0,
@@ -102,7 +105,8 @@
     {
       "id": "lava",
       "name": "Lava",
-      "numericId": 4,\n      "category": "block",
+      "numericId": 4,
+      "category": "block",
       "type": "block",
       "description": "Blok lava dekoratif.",
       "rarity": 1,
@@ -113,7 +117,8 @@
     {
       "id": "bedrock",
       "name": "Bedrock",
-      "numericId": 8,\n      "category": "block",
+      "numericId": 8,
+      "category": "block",
       "type": "block",
       "description": "Blok dasar yang tidak dapat dihancurkan.",
       "breakable": false,
@@ -125,7 +130,8 @@
     {
       "id": "door",
       "name": "White Door",
-      "numericId": 6,\n      "category": "door",
+      "numericId": 6,
+      "category": "door",
       "type": "block",
       "description": "Pintu world.",
       "breakable": false,
