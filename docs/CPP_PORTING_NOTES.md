@@ -552,3 +552,11 @@ Re-audited Android C++ `iteminfomanager.hpp`, including `GrowInfo` and `GoodieIn
 - The New Get command now checks the explicit `newget.manage` permission. Administrator, Co-Owner, and Owner have it by default. Developer does not receive it merely because the title contains “Developer”.
 - The existing local session is still browser-controlled. This permission module improves consistency but is not a security boundary: production multiplayer must load rank/permission claims from a trusted server and validate every privileged action server-side.
 - The legacy `isAdmin` boolean remains a local compatibility fallback for the prototype only; it must be removed when trusted account authentication is introduced.
+
+
+## Account rank display integration (2026-12-24)
+
+- Prototype registration now stores new accounts with `role: "player"`; login copies the account role into the active session. Existing accounts without a role safely default to Player.
+- World Select shows the current session rank beside the player name.
+- In-game menu/profile displays the normalized rank and its permission list from `PlayerRankSystem.js`.
+- No client-side rank editor or self-promotion command is exposed. The local prototype stores users in browser storage and is not secure; rank assignment must move to trusted server-side account administration before public multiplayer.
