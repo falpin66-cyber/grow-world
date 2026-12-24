@@ -1,0 +1,56 @@
+name: Publish Grow World test preview
+
+on:
+  push:
+    branches: [native-cpp-foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: grow-world-pages
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published main site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: published
+
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: native-cpp-foundation
+          path: development
+
+      - name: Assemble site and isolated preview
+        run: |
+          mkdir -p public/preview
+          if [ -d published ]; then
+            cp -a published/. public/
+          fi
+          cp -a development/. public/preview/
+          rm -rf public/preview/.git public/preview/.github
+          touch public/.nojekyll public/preview/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
