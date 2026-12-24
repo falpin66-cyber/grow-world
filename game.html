@@ -289,7 +289,7 @@
   <script type="module">
     import { createWorldLockState, createTileLockState, canEnterWorld, canBuildInTileLock } from './src/systems/WorldLock.js';
     import { createItemCatalog } from './src/systems/ItemCatalog.js';
-    import { createNativeInventoryState, nativeToolEntityName, selectNativeQuickSlot, assignNativeQuickSlot } from './src/systems/NativeInventoryModel.js';
+    import { createNativeInventoryState, nativeToolEntityName, normalizeNativeQuickSlots, selectNativeQuickSlot, assignNativeQuickSlot, removeNativeQuickSlots, updateNativeQuickSlotsWithUsedItem } from './src/systems/NativeInventoryModel.js';
     import { resolveItemTextureRegistry } from './src/systems/ItemTextureResolver.js';
     import { CPP_WORLD_WIDTH, CPP_WORLD_HEIGHT, CPP_SURFACE_Y, generateCppStyleWorld, migrateWorldGrid, createWorldDocument, hydrateWorldDocument } from './src/systems/WorldModel.js';
     import { openWorldLockDialog } from './src/ui/lock/LockDialog.js';
@@ -586,6 +586,39 @@
     // Native InventoryMenuCreate reference: ToolSelectMenu owns Tool0..ToolN.
     // This selector is separate from the in-world ItemsParent quick-item bar.
     let nativeToolSelectState = createNativeInventoryState(4, inventory);
+    function syncNativeInventoryState() {
+      nativeToolSelectState = normalizeNativeQuickSlots({
+        ...nativeToolSelectState,
+        slotCount: Math.max(4, hotbarIds.length),
+        selectedSlot,
+        quickSlots: hotbarIds.slice(),
+        itemCounts: { ...inventory }
+      });
+      return nativeToolSelectState;
+    }
+    function clearNativeQuickSlotsForItem(itemId) {
+      nativeToolSelectState = removeNativeQuickSlots(syncNativeInventoryState(), itemId);
+      hotbarIds.forEach((id, index) => { if (id === itemId) hotbarIds[index] = null; });
+      if (!hotbarIds[selectedSlot]) {
+        const nextSlot = hotbarIds.findIndex(Boolean);
+        selectedSlot = nextSlot >= 0 ? nextSlot : 0;
+      }
+      syncNativeInventoryState();
+    }
+    function consumeInventoryStack(itemId, amount = 1) {
+      const current = Number(inventory[itemId] || 0);
+      if (!itemId || current < amount) return false;
+      const remaining = Math.max(0, current - amount);
+      if (remaining === 0) {
+        delete inventory[itemId];
+        clearNativeQuickSlotsForItem(itemId);
+      } else {
+        inventory[itemId] = remaining;
+        nativeToolSelectState = updateNativeQuickSlotsWithUsedItem(syncNativeInventoryState(), itemId, remaining);
+      }
+      syncNativeInventoryState();
+      return true;
+    }
 
     const SHOP_ITEMS = [
       { id: 'world_lock', price: 1000, qty: 1 },
@@ -1206,8 +1239,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       const menu = document.getElementById('ToolSelectMenu');
       if (!menu) return;
       menu.replaceChildren();
-      nativeToolSelectState.quickSlots = [...hotbarIds];
-      nativeToolSelectState.selectedSlot = selectedSlot;
+      syncNativeInventoryState();
       for (let index = 0; index < nativeToolSelectState.slotCount; index++) {
         const tool = document.createElement('button');
         tool.type = 'button';
@@ -1219,7 +1251,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         icon.width = 32; icon.height = 32;
         const iconContext = icon.getContext('2d');
         iconContext.imageSmoothingEnabled = false;
-        const itemId = hotbarIds[index];
+        const itemId = nativeToolSelectState.quickSlots[index];
         if (itemId) drawItemSprite(iconContext, itemId, 0, 0, 32, 32);
         const label = document.createElement('small');
         label.textContent = 'SLOT ' + (index + 1);
@@ -1237,6 +1269,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     function renderHotbar() {
       const hb = document.getElementById('hotbar');
+      syncNativeInventoryState();
       hb.innerHTML = '';
       hotbarIds.forEach((id, idx) => {
         const slot = document.createElement('div');
@@ -1247,10 +1280,10 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         c.width = 32; c.height = 32;
         const g = c.getContext('2d');
         g.imageSmoothingEnabled = false;
-        drawItemSprite(g, id, 0, 0, 32, 32);
+        if (id) drawItemSprite(g, id, 0, 0, 32, 32);
         slot.appendChild(c);
 
-        if (id !== 'fist' && id !== 'wrench') {
+        if (id && id !== 'fist' && id !== 'wrench') {
           const cnt = document.createElement('span');
           cnt.className = 'count';
           cnt.textContent = inventory[id] || 0;
@@ -1297,7 +1330,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       action.addEventListener('click',()=>{
         if(wearable){equipped[equipSlot]=equippedNow?null:id;logMsg(equippedNow?'Item dilepas: '+meta.name:'Item dipakai: '+meta.name);}
         else if(hotbarIds.includes(id)){selectedSlot=hotbarIds.indexOf(id);setInventoryDrawerOpen(false);}
-        else {nativeToolSelectState = assignNativeQuickSlot({ ...nativeToolSelectState, quickSlots: [...hotbarIds] }, id, selectedSlot);hotbarIds[selectedSlot]=id;logMsg('Hotbar diisi: '+meta.name);}
+        else {nativeToolSelectState = assignNativeQuickSlot(syncNativeInventoryState(), id, selectedSlot);hotbarIds[selectedSlot]=id;syncNativeInventoryState();logMsg('Hotbar diisi: '+meta.name);}
         renderHotbar();renderNativeToolSelectMenu();renderInventoryDetail(id);openInventory();
       });
       detail.append(preview,title,idLine,category,amount,rarity,texture,description,action);
@@ -1708,7 +1741,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         bgTiles[ty][tx] = activeId;
         saveWorldState();
         anim.placeTimer=0.20;anim.placeKind='background';
-        inventory[activeId]--;
+        consumeInventoryStack(activeId, 1);
         renderHotbar();
       } else {
         resetPunchChain();
@@ -1721,7 +1754,7 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
         tiles[ty][tx] = activeId;
         saveWorldState();
         anim.placeTimer=0.24;anim.placeKind='block';
-        inventory[activeId]--;
+        consumeInventoryStack(activeId, 1);
         if (activeId === 'small_lock') {
           tileLockStates[tileLockKey(tx,ty)] = createTileLockState({ownerId:playerName,itemId:'small_lock',x:tx,y:ty});
           saveWorldState();
