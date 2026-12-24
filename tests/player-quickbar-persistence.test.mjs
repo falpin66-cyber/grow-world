@@ -50,5 +50,5 @@ test('malformed or wrong-version storage falls back safely', () => {
 
 test('invalid player keys are rejected by direct persistence operations', () => {
   assert.throws(() => playerQuickbarStorageKey(''), TypeError);
-  assert.throws(() => savePlayerQuickbar(memoryStorage(), 'p', [], 0, {}), TypeError);
+  assert.throws(() => savePlayerQuickbar(memoryStorage(), '', [], 0, {}), TypeError);
 });
