@@ -42,7 +42,7 @@
     .tbtn:active { background: rgba(60, 110, 150, 0.9); }
 
     /* Asset Check */
-    #btnAssetCheck { position: fixed; bottom: 14px; right: 12px; background: #1d3c56; color: #e2f2ff; border: 2px solid #6ab0e0; border-radius: 8px; padding: 8px 11px; font-size: 11px; font-weight: 800; cursor: pointer; z-index: 30; box-shadow: 0 3px 0 #0d1d2b; }
+    #btnAssetCheck { position: fixed; bottom: 84px; right: 12px; background: #1d3c56; color: #e2f2ff; border: 2px solid #6ab0e0; border-radius: 8px; padding: 8px 11px; font-size: 11px; font-weight: 800; cursor: pointer; z-index: 26; box-shadow: 0 3px 0 #0d1d2b; }
 
     /* Modals */
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
@@ -124,6 +124,8 @@
     .hotbar-wrap { left:50% !important; right:auto !important; top:auto !important; bottom:42px !important; transform:translateX(-50%) !important; width:max-content; max-width:calc(100vw - 24px) !important; overflow-x:auto !important; justify-content:center; z-index:26; }
     .hotbar-wrap .slot { width:40px !important; height:40px !important; min-width:40px !important; }
     .hotbar-wrap .slot canvas { width:30px !important; height:30px !important; }
+    body.inventory-open .hotbar-wrap { opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
+    .hotbar-wrap { transition:opacity .16s ease, visibility .16s ease; }
     .touch-controls.move-controls { position:fixed; left:14px !important; right:auto !important; bottom:16px !important; display:flex; gap:10px !important; z-index:32; }
     .action-controls { position:fixed; right:14px; bottom:16px; display:flex; align-items:flex-end; gap:10px; z-index:32; }
     .tbtn.move-btn { width:62px !important; height:62px !important; font-size:25px !important; border-radius:12px; }
@@ -597,6 +599,28 @@
       target.imageSmoothingEnabled=smooth;return false;
     }
 
+    // Procedural gold World Lock fallback, independent from RTTEX loading.
+    function buildWorldLockSprite() {
+      SPRITES.world_lock = makeCanvas(32, 32, (g) => {
+        g.clearRect(0,0,32,32);
+        g.fillStyle='#78420f'; g.fillRect(9,4,14,15);
+        g.fillStyle='#f6c94b'; g.fillRect(11,5,10,13);
+        g.fillStyle='#ffe99a'; g.fillRect(13,5,6,10);
+        g.fillStyle='#92520e'; g.fillRect(5,13,22,16);
+        g.fillStyle='#d99a22'; g.fillRect(7,13,18,14);
+        g.fillStyle='#ffd95c'; g.fillRect(9,15,14,10);
+        g.fillStyle='#fff0a8'; g.fillRect(10,15,4,3);
+        g.fillStyle='#8a4d10'; g.fillRect(15,18,3,6);
+        g.fillStyle='#fff0a8'; g.fillRect(15,17,3,2);
+        g.fillStyle='#6e3d12'; g.fillRect(6,28,20,2);
+      });
+    }
+    try {
+      buildWorldLockSprite();
+    } catch (worldLockSpriteError) {
+      console.warn('World Lock sprite fallback gagal:', worldLockSpriteError);
+    }
+
     // ─── WORLD ───────────────────────────────────────────────
     let tiles = [];
     let bgTiles = [];
@@ -736,11 +760,7 @@
         g.strokeStyle = '#64748b'; g.lineWidth = 2; g.strokeRect(5, 2, 22, 30);
         g.fillStyle = '#facc15'; g.fillRect(20, 16, 4, 4);
       });
-      SPRITES.world_lock = makeCanvas(32, 32, (g) => {
-        g.fillStyle = '#eab308'; g.fillRect(6, 12, 20, 16);
-        g.strokeStyle = '#fef08a'; g.lineWidth = 3; g.strokeRect(10, 5, 12, 9);
-        g.fillStyle = '#422006'; g.fillRect(14, 18, 4, 6);
-      });
+
       SPRITES.diamond_lock = makeCanvas(32, 32, (g) => {
         g.fillStyle = '#38bdf8'; g.fillRect(6, 12, 20, 16);
         g.strokeStyle = '#e0f2fe'; g.lineWidth = 3; g.strokeRect(10, 5, 12, 9);
@@ -1007,12 +1027,12 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
           } else {
             selectedSlot = hotbarIds.indexOf(id);
             renderHotbar();
-            document.getElementById('inventoryDrawer').classList.remove('open');
+            setInventoryDrawerOpen(false);
           }
         };
         grid.appendChild(card);
       });
-      document.getElementById('inventoryDrawer').classList.add('open');
+      setInventoryDrawerOpen(true);
     }
 
     function openShop() {
@@ -1194,7 +1214,11 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
 
     const drawer=document.getElementById('inventoryDrawer');
     const grip=document.getElementById('drawerGrip');
-    grip.addEventListener('click',()=>drawer.classList.toggle('open'));
+    function setInventoryDrawerOpen(open) {
+      drawer.classList.toggle('open', !!open);
+      document.body.classList.toggle('inventory-open', !!open);
+    }
+    grip.addEventListener('click',()=>setInventoryDrawerOpen(!drawer.classList.contains('open')));
     let gripStartY=0;
     grip.addEventListener('pointerdown',e=>{gripStartY=e.clientY;grip.setPointerCapture(e.pointerId);});
     grip.addEventListener('pointerup',e=>{const dy=e.clientY-gripStartY;if(dy < -18)drawer.classList.add('open');else if(dy>18)drawer.classList.remove('open');});
