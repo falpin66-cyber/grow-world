@@ -218,6 +218,70 @@
         "collisionType": 0,
         "nativeRole": "VendingMachine"
       }
+    },
+    {
+      "id": "ring_of_range",
+      "name": "Ring of Range",
+      "category": "accessory",
+      "type": "hand",
+      "description": "Aksesori langka yang memperluas jangkauan punch saat dipakai. Tidak diberikan sebagai item awal.",
+      "stackable": false,
+      "rarity": 8,
+      "price": 250000,
+      "properties": {
+        "equipmentSlot": "hand",
+        "shopQuantity": 1,
+        "economyTier": "premium",
+        "punchRange": "ring_of_range"
+      }
+    },
+    {
+      "id": "cyclopean_visor",
+      "name": "Cyclopean Visor",
+      "category": "clothing",
+      "type": "hand",
+      "description": "Perlengkapan langka yang menambah jangkauan punch saat dipakai.",
+      "stackable": false,
+      "rarity": 7,
+      "price": 150000,
+      "properties": {
+        "equipmentSlot": "hair",
+        "shopQuantity": 1,
+        "economyTier": "premium",
+        "punchRange": "cyclopean_visor"
+      }
+    },
+    {
+      "id": "battle_trout",
+      "name": "Battle Trout",
+      "category": "accessory",
+      "type": "hand",
+      "description": "Perlengkapan langka yang menambah jangkauan punch saat dipakai.",
+      "stackable": false,
+      "rarity": 7,
+      "price": 125000,
+      "properties": {
+        "equipmentSlot": "hand",
+        "shopQuantity": 1,
+        "economyTier": "premium",
+        "punchRange": "battle_trout"
+      }
+    },
+    {
+      "id": "fire_hose",
+      "name": "Fire Hose",
+      "category": "accessory",
+      "type": "hand",
+      "description": "Perlengkapan langka yang menambah jangkauan punch saat dipakai.",
+      "stackable": false,
+      "rarity": 7,
+      "price": 100000,
+      "properties": {
+        "equipmentSlot": "hand",
+        "shopQuantity": 1,
+        "economyTier": "premium",
+        "punchRange": "fire_hose"
+      }
     }
   ]
 }
