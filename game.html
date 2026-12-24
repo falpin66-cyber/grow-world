@@ -330,12 +330,17 @@
       <div class="modal-body">
         <div class="profile-card"><div class="profile-avatar">🧑</div><div><strong id="menuPlayerName">Player</strong><div class="rank-badge" id="menuPlayerRank">PLAYER</div></div></div>
         <div class="menu-list">
-          <button class="menu-action" id="menuProfile">👤  PROFILE PEMAIN</button>
-          <button class="menu-action" id="menuPlayerManagement" hidden>🛡️  PLAYER MANAGEMENT</button>
+          <button class="menu-action" id="menuExit">🚪  EXIT WORLD</button>
+          <button class="menu-action" id="menuRespawn">↻  RESPAWN</button>
+          <button class="menu-action" id="menuSettings">⚙️  OPTIONS</button>
+          <button class="menu-action" id="menuStore">🛒  STORE</button>
+          <button class="menu-action" id="menuHideUI">◉  HIDE UI</button>
+          <button class="menu-action" id="menuProfile">👤  PLAYER PROFILE</button>
           <button class="menu-action" id="menuInventory">🎒  INVENTORY</button>
-          <button class="menu-action" id="menuSettings">⚙️  PENGATURAN KAMERA</button>
-          <button class="menu-action" id="menuExit">🚪  KELUAR DARI WORLD</button>
+          <button class="menu-action" id="menuPlayerManagement" hidden>🛡️  PLAYER MANAGEMENT</button>
+          <button class="menu-action" id="menuBack">←  BACK</button>
         </div>
+        <div class="menu-current-world">CURRENT WORLD: <strong id="menuCurrentWorld">START</strong></div>
       </div>
     </div>
   </div>
@@ -363,9 +368,18 @@
       </div>
     </div>
   </div>
-  <div class="modal-backdrop" id="cameraModal">
-    <div class="modal"><div class="modal-header"><span>CAMERA ZOOM</span><button class="modal-close" data-close="cameraModal">✕</button></div>
-      <div class="modal-body"><p style="margin-bottom:10px">Atur jarak kamera dunia.</p><input id="zoomRange" type="range" min="0.75" max="1.5" step="0.05" value="1" style="width:100%"><p id="zoomValue" style="margin-top:8px">100%</p><button class="menu-action" id="zoomReset" style="margin-top:10px;width:100%">RESET ZOOM</button></div>
+  <div class="modal-backdrop" id="optionsModal">
+    <div class="modal">
+      <div class="modal-header"><span>OPTIONS</span><button class="modal-close" data-close="optionsModal">✕</button></div>
+      <div class="modal-body options-body">
+        <h3>GAMEPLAY SETTINGS</h3>
+        <label class="option-row"><span>Remember camera zoom</span><input id="rememberZoomOption" type="checkbox"></label>
+        <label class="option-row"><span>Show touch control labels</span><input id="touchLabelsOption" type="checkbox" checked></label>
+        <label class="option-row"><span>Compact HUD</span><input id="compactHudOption" type="checkbox" checked></label>
+        <div class="option-row option-range"><label for="zoomRange">Camera zoom</label><input id="zoomRange" type="range" min="0.75" max="1.5" step="0.05" value="1"><strong id="zoomValue">100%</strong></div>
+        <button class="menu-action" id="zoomReset" type="button">RESET ZOOM</button>
+        <p class="options-note">Pengaturan disimpan pada perangkat ini. Fitur audio dan akun online belum diaktifkan pada build lokal.</p>
+      </div>
     </div>
   </div>
 
@@ -1936,12 +1950,40 @@ ${DIAG.failed.length ? '\nFailed items:\n- ' + DIAG.failed.slice(0, 8).join('\n-
       }
     }
 
-    document.getElementById('btnBurger').onclick = () => document.getElementById('menuModal').classList.add('open');
+    document.getElementById('btnBurger').onclick = () => {
+      document.getElementById('menuCurrentWorld').textContent = document.getElementById('hudWorld')?.textContent || 'START';
+      document.getElementById('menuModal').classList.add('open');
+    };
     playerManagementButton.onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('playerManagementModal').classList.add('open'); };
     document.getElementById('menuProfile').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('profileModal').classList.add('open'); };
     document.getElementById('menuInventory').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openInventory(); };
-    document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('cameraModal').classList.add('open'); };
+    document.getElementById('menuSettings').onclick = () => { document.getElementById('menuModal').classList.remove('open'); document.getElementById('optionsModal').classList.add('open'); };
+    document.getElementById('menuStore').onclick = () => { document.getElementById('menuModal').classList.remove('open'); openShop(); };
+    document.getElementById('menuBack').onclick = () => document.getElementById('menuModal').classList.remove('open');
     document.getElementById('menuExit').onclick = () => { location.href = './world-select-v2.html'; };
+    document.getElementById('menuRespawn').onclick = () => {
+      player.x = 5 * T; player.y = (SURFACE_Y - 2) * T; player.vx = 0; player.vy = 0;
+      document.getElementById('menuModal').classList.remove('open'); logMsg('Respawned at the world entrance.');
+    };
+    const optionDefaults = { rememberZoom:false, touchLabels:true, compactHud:true };
+    let localOptions = { ...optionDefaults };
+    try { localOptions = { ...optionDefaults, ...JSON.parse(localStorage.getItem('grow-world-options') || '{}') }; } catch {}
+    const optionControls = {
+      rememberZoom: document.getElementById('rememberZoomOption'),
+      touchLabels: document.getElementById('touchLabelsOption'),
+      compactHud: document.getElementById('compactHudOption')
+    };
+    Object.entries(optionControls).forEach(([key,control]) => {
+      control.checked = !!localOptions[key];
+      control.addEventListener('change',() => {
+        localOptions[key] = control.checked;
+        document.body.classList.toggle('hide-touch-labels',!localOptions.touchLabels);
+        document.body.classList.toggle('compact-hud',localOptions.compactHud);
+        try { localStorage.setItem('grow-world-options',JSON.stringify(localOptions)); } catch {}
+      });
+    });
+    document.body.classList.toggle('hide-touch-labels',!localOptions.touchLabels);
+    document.body.classList.toggle('compact-hud',localOptions.compactHud);
     document.getElementById('invSearch').addEventListener('input',event=>{inventorySearch=event.target.value.trim();openInventory();});
     document.querySelectorAll('#invTabs button').forEach(button => button.addEventListener('click', () => {
       inventoryFilter = button.dataset.filter;
